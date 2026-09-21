@@ -211,9 +211,10 @@ Please read the platform-specific setup guides before contributing:
   <a href="https://github.com/agpaneri-98"><img src="https://github.com/agpaneri-98.png?size=64" width="48" height="48" alt="Angeliki Paneri" /></a>
   <a href="https://github.com/nazgulengvall"><img src="https://github.com/nazgulengvall.png?size=64" width="48" height="48" alt="Nazgul Engvall" /></a>
   <a href="https://github.com/VilgotM"><img src="https://github.com/VilgotM.png?size=64" width="48" height="48" alt="VilgotM" /></a>
+  <a href="https://github.com/connect2taimoormalik"><img src="https://github.com/connect2taimoormalik.png?size=64" width="48" height="48" alt="VilgotM" /></a>
 </p>
 
-Samiksha Bisen (Android and iOS), Xingxing Yang (Kotlin Multiplatform and controller support), Adilet Tursynn (Research), Angeliki Paneri (UI/UX Design), Nazgul Engvall (Android settings), and Vilgot M (Android UI and polish).
+Samiksha Bisen (Android and iOS), Xingxing Yang (Kotlin Multiplatform and controller support), Adilet Tursynn (Research), Angeliki Paneri (UI/UX Design), Nazgul Engvall (Android settings), and Vilgot M (Android UI and polish), Taimoor Malik (Android, Kotlin Multiplatform).
 
 ## License
 
