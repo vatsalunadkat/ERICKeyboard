@@ -9,8 +9,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # A newer push replaces a pull request's run; runs on main always finish.
+  # One group per pull request, so a newer push replaces its run. One group per commit otherwise,
+  # so a run on main is never cancelled, queued or running.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -44,9 +45,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
+          cache: gradle
 
       - name: Shared tests
         run: ./gradlew :shared:testAndroidHostTest

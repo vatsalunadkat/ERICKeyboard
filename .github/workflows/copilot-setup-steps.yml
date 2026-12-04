@@ -1,6 +1,6 @@
 name: Copilot Setup Steps
 
-# Prepares the environment of GitHub Copilot's cloud agent: Java, Gradle and one build, so the agent starts with the
+# Prepares the environment of GitHub Copilot's cloud agent: Java, a Gradle cache and one build, so the agent starts with the
 # dependencies downloaded. It runs on its own when this file changes, and by hand from the Actions tab.
 on:
   workflow_dispatch:
@@ -26,9 +26,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
+          cache: gradle
 
       - name: Build once
         working-directory: android
