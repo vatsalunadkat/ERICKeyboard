@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # One group per pull request, so a newer push replaces its run. One group per commit otherwise,
+  # so a run on main is never cancelled, queued or running.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ai-docs:
+    name: AI instruction files in sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Copies equal their source
+        run: python3 scripts/check_ai_docs.py --check
+
+      - name: Tests of the check
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+
+  android:
+    name: Shared tests and Android debug build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          # setup-java's own patterns miss a version catalog below the repo root.
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/**/gradle-wrapper.properties
+            android/gradle.properties
+            android/gradle/libs.versions.toml
+
+      - name: Shared tests
+        run: ./gradlew :shared:testAndroidHostTest
+
+      - name: Android debug build
+        run: ./gradlew assembleDebug

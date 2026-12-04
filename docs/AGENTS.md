@@ -26,7 +26,7 @@ Use this file when editing anything under `docs/`. It supplements the repo-root 
 
 - Read the source-of-truth code or canonical doc before editing prose.
 - If code and docs disagree, confirm shipped behavior in code and tests, then update docs to match the shipped behavior.
-- Update `APP_CONTEXT.md` first, then sync `docs/documentation/APP_CONTEXT.md` intentionally.
+- Update `APP_CONTEXT.md` first, then copy it to `docs/documentation/APP_CONTEXT.md` with `python3 scripts/check_ai_docs.py --write` from the repo root. Never edit the copy by hand; CI fails while the two differ.
 - Update diagrams when prose would otherwise describe a structure, control layout, or interaction flow that no longer matches the source diagram.
 - If a `.drawio` source changes and a checked-in export exists beside it, refresh the export when practical or explicitly note the export gap.
 
@@ -48,7 +48,7 @@ Use this file when editing anything under `docs/`. It supplements the repo-root 
 ## Validation
 
 - Reread every changed markdown or HTML file for consistency with code and neighboring docs.
-- Keep mirrored docs synchronized when the canonical root doc changes.
+- After changing the root `APP_CONTEXT.md`, run `python3 scripts/check_ai_docs.py --check` from the repo root; it fails while the mirrored copy differs.
 - Check changed paths, labels, and link targets for obvious drift.
 - If multiple docs mention the same mapping, workflow, or store status, update all of them in the same pass.
 - For website work, also verify the page still behaves reasonably on mobile and desktop viewport widths.

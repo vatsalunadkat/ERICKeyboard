@@ -1,17 +1,7 @@
 # Using ERICK with Cursor
 
-This repository commits `.cursor/rules/erick-ai-first.mdc` with `alwaysApply: true`, so Cursor Agent should load the ERICK-specific behavioral and routing guidance automatically.
-
-Cursor officially supports both project rules in `.cursor/rules/` and plain `AGENTS.md` files. In ERICK, `AGENTS.md` is the canonical shared instructions file, while `.cursor/rules/erick-ai-first.mdc` is the always-on Cursor overlay.
+Cursor reads `AGENTS.md` at the repo root and the nested `AGENTS.md` files on its own, and it loads the project rule `.cursor/rules/erick-ai-first.mdc` on every request. That rule is a short pointer to `AGENTS.md`, which holds every shared rule for this repository.
 
 When working in the documentation subtree, `docs/AGENTS.md` adds docs-specific rules. Treat `docs/v1/` as legacy website content unless the task explicitly mentions it.
 
-When the shared AI workflow rules change, keep these files aligned:
-
-- `AGENTS.md`
-- `CLAUDE.md`
-- `docs/AGENTS.md`
-- `docs/CLAUDE.md`
-- `.cursor/rules/erick-ai-first.mdc`
-- `.github/copilot-instructions.md`
-- `docs/documentation/Jira/ERICK-141.md`
+Cursor does not read this file; it is a note for people. To change how Cursor behaves in ERICK, edit `AGENTS.md`.

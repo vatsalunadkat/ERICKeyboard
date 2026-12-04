@@ -171,14 +171,14 @@ Use these direct clips when the GIF previews look too compressed in GitHub.
 
 ## AI Tooling
 
-ERICK keeps explicit instruction files for multiple coding agents. These were cross-checked against the tools' documented instruction surfaces on 2026-04-25.
+ERICK keeps one source of shared agent rules, `AGENTS.md`, and a thin file per tool that points to it or is generated from it. These were cross-checked against the tools' documented instruction surfaces on 2026-12-04.
 
 | Tool | Files ERICK maintains | Notes |
 | --- | --- | --- |
-| GitHub Copilot | `.github/copilot-instructions.md`, `AGENTS.md`, nested `docs/AGENTS.md` | GitHub docs also support `.github/instructions/*.instructions.md`, nested `AGENTS.md`, and root `CLAUDE.md`. ERICK keeps shared guidance in `AGENTS.md` and uses Copilot-specific overlay instructions in `.github/`. |
-| Claude Code | `CLAUDE.md`, nested `docs/CLAUDE.md` | Anthropic docs say Claude reads `CLAUDE.md`, not `AGENTS.md` directly, so ERICK imports `AGENTS.md` from `CLAUDE.md` to keep the rules aligned. |
-| Cursor | `.cursor/rules/erick-ai-first.mdc`, `AGENTS.md`, nested `docs/AGENTS.md` | Cursor project rules are the primary editor-native surface. Cursor also supports plain `AGENTS.md` files in the root and subdirectories. |
-| Codex | `AGENTS.md`, nested `docs/AGENTS.md` | OpenAI docs say Codex layers `AGENTS.md` files from the repo root down to the current working directory, with nearer files taking precedence. |
+| GitHub Copilot | `AGENTS.md` and the nested `AGENTS.md` files, `.github/copilot-instructions.md`, `.github/workflows/copilot-setup-steps.yml` | Copilot's cloud agent, Copilot code review on GitHub.com, and Copilot Chat in VS Code read `AGENTS.md`. Copilot Chat on GitHub.com and in JetBrains IDEs (Android Studio), Xcode, Visual Studio, and Eclipse, and Copilot code review in VS Code, Visual Studio, JetBrains IDEs, and Xcode, read `.github/copilot-instructions.md` and not `AGENTS.md`, so that file is generated from `AGENTS.md` by `scripts/check_ai_docs.py`. The setup-steps workflow installs Java and builds once for Copilot's cloud agent. |
+| Claude Code | `CLAUDE.md` and the nested `CLAUDE.md` files | Claude Code reads `CLAUDE.md`, not `AGENTS.md` directly, so each `CLAUDE.md` imports the `AGENTS.md` beside it. |
+| Cursor | `AGENTS.md` and the nested `AGENTS.md` files, `.cursor/rules/erick-ai-first.mdc` | Cursor reads `AGENTS.md` in the root and in subdirectories. The project rule is a short always-on pointer to it. |
+| Codex | `AGENTS.md` and the nested `AGENTS.md` files | Codex layers `AGENTS.md` files from the repo root down to the current working directory, with nearer files taking precedence. |
 
 Important scoped files for lower-context or weaker models:
 
@@ -187,7 +187,7 @@ Important scoped files for lower-context or weaker models:
 - `docs/AGENTS.md` and `docs/CLAUDE.md` for website responsiveness, mirrored docs, and diagram updates
 - `docs/documentation/Research/AGENTS.md` and `docs/documentation/Research/CLAUDE.md` for Python research scripts and reproducible research workflow
 
-When you update shared AI workflow rules, keep these files aligned: `AGENTS.md`, `CLAUDE.md`, `android/AGENTS.md`, `android/CLAUDE.md`, `ios/AGENTS.md`, `ios/CLAUDE.md`, `docs/AGENTS.md`, `docs/CLAUDE.md`, `docs/documentation/Research/AGENTS.md`, `docs/documentation/Research/CLAUDE.md`, `.cursor/rules/erick-ai-first.mdc`, and `.github/copilot-instructions.md`.
+When you update a shared AI workflow rule, change `AGENTS.md` only, then run `python3 scripts/check_ai_docs.py --write` (on Windows, `python` or `py` in place of `python3`) to regenerate `.github/copilot-instructions.md` and the mirrored `docs/documentation/APP_CONTEXT.md`. Every pull request runs the same script with `--check`, next to the shared tests and the Android debug build, in `.github/workflows/ci.yml`.
 
 ## Contributing
 

@@ -34,7 +34,7 @@ Use this file for work under `ios/`. It supplements the repo-root `AGENTS.md` wi
 
 ## Validation
 
-- Rebuild shared framework when needed: `cd android && .\gradlew.bat assembleSharedKeyboardXCFramework`
+- Rebuild shared framework when needed: `cd android && ./gradlew assembleSharedKeyboardXCFramework` (on Windows: `.\gradlew.bat` in place of `./gradlew`)
 - On Apple hardware, build the `ERICK` Xcode project after refreshing `SharedKeyboard.xcframework`
 - For UI-only work, also sanity-check smaller and larger phone-sized layouts when feasible.
 - On Windows or other non-macOS environments, use editor diagnostics and explicitly call out the missing runtime validation.
