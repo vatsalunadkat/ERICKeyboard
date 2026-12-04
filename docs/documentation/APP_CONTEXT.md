@@ -772,6 +772,18 @@ The state machine prevents accidental inputs and ensures proper chord completion
    - Character is output
    - State resets to Idle (or waits for joysticks to return to center)
 
+### Auto-Capitalization (ERICK-163)
+
+`KeyboardStateMachine` shifts the next letter at the start of a sentence. The feature is on by default and has a toggle in settings on both platforms.
+
+- **When it shifts**: the text before the cursor (the last 128 characters, read through `KeyboardActionDelegate.getTextBeforeCursor`) is empty, ends with a newline, holds only whitespace, or ends with `.`, `!`, or `?` followed by whitespace. After a Space or Enter action, and when a platform calls `refreshAutoCapitalization()`, the punctuation alone is enough (`shouldAutoCapitalize`).
+- **What it changes**: only `NORMAL` to `SHIFTED`. It never acts in `CAPS_LOCKED`, `SYMBOLS`, `SYMBOLS_SHIFTED`, or `EMOJI`.
+- **Taking it back**: a shift it applied (`autoShiftActive`) returns to `NORMAL` once the capital letter is committed, or as soon as the context no longer calls for a capital.
+- **Manual override**: when the user turns off a shift that auto-capitalization applied, the state machine remembers that context (`autoShiftSuppressedContext`) and does not shift there again until the context changes.
+- **Setting**: `auto_capitalization`, default on. Android stores it in DataStore (`PreferencesManager.autoCapitalization`), and `MyInputMethodService` passes it to `setAutoCapitalizationEnabled`. iOS stores it in the App Group defaults from both `SettingsView.swift` files, and `KeyboardViewController` passes it on.
+- **Platform refresh**: the platform layers call `refreshAutoCapitalization()` after they change the text themselves, for example `MyInputMethodService` after it commits a suggestion.
+- **Tests**: `KeyboardStateMachineTest.kt` in `android/shared/src/commonTest/kotlin/`.
+
 ## Configuration and Preferences
 
 ### DataStore Schema (Android - Preferences DataStore)
@@ -785,6 +797,7 @@ private val COLORBLIND_PALETTE_KEY = stringPreferencesKey("colorblind_palette")
 private val LEFT_HANDED_KEY = booleanPreferencesKey("left_handed_mode")
 private val FONT_KEY = stringPreferencesKey("selected_font")
 private val CUSTOM_LAYOUT_KEY = stringPreferencesKey("custom_layout")
+private val AUTO_CAPITALIZATION_KEY = booleanPreferencesKey("auto_capitalization")
 
 // Default values
 selectedLayout: "efficient"
@@ -794,6 +807,7 @@ colorblindPalette: "default"
 leftHandedMode: false
 selectedFont: "default"
 customLayout: "" // JSON, empty = not set
+autoCapitalization: true
 ```
 
 ### App Group UserDefaults (iOS)

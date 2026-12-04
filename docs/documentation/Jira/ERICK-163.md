@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | Completed |
 | **Type** | Story |
 | **Priority** | Medium |
 | **Story Points** | 5 |
