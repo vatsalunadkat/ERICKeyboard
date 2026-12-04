@@ -92,6 +92,7 @@
   - `N` = Symbols toggle
 - The 8-section and 6-section modes must continue to coexist. Do not regress 8-section behavior while editing 6-section logic.
 - Custom layouts are currently disabled in 6-section mode. Do not re-enable them accidentally.
+- ERICK runs offline and keeps every keystroke on the device, as the README promises. Do not add a network call, a permission, or an entitlement, and do not log typed text or keep it anywhere new, unless the task asks for exactly that.
 
 ## High-Risk Or High-Value Edit Surfaces
 
@@ -123,6 +124,7 @@ Features that shipped after the ERICK-141 hardening pass, with the files that ow
 - Avoid editing `android/**/build/` outputs.
 - Avoid editing `ios/ERICK/SharedKeyboard.xcframework/` by hand.
 - Avoid touching `android/app/release/baselineProfiles/*.dm` unless the task is explicitly about regenerating release artifacts.
+- Never edit by hand what `scripts/check_ai_docs.py --write` generates: `.github/copilot-instructions.md`, `docs/documentation/APP_CONTEXT.md`, and `.claude/agents/erick-reviewer-opus.md`.
 
 ## Validation Commands
 

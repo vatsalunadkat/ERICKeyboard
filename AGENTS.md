@@ -13,6 +13,11 @@ This file is the single source of the shared rules for every coding agent in thi
 - `.github/instructions/*.instructions.md` - optional GitHub Copilot path-specific instructions; none exist today
 - `.github/workflows/ci.yml` - runs the shared tests, the Android debug build, and the instruction-file sync check on every pull request
 - `.github/workflows/copilot-setup-steps.yml` - installs Java, restores the Gradle cache, and builds once for GitHub Copilot's cloud agent
+- `.claude/skills/` - the project's skills for Claude Code: `erick-start-work`, `erick-run-tests`, `erick-platform-parity`, `erick-pair-review`, `erick-pr-description`, `erick-website-page`, and `erick-release`; GitHub's documentation also lists this folder as a project skills location for Copilot's agent features
+- `.claude/agents/` - Claude Code subagents: `erick-implementer`, `erick-reviewer-sonnet`, and `erick-reviewer-opus`, which `scripts/check_ai_docs.py` generates from `erick-reviewer-sonnet`
+- `.claude/settings.json` - Claude Code edit guards for the generated files
+- `REVIEW.md` - what every review checks; the reviewer agents read it, and so does Copilot code review on GitHub.com
+- `CONTRIBUTING.md` and `.github/PULL_REQUEST_TEMPLATE.md` - the path of a change, for people and for the skills above
 - `android/AGENTS.md` and `android/CLAUDE.md` - Android-specific instructions
 - `ios/AGENTS.md` and `ios/CLAUDE.md` - iOS-specific instructions
 - `docs/AGENTS.md` and `docs/CLAUDE.md` - docs and website subtree instructions
@@ -120,6 +125,7 @@ This file is the single source of the shared rules for every coding agent in thi
   - `N` = Symbols toggle
 - The 8-section and 6-section modes must continue to coexist. Do not regress 8-section behavior while editing 6-section logic.
 - Custom layouts are currently disabled in 6-section mode. Do not re-enable them accidentally.
+- ERICK runs offline and keeps every keystroke on the device, as the README promises. Do not add a network call, a permission, or an entitlement, and do not log typed text or keep it anywhere new, unless the task asks for exactly that.
 
 ## High-Risk Or High-Value Edit Surfaces
 
@@ -141,7 +147,8 @@ Features that shipped after the ERICK-141 hardening pass, with the files that ow
 
 - The repo-root `APP_CONTEXT.md` is canonical. `docs/documentation/APP_CONTEXT.md` is a mirrored copy for docs navigation; update the root file, then run `python3 scripts/check_ai_docs.py --write` to copy it. CI fails while the two differ.
 - `PROJECT_PROMPT.md`, `docs/documentation/User_Guide.md`, and ticket docs can drift from shipped behavior. If you change gestures, mappings, onboarding flows, or controller behavior, update the relevant docs in the same pass.
-- Shared AI workflow rules live in this file only. `.github/copilot-instructions.md` is generated from it: after changing a section it carries, run `python3 scripts/check_ai_docs.py --write`. CI fails while they differ. `CLAUDE.md`, `.cursor/rules/erick-ai-first.mdc`, and `CURSOR.md` only point here, so they need no edit.
+- Shared AI workflow rules live in this file only. `.github/copilot-instructions.md` is generated from it: after changing a section it carries, run `python3 scripts/check_ai_docs.py --write`. CI fails while they differ. `CLAUDE.md`, `.cursor/rules/erick-ai-first.mdc`, and `CURSOR.md` only point here, so they need no edit. `REVIEW.md` and `CONTRIBUTING.md` point here for the rules too: a rule belongs in this file, not in them.
+- `.claude/agents/erick-reviewer-opus.md` is generated from `.claude/agents/erick-reviewer-sonnet.md` by the same script. Change the Sonnet file, then run it with `--write`.
 
 ## Documentation And Diagram Update Matrix
 
@@ -154,7 +161,7 @@ Features that shipped after the ERICK-141 hardening pass, with the files that ow
 
 ## Git Workflow For Autonomous Agents
 
-- Stay on the current branch unless the user explicitly asks for branch creation.
+- Stay on the current branch unless the user explicitly asks for branch creation. Approving the summary that `/erick-start-work` shows, which names the branch, is such a request.
 - If commit and push are allowed in the workflow, prefer frequent small validated commits at natural checkpoints instead of one large opaque diff.
 - Use commit subjects in the form `scope: outcome` when possible.
 - Add a detailed commit body that states why the change was made, the important implementation notes, and how it was validated.
@@ -166,6 +173,7 @@ Features that shipped after the ERICK-141 hardening pass, with the files that ow
 - Avoid editing `android/**/build/` outputs.
 - Avoid editing `ios/ERICK/SharedKeyboard.xcframework/` by hand.
 - Avoid touching `android/app/release/baselineProfiles/*.dm` unless the task is explicitly about regenerating release artifacts.
+- Never edit by hand what `scripts/check_ai_docs.py --write` generates: `.github/copilot-instructions.md`, `docs/documentation/APP_CONTEXT.md`, and `.claude/agents/erick-reviewer-opus.md`.
 
 ## Validation Commands
 
