@@ -56,5 +56,16 @@ jobs:
       - name: Shared tests
         run: ./gradlew :shared:testAndroidHostTest
 
+      - name: TEMP one test class runs alone
+        run: ./gradlew :shared:testAndroidHostTest --tests 'KeyboardStateMachineTest'
+
+      - name: TEMP an unknown test class must fail
+        run: |
+          if ./gradlew :shared:testAndroidHostTest --tests 'NoSuchTestClassXyz'; then
+            echo "an unknown class passed: the filter is not applied"; exit 1
+          else
+            echo "an unknown class failed, as it must"
+          fi
+
       - name: Android debug build
         run: ./gradlew assembleDebug
