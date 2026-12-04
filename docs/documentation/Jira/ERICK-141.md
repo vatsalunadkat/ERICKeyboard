@@ -66,11 +66,11 @@ Make the repository safer for AI models and coding agents with mixed reasoning q
 ## 2026-12-04 Follow-up
 
 - Made `AGENTS.md` the single source of the shared agent rules. It gained a project brief, a per-file map of the owning code paths, and a feature map for the emoji panel (ERICK-161) and auto-capitalization (ERICK-163), which both shipped after this ticket's pass.
-- `.github/copilot-instructions.md` is now generated from `AGENTS.md` by `scripts/check_ai_docs.py`. GitHub's custom-instructions support table (read 2026-12-04) lists `AGENTS.md` for Copilot Chat only in VS Code; on GitHub.com and in JetBrains IDEs, Xcode, Visual Studio, and Eclipse the chat reads the repository-wide and path-specific instruction files, so that file has to keep the rules instead of pointing to `AGENTS.md`.
+- `.github/copilot-instructions.md` is now generated from `AGENTS.md` by `scripts/check_ai_docs.py`. GitHub's custom-instructions support table (read 2026-12-04) lists `AGENTS.md` for the cloud agent, for code review on GitHub.com, and for Copilot Chat in VS Code. Chat on GitHub.com and in JetBrains IDEs, Xcode, Visual Studio, and Eclipse, and code review in VS Code, Visual Studio, JetBrains IDEs, and Xcode, get the repository-wide file and not `AGENTS.md`, so that file has to keep the rules instead of pointing to `AGENTS.md`.
 - Reduced `.cursor/rules/erick-ai-first.mdc` to a short always-on pointer, since Cursor reads `AGENTS.md` and the nested files itself, and shortened `CURSOR.md` to match.
 - Validation commands now give the macOS and Linux form (`./gradlew`) beside the Windows form, and `android/gradlew` is executable in git.
 - Added `.github/workflows/ci.yml`: every pull request and every push to `main` runs the shared tests, the Android debug build, and the sync check (`scripts/check_ai_docs.py --check`, which also covers the mirrored `docs/documentation/APP_CONTEXT.md`).
-- Added `.github/workflows/copilot-setup-steps.yml`, so GitHub Copilot's cloud agent starts with Java, Gradle, and the dependencies in place.
+- Added `.github/workflows/copilot-setup-steps.yml`, so GitHub Copilot's cloud agent starts with Java and the downloaded dependencies in place.
 - Documented auto-capitalization in `APP_CONTEXT.md` and corrected ERICK-163's status, which still said Backlog after the feature shipped in #71.
 - Reduced the five `CLAUDE.md` files to their imports of the `AGENTS.md` files, so no rule is written twice, and rewrote the Android preferences table in `APP_CONTEXT.md` from `PreferencesManager.kt`, whose keys and defaults it no longer matched.
 

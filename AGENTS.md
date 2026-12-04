@@ -6,13 +6,13 @@ This file is the single source of the shared rules for every coding agent in thi
 
 ## Tool Surfaces
 
-- `AGENTS.md` - the single source of the shared rules; read directly by Codex, Cursor, GitHub Copilot's cloud agent and code review, and Copilot Chat in VS Code
+- `AGENTS.md` - the single source of the shared rules; read directly by Codex, Cursor, GitHub Copilot's cloud agent, Copilot code review on GitHub.com, and Copilot Chat in VS Code
 - `CLAUDE.md` - Claude Code root instructions; it imports `AGENTS.md` instead of repeating it
-- `.github/copilot-instructions.md` - generated from this file by `scripts/check_ai_docs.py`; Copilot Chat on GitHub.com and in JetBrains IDEs (Android Studio), Xcode, Visual Studio, and Eclipse reads this file and not `AGENTS.md`, so it carries the core sections word for word
+- `.github/copilot-instructions.md` - generated from this file by `scripts/check_ai_docs.py`; Copilot Chat on GitHub.com and in JetBrains IDEs (Android Studio), Xcode, Visual Studio, and Eclipse, and Copilot code review in VS Code, Visual Studio, JetBrains IDEs, and Xcode, read this file and not `AGENTS.md`, so it carries the core sections word for word
 - `.cursor/rules/erick-ai-first.mdc` - a short always-on pointer to this file; Cursor reads `AGENTS.md` and the nested files itself
 - `.github/instructions/*.instructions.md` - optional GitHub Copilot path-specific instructions; none exist today
 - `.github/workflows/ci.yml` - runs the shared tests, the Android debug build, and the instruction-file sync check on every pull request
-- `.github/workflows/copilot-setup-steps.yml` - installs Java and Gradle and builds once for GitHub Copilot's cloud agent
+- `.github/workflows/copilot-setup-steps.yml` - installs Java, restores the Gradle cache, and builds once for GitHub Copilot's cloud agent
 - `android/AGENTS.md` and `android/CLAUDE.md` - Android-specific instructions
 - `ios/AGENTS.md` and `ios/CLAUDE.md` - iOS-specific instructions
 - `docs/AGENTS.md` and `docs/CLAUDE.md` - docs and website subtree instructions

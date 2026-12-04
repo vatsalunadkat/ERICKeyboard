@@ -642,17 +642,12 @@ Located in `android/app/src/main/java/com/vatoo/erick/`
 - Animated chevron rotation on expand/collapse
 - Persists to DataStore
 
-#### LayoutPreferences (DataStore)
+#### PreferencesManager and LayoutPreferences (DataStore)
 **Purpose**: Type-safe, asynchronous persistence of user settings.
 
 **Stored Preferences**:
-- `selectedLayout: String` (logical / efficiency / custom)
-- `theme: String` (light / dark / system)
-- `colorblindMode: Boolean`
-- `colorblindPalette: String` (protanopia / deuteranopia / tritanopia / achromatopsia / high-contrast / default)
-- `leftHandedMode: Boolean`
-- `selectedFont: String`
-- `customLayout: String` (JSON-encoded chord map)
+- `PreferencesManager.kt` stores the settings in the Preferences DataStore named `settings`. Its keys and defaults are the table under "DataStore Schema" in [Configuration and Preferences](#configuration-and-preferences).
+- `LayoutPreferences.kt` is a second Preferences DataStore, `keyboard_settings`, with the single key `keyboard_layout` (`LOGICAL` or `EFFICIENCY`, default `LOGICAL`). `SettingsViewModel.kt` reads it, and `SettingsActivity.kt` passes it to `SettingsScreen.kt`.
 
 **Technical Approach**:
 - Uses Preferences DataStore (key-value)
@@ -776,12 +771,12 @@ The state machine prevents accidental inputs and ensures proper chord completion
 
 `KeyboardStateMachine` shifts the next letter at the start of a sentence. The feature is on by default and has a toggle in settings on both platforms.
 
-- **When it shifts**: the text before the cursor (the last 128 characters, read through `KeyboardActionDelegate.getTextBeforeCursor`) is empty, ends with a newline, holds only whitespace other than a newline (spaces, tabs), or ends with `.`, `!`, or `?` followed by such whitespace (`shouldAutoCapitalize`). A newline followed by spaces or tabs is not a sentence start: the rule trims trailing whitespace but keeps newlines, so an indented new line gets no shift. The punctuation alone, with nothing after it, is enough after a Space, Enter, or Backspace action, when the setting is switched on, and when a platform calls `refreshAutoCapitalization()`; after committed text (a typed character or an accepted suggestion) it is not.
+- **When it shifts**: the text before the cursor (the last 128 characters, read through `KeyboardActionDelegate.getTextBeforeCursor`) is empty, ends with a newline, holds only whitespace other than a newline (spaces, tabs), or ends with `.`, `!`, or `?` followed by such whitespace (`shouldAutoCapitalize`). A newline followed by spaces or tabs is not a sentence start: the rule trims trailing whitespace but keeps newlines, so an indented new line gets no shift. The punctuation alone, with nothing after it, is enough in the checks after a Space, Enter, or Backspace action, when the setting is switched on, and in every `refreshAutoCapitalization()` call. The state machine's own check right after it commits text (a typed character or an accepted suggestion) is stricter and needs the whitespace.
 - **What it changes**: only `NORMAL` to `SHIFTED`. It never acts in `CAPS_LOCKED`, `SYMBOLS`, `SYMBOLS_SHIFTED`, or `EMOJI`.
 - **Taking it back**: a shift it applied (`autoShiftActive`) returns to `NORMAL` once the capital letter is committed, or as soon as the context no longer calls for a capital.
 - **Manual override**: when the user turns off a shift that auto-capitalization applied, the state machine remembers that context (`autoShiftSuppressedContext`) and does not shift there again until the context changes.
 - **Setting**: `auto_capitalization`, default on. Android stores it in DataStore (`PreferencesManager.autoCapitalization`), and `MyInputMethodService` passes it to `setAutoCapitalizationEnabled`. iOS stores it in the App Group defaults from both `SettingsView.swift` files, and `KeyboardViewController` passes it on.
-- **Platform refresh**: the platform layers call `refreshAutoCapitalization()` after they change the text themselves, for example `MyInputMethodService` after it commits a suggestion.
+- **Platform refresh**: the platform layers call `refreshAutoCapitalization()` themselves. Android calls it in `MyInputMethodService` from `onStartInput`, `onStartInputView`, and `onSuggestionTapped`. iOS calls it in `KeyboardViewController` from `viewWillAppear`, `textDidChange`, and `onSuggestionTapped`.
 - **Tests**: `KeyboardStateMachineTest.kt` in `android/shared/src/commonTest/kotlin/`.
 
 ## Configuration and Preferences
