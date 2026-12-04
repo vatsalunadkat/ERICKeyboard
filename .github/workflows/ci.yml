@@ -58,3 +58,39 @@ jobs:
 
       - name: Android debug build
         run: ./gradlew assembleDebug
+
+  temp-proof-first-try-fails:
+    name: TEMP retry wiring, first try fails
+    runs-on: ubuntu-latest
+    steps:
+      - name: First try fails
+        id: deployment
+        continue-on-error: true
+        run: exit 1
+      - name: Wait before the second try
+        if: steps.deployment.outcome == 'failure'
+        run: echo "the wait ran"
+      - name: Second try
+        id: retry
+        if: steps.deployment.outcome == 'failure'
+        run: echo "page_url=https://example.invalid/second" >> "$GITHUB_OUTPUT"
+      - name: The url comes from the second try
+        run: test "${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}" = "https://example.invalid/second"
+
+  temp-proof-first-try-passes:
+    name: TEMP retry wiring, first try passes
+    runs-on: ubuntu-latest
+    steps:
+      - name: First try passes
+        id: deployment
+        continue-on-error: true
+        run: echo "page_url=https://example.invalid/first" >> "$GITHUB_OUTPUT"
+      - name: Wait before the second try
+        if: steps.deployment.outcome == 'failure'
+        run: exit 1
+      - name: Second try
+        id: retry
+        if: steps.deployment.outcome == 'failure'
+        run: exit 1
+      - name: The url comes from the first try
+        run: test "${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}" = "https://example.invalid/first"
