@@ -21,7 +21,7 @@ The body answers both, and it never asks the reader to decide something the auth
    git log --oneline origin/main..HEAD
    git diff --stat origin/main...HEAD
    ```
-   In a fork, the base is `upstream/main`.
+   In a fork the base is `upstream/main`, set up as step 1 of `CONTRIBUTING.md` shows: run `git fetch upstream` as well, and write `upstream/main` in place of `origin/main`.
 2. **Settle the open points.**
    A question for the maintainer is asked before the pull request opens, in chat or on the ticket.
    What stays open goes under "Notes for the maintainer" as a statement: what you did, and what you would do differently if they prefer it.
@@ -36,10 +36,11 @@ The body answers both, and it never asks the reader to decide something the auth
    git push -u origin HEAD
    gh pr create --base main --title "<title>" --body-file <the draft>
    ```
+   Without the GitHub CLI: push, hand the person the draft as a file and the link that `git push` prints for opening the pull request, and say that the checks are theirs to watch.
 7. **Watch the checks**: `gh pr checks <n> --watch`.
    A red check is yours to fix, also when your change did not cause it.
 8. **Stop there.**
-   The maintainer merges, with a squash merge whose title is the pull request's title.
+   The maintainer merges with a squash merge and gives the commit on `main` the pull request's title.
 
 ## The title
 
@@ -58,7 +59,7 @@ Fill every section of `.github/PULL_REQUEST_TEMPLATE.md`, and delete its comment
 - **Review findings:** the table `/erick-pair-review` returned, unchanged. When no review ran, say why in one line.
 - **Notes for the maintainer:** decisions made on the way that the ticket did not settle, each with its reason; what was assumed; what was left for a follow-up. `None.` when there are none.
 
-From `.claude/review/requirement.md`, when `/erick-start-work` saved one, take the decisions and the acceptance criteria: every criterion is either shown as met under "How it was checked" or named as not met.
+From `.review/<branch>/requirement.md` (where `<branch>` is the branch's name (`git branch --show-current`) with every `/` written as `-`), when `/erick-start-work` saved one, take the decisions and the acceptance criteria: every criterion is either shown as met under "How it was checked" or named as not met.
 
 ## Later updates
 

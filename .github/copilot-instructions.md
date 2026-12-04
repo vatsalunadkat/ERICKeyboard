@@ -92,7 +92,7 @@
   - `N` = Symbols toggle
 - The 8-section and 6-section modes must continue to coexist. Do not regress 8-section behavior while editing 6-section logic.
 - Custom layouts are currently disabled in 6-section mode. Do not re-enable them accidentally.
-- ERICK runs offline and keeps every keystroke on the device, as the README promises. Do not add a network call, a permission, or an entitlement, and do not log typed text or keep it anywhere new, unless the task asks for exactly that.
+- The ERICK apps (the Android app, the iOS host app, and the keyboard extension) run offline and keep every keystroke on the device, as the README promises. Do not add a network call, a permission, or an entitlement to them, and do not log typed text or keep it anywhere new, unless the task asks for exactly that. The public website under `docs/` is not the keyboard: its pages keep the Google tag they already carry.
 
 ## High-Risk Or High-Value Edit Surfaces
 
@@ -128,7 +128,7 @@ Features that shipped after the ERICK-141 hardening pass, with the files that ow
 
 ## Validation Commands
 
-Run Gradle from `android/`: `./gradlew <task>` on macOS and Linux, `.\gradlew.bat <task>` on Windows. Where a command starts with `python3`, write `python` or `py` on Windows.
+Run Gradle from `android/`: `./gradlew <task>` on macOS, Linux, and in Git Bash on Windows; `.\gradlew.bat <task>` in PowerShell or cmd. Where a command starts with `python3`, write `python` or `py` on Windows.
 
 - Android shared tests: `./gradlew :shared:testAndroidHostTest`
 - Android app build: `./gradlew assembleDebug`

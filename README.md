@@ -176,7 +176,7 @@ ERICK keeps one source of shared agent rules, `AGENTS.md`, and a thin file per t
 | Tool | Files ERICK maintains | Notes |
 | --- | --- | --- |
 | GitHub Copilot | `AGENTS.md` and the nested `AGENTS.md` files, `.github/copilot-instructions.md`, `.github/workflows/copilot-setup-steps.yml` | Copilot's cloud agent, Copilot code review on GitHub.com, and Copilot Chat in VS Code read `AGENTS.md`. Copilot Chat on GitHub.com and in JetBrains IDEs (Android Studio), Xcode, Visual Studio, and Eclipse, and Copilot code review in VS Code, Visual Studio, JetBrains IDEs, and Xcode, read `.github/copilot-instructions.md` and not `AGENTS.md`, so that file is generated from `AGENTS.md` by `scripts/check_ai_docs.py`. The setup-steps workflow installs Java and builds once for Copilot's cloud agent. |
-| Claude Code | `CLAUDE.md` and the nested `CLAUDE.md` files, `.claude/skills/`, `.claude/agents/`, `.claude/settings.json` | Claude Code reads `CLAUDE.md`, not `AGENTS.md` directly, so each `CLAUDE.md` imports the `AGENTS.md` beside it. The skills are the project's workflow as commands, the agents are an implementer and two read-only reviewers, and the settings file blocks hand edits to generated files. |
+| Claude Code | `CLAUDE.md` and the nested `CLAUDE.md` files, `.claude/skills/`, `.claude/agents/`, `.claude/settings.json` | Claude Code reads `CLAUDE.md`, not `AGENTS.md` directly, so each `CLAUDE.md` imports the `AGENTS.md` beside it. The skills are the project's workflow as commands, the agents are an implementer and two read-only reviewers, and the settings file blocks hand edits to generated files when Claude Code is started in the repository's root folder. |
 | Cursor | `AGENTS.md` and the nested `AGENTS.md` files, `.cursor/rules/erick-ai-first.mdc` | Cursor reads `AGENTS.md` in the root and in subdirectories. The project rule is a short always-on pointer to it. |
 | Codex | `AGENTS.md` and the nested `AGENTS.md` files | Codex layers `AGENTS.md` files from the repo root down to the current working directory, with nearer files taking precedence. |
 
@@ -191,7 +191,7 @@ When you update a shared AI workflow rule, change `AGENTS.md` only, then run `py
 
 ## Contributing
 
-[`CONTRIBUTING.md`](CONTRIBUTING.md) is the path a change takes from an idea to a merged pull request, with or without an AI assistant. [`REVIEW.md`](REVIEW.md) is the list every review goes through.
+[`CONTRIBUTING.md`](CONTRIBUTING.md) is the path a change takes from an idea to a merged pull request, with or without an AI assistant. [`REVIEW.md`](REVIEW.md) is the list every review goes through. A new pull request starts from [the template](.github/PULL_REQUEST_TEMPLATE.md), which asks each one for the same sections.
 
 Set up the platform you will work on first:
 

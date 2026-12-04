@@ -23,10 +23,12 @@ When your plan has only one of the two models, run the reviewer you have and wri
 
 ## Inputs
 
-- **The requirement:** the ticket file (`docs/documentation/Jira/ERICK-<n>.md`), the summary `/erick-start-work` saved (`.claude/review/requirement.md`), or both.
+- **The scratch folder:** `.review/<branch>/`, where `<branch>` is the branch's name (`git branch --show-current`) with every `/` written as `-`.
+  `.review/` is in `.gitignore`, and one folder per branch keeps an earlier task's files out of this review.
+- **The requirement:** the ticket file (`docs/documentation/Jira/ERICK-<n>.md`), the summary `/erick-start-work` saved in the scratch folder as `requirement.md`, or both.
   With neither, write what was asked as a short text block, in the requester's words where possible, and pass that.
-- **The base:** `origin/main`, or `upstream/main` when you work in a fork.
-  Run `git fetch` for it first, so the base is current.
+- **The base:** `origin/main`; run `git fetch origin` first, so it is current.
+  In a fork the base is `upstream/main`, set up as step 1 of `CONTRIBUTING.md` shows: run `git fetch upstream` as well, and write `upstream/main` in place of `origin/main`.
 
 ## Steps
 
@@ -35,10 +37,9 @@ When your plan has only one of the two models, run the reviewer you have and wri
 2. **Save the diff where the reviewers can read it.**
    The reviewers have no shell, so they cannot run git themselves.
    ```
-   mkdir -p .claude/review
-   git diff --output=.claude/review/branch.diff origin/main...HEAD
+   mkdir -p .review/<branch>
+   git diff --output=.review/<branch>/branch.diff origin/main...HEAD
    ```
-   `.claude/review/` is in `.gitignore`.
    Commit your work first: the diff holds only what is committed.
 3. **Start both reviewers in one message**, so they run at the same time: `erick-reviewer-sonnet` and `erick-reviewer-opus`.
    Give each the same prompt and nothing else: the path of the diff file, and the requirement (its path or its text).
@@ -66,7 +67,7 @@ When your plan has only one of the two models, run the reviewer you have and wri
 6. **Fix**, tests first for a behaviour change, and run the checks with `/erick-run-tests`.
    Note the commit the fixes start from (`git rev-parse HEAD`) before the first fix commit.
 7. **Re-check.**
-   Save the fix diff: `git diff --output=.claude/review/fix.diff <commit before the fixes>..HEAD`.
+   Save the fix diff: `git diff --output=.review/<branch>/fix.diff <commit before the fixes>..HEAD`.
    Send each reviewer its own rows, with your dispositions and resolutions, and the path of the fix diff: continue the same agent when your tool can message it, otherwise start the same agent type again.
    Ask for every row back with its last cell set to `resolved` or `not resolved: <why>`, and for new rows only for defects the fix diff itself brings.
    Rule on new rows as in step 5 and fix the real ones.

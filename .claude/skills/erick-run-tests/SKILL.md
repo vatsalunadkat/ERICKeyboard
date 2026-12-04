@@ -16,7 +16,7 @@ Run the ones your change can break, narrowest first, and report the runner's own
 | Android app code or resources | `android/` | `./gradlew assembleDebug` |
 | `AGENTS.md`, `APP_CONTEXT.md`, `.claude/agents/erick-reviewer-sonnet.md` or `scripts/` | the repo root | `python3 scripts/check_ai_docs.py --check`, then `python3 -m unittest discover -s scripts -p 'test_*.py'` |
 
-On Windows, write `.\gradlew.bat` in place of `./gradlew`, and `python` or `py` in place of `python3`.
+On Windows, write `python` or `py` in place of `python3`, and in PowerShell or cmd `.\gradlew.bat` in place of `./gradlew`; in Git Bash `./gradlew` works as written.
 
 ## One test class
 

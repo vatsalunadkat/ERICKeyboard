@@ -15,7 +15,7 @@ This file is the single source of the shared rules for every coding agent in thi
 - `.github/workflows/copilot-setup-steps.yml` - installs Java, restores the Gradle cache, and builds once for GitHub Copilot's cloud agent
 - `.claude/skills/` - the project's skills for Claude Code: `erick-start-work`, `erick-run-tests`, `erick-platform-parity`, `erick-pair-review`, `erick-pr-description`, `erick-website-page`, and `erick-release`; GitHub's documentation also lists this folder as a project skills location for Copilot's agent features
 - `.claude/agents/` - Claude Code subagents: `erick-implementer`, `erick-reviewer-sonnet`, and `erick-reviewer-opus`, which `scripts/check_ai_docs.py` generates from `erick-reviewer-sonnet`
-- `.claude/settings.json` - Claude Code edit guards for the generated files
+- `.claude/settings.json` - Claude Code edit guards for the generated files; they load only when Claude Code is started in the repository's root folder
 - `REVIEW.md` - what every review checks; the reviewer agents read it, and so does Copilot code review on GitHub.com
 - `CONTRIBUTING.md` and `.github/PULL_REQUEST_TEMPLATE.md` - the path of a change, for people and for the skills above
 - `android/AGENTS.md` and `android/CLAUDE.md` - Android-specific instructions
@@ -125,7 +125,7 @@ This file is the single source of the shared rules for every coding agent in thi
   - `N` = Symbols toggle
 - The 8-section and 6-section modes must continue to coexist. Do not regress 8-section behavior while editing 6-section logic.
 - Custom layouts are currently disabled in 6-section mode. Do not re-enable them accidentally.
-- ERICK runs offline and keeps every keystroke on the device, as the README promises. Do not add a network call, a permission, or an entitlement, and do not log typed text or keep it anywhere new, unless the task asks for exactly that.
+- The ERICK apps (the Android app, the iOS host app, and the keyboard extension) run offline and keep every keystroke on the device, as the README promises. Do not add a network call, a permission, or an entitlement to them, and do not log typed text or keep it anywhere new, unless the task asks for exactly that. The public website under `docs/` is not the keyboard: its pages keep the Google tag they already carry.
 
 ## High-Risk Or High-Value Edit Surfaces
 
@@ -177,7 +177,7 @@ Features that shipped after the ERICK-141 hardening pass, with the files that ow
 
 ## Validation Commands
 
-Run Gradle from `android/`: `./gradlew <task>` on macOS and Linux, `.\gradlew.bat <task>` on Windows. Where a command starts with `python3`, write `python` or `py` on Windows.
+Run Gradle from `android/`: `./gradlew <task>` on macOS, Linux, and in Git Bash on Windows; `.\gradlew.bat <task>` in PowerShell or cmd. Where a command starts with `python3`, write `python` or `py` on Windows.
 
 - Android shared tests: `./gradlew :shared:testAndroidHostTest`
 - Android app build: `./gradlew assembleDebug`

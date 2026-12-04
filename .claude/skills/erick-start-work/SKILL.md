@@ -18,7 +18,7 @@ After the summary's approval, run through without stopping: the build, the tests
 ## 1. Read the task
 
 - A ticket key: read `docs/documentation/Jira/ERICK-<n>.md`. When that file does not exist, say so and ask for the ticket's text; never make up what a ticket says.
-- A GitHub issue: `gh issue view <n>`.
+- A GitHub issue: `gh issue view <n>`; without the GitHub CLI, ask for the issue's text.
 - Neither: the work as described in chat.
 
 Say the task back in two or three sentences, with what done looks like as you read it.
@@ -29,7 +29,7 @@ Answer from the repository before asking anyone.
 
 - **The owning code.** `AGENTS.md` has the read-first checklist, the per-file map ("Authoritative Code Paths") and the feature map; read the row for this area, then the files it names and their nearest tests.
 - **The nested rules** of each folder the change will touch: `android/AGENTS.md`, `ios/AGENTS.md`, `docs/AGENTS.md`, `docs/documentation/Research/AGENTS.md`.
-- **Every open pull request and the files it changes:** `gh pr list --state open --json number,title,headRefName,files`. Name each one that changes the same files.
+- **Every open pull request and the files it changes:** `gh pr list --state open --json number,title,headRefName,files`. Name each one that changes the same files. Without the GitHub CLI, say in the summary that the open pull requests were not checked.
 - **When the ticket and the code disagree,** the code and its tests are the truth: say what differs, and plan to correct the ticket.
 
 ## 3. Pick the size
@@ -87,8 +87,8 @@ Otherwise:
 git switch -c <branch> origin/main
 ```
 
-In a fork, the base is `upstream/main`.
-Save the approved summary as `.claude/review/requirement.md`: the folder is in `.gitignore`, the reviewers read the file as the requirement, and `/erick-pr-description` builds the pull request from it.
+In a fork the base is `upstream/main`, set up as step 1 of `CONTRIBUTING.md` shows: run `git fetch upstream` as well, and write `upstream/main` in place of `origin/main`.
+Save the approved summary as `.review/<branch>/requirement.md`, where `<branch>` is the branch's name (`git branch --show-current`) with every `/` written as `-`: `.review/` is in `.gitignore`, the reviewers read the file as the requirement, and `/erick-pr-description` builds the pull request from it.
 
 ## 8. Build
 
@@ -99,4 +99,4 @@ Save the approved summary as `.claude/review/requirement.md`: the folder is in `
 5. **Commit** in small validated steps, subject `scope: outcome`, with a body that says why and how it was checked.
 6. **Review** with `/erick-pair-review`, then open the pull request with `/erick-pr-description`.
 
-A decision that changes during the build is written into `.claude/review/requirement.md` in the same step, so the reviewers and the pull request see the current one.
+A decision that changes during the build is written into `.review/<branch>/requirement.md` in the same step, so the reviewers and the pull request see the current one.

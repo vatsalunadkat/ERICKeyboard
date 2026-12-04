@@ -26,5 +26,5 @@ dist/
 *.log
 local.properties
 
-# Review scratch: the branch diff and the requirement that /pair-review hands to its reviewers
-/.claude/review/
+# Review scratch: the requirement and the diffs that /erick-pair-review hands to its reviewers
+/.review/

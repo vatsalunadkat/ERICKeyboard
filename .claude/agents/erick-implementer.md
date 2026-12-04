@@ -25,12 +25,12 @@ Stop and report, without improvising, when:
 - a test the task says must fail first already passes, or a test fails for a reason the task does not explain;
 - the change would touch a file the task does not name;
 - the task changes what a user sees on one platform and names no file on the other (the parity rule in `AGENTS.md`): report the missing half, do not add it on your own;
-- the task needs an edit to a generated file: anything under `android/**/build/`, `ios/ERICK/SharedKeyboard.xcframework/` or `android/app/release/baselineProfiles/`, or one of the two copies that `scripts/check_ai_docs.py` writes (`.github/copilot-instructions.md`, `docs/documentation/APP_CONTEXT.md`).
+- the task needs an edit to a generated file: anything under `android/**/build/`, `ios/ERICK/SharedKeyboard.xcframework/` or `android/app/release/baselineProfiles/`, or one of the three copies that `scripts/check_ai_docs.py` writes (`.github/copilot-instructions.md`, `docs/documentation/APP_CONTEXT.md`, `.claude/agents/erick-reviewer-opus.md`).
 
 Rules:
 
 - Work only in the directory the caller names, with paths inside it.
-- Run Gradle from `android/`: `./gradlew <task>` on macOS and Linux, `.\gradlew.bat <task>` on Windows.
+- Run Gradle from `android/`: `./gradlew <task>` on macOS, Linux, and in Git Bash on Windows; `.\gradlew.bat <task>` in PowerShell or cmd.
 - Run every test runner bare, never piped into another command; if the output is long, redirect it to a file and read the runner's own summary line.
 - Do not commit, push, stash, reset, or run any other git command that writes; leave the changes in the working tree for the caller to review.
 - Never delete a file; if the task needs a file gone, report it.

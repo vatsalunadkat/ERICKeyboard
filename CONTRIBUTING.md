@@ -16,11 +16,20 @@ They live in [`AGENTS.md`](AGENTS.md), which people and AI tools both read, and 
    A bug or an idea without a ticket starts as a GitHub issue, so it can be discussed before code exists.
 3. **Read [`AGENTS.md`](AGENTS.md).**
    Ten minutes there saves a round of review: it has the map of which file owns what, the rules that must not break, and the commands that check a change.
+4. **Optional: the GitHub CLI** ([`gh`](https://cli.github.com/)), signed in with `gh auth login`.
+   The skills use it to read issues and to open pull requests; everything it does can also be done on github.com.
 
 ## The path of a change
 
 1. **Branch from the current `main`.**
    Without write access, fork the repository first and open the pull request from your fork against `main`.
+   In a clone of your fork, add this repository as `upstream` once, and use `upstream/main` wherever this page or a skill says `origin/main`:
+   ```
+   git remote add upstream https://github.com/vatsalunadkat/ERICKeyboard.git
+   git fetch upstream
+   gh repo set-default vatsalunadkat/ERICKeyboard
+   ```
+   The last line is for the GitHub CLI: it makes `gh` read issues from, and open pull requests against, this repository.
    Name the branch `ERICK-<number>-<a-few-words>` with a ticket, or `<kind>/<a-few-words>` without one, for example `fix/controller-dead-zone`.
 2. **Think it through for both platforms first.**
    ERICK is one keyboard on Android and iOS.
@@ -39,14 +48,15 @@ They live in [`AGENTS.md`](AGENTS.md), which people and AI tools both read, and 
    ```
    python3 scripts/check_ai_docs.py --check
    ```
-   On Windows, write `.\gradlew.bat` in place of `./gradlew`, and `python` or `py` in place of `python3`.
+   On Windows, write `python` or `py` in place of `python3`, and in PowerShell or cmd `.\gradlew.bat` in place of `./gradlew`; in Git Bash `./gradlew` works as written.
    CI runs these three commands on every pull request.
    For iOS, rebuild the shared framework and build the `ERICK` project in Xcode; "Validation Commands" in `AGENTS.md` has the commands. CI does not build the iOS app.
 6. **Update the docs your change makes wrong.**
    The table "Documentation And Diagram Update Matrix" in `AGENTS.md` says which file follows which kind of change.
 7. **Review your own branch** against [`REVIEW.md`](REVIEW.md), then open the pull request.
    The template asks for what changed, the platform table, how you checked it, and the docs you updated.
-8. **The maintainer reviews and merges** with a squash merge, so the pull request's title becomes the commit on `main`: `[ERICK-<number>] What changed`.
+8. **The maintainer reviews and merges** with a squash merge, and gives the commit on `main` the pull request's title: `[ERICK-<number>] What changed`.
+   Title the pull request that way; its commits keep their own subjects.
 
 ## What every pull request needs
 
@@ -65,8 +75,10 @@ The repository is set up so an assistant follows the same path.
 | Tool | What it reads here |
 |---|---|
 | Claude Code | `CLAUDE.md` (which imports `AGENTS.md`), the skills in `.claude/skills/`, the agents in `.claude/agents/`, the edit guards in `.claude/settings.json` |
-| GitHub Copilot | `AGENTS.md` or the generated `.github/copilot-instructions.md`, depending on the surface, the skills in `.claude/skills/`, and `REVIEW.md` in code review |
+| GitHub Copilot | `AGENTS.md` or the generated `.github/copilot-instructions.md`, depending on the surface, the skills in `.claude/skills/`, and `REVIEW.md` in code review on GitHub.com |
 | Cursor and Codex | `AGENTS.md` and the nested `AGENTS.md` files |
+
+Start Claude Code in the repository's root folder: the edit guards in `.claude/settings.json` load only from the folder it is started in.
 
 In Claude Code, the path above is three commands:
 

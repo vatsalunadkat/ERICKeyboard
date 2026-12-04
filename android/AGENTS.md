@@ -34,7 +34,7 @@ Use this file for work under `android/`. It supplements the repo-root `AGENTS.md
 
 ## Validation
 
-- `cd android && ./gradlew :shared:testAndroidHostTest` (on Windows: `.\gradlew.bat` in place of `./gradlew`)
+- `cd android && ./gradlew :shared:testAndroidHostTest` (on Windows in PowerShell or cmd: `.\gradlew.bat` in place of `./gradlew`)
 - `cd android && ./gradlew assembleDebug`
 - For UI-only work, also do a layout sanity check on at least one smaller phone-sized surface and one larger/taller surface when feasible.
 - If device or emulator validation is unavailable, say so explicitly instead of implying layout validation happened.

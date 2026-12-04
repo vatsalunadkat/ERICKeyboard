@@ -27,8 +27,8 @@ Afterwards `grep -o "MARKETING_VERSION = [^;]*\|CURRENT_PROJECT_VERSION = [^;]*"
 
 ## 3. Places that name the current version
 
-`grep -rln "<old version>" --include='*.md' --include='*.html' . | grep -v "docs/documentation/Research\|docs/v1"` lists them.
-Change the ones that state the current version or availability, such as the README, `PROJECT_PROMPT.md`, `APP_CONTEXT.md` (then `python3 scripts/check_ai_docs.py --write`), the user guide and the site's pages.
+`grep -rln "<old version>" --include='*.md' --include='*.html' --include='*.drawio' . | grep -v "docs/documentation/Research\|docs/v1"` lists them.
+Change the ones that state the current version or availability, such as the README, `PROJECT_PROMPT.md`, `APP_CONTEXT.md` (then `python3 scripts/check_ai_docs.py --write`), the user guide, the site's pages and the architecture diagram `ERICK_architecture.drawio`.
 Leave history as it is: older changelog sections and tickets.
 
 ## 4. Checks
