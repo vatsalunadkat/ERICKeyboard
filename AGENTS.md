@@ -6,9 +6,9 @@ This file is the single source of the shared rules for every coding agent in thi
 
 ## Tool Surfaces
 
-- `AGENTS.md` - the single source of the shared rules; read directly by Codex, Cursor, and GitHub Copilot on GitHub.com and in VS Code
+- `AGENTS.md` - the single source of the shared rules; read directly by Codex, Cursor, GitHub Copilot's cloud agent and code review, and Copilot Chat in VS Code
 - `CLAUDE.md` - Claude Code root instructions; it imports `AGENTS.md` instead of repeating it
-- `.github/copilot-instructions.md` - generated from this file by `scripts/check_ai_docs.py`; Copilot Chat in JetBrains IDEs (Android Studio) and in Xcode reads this file and not `AGENTS.md`, so it carries the core sections word for word
+- `.github/copilot-instructions.md` - generated from this file by `scripts/check_ai_docs.py`; Copilot Chat on GitHub.com and in JetBrains IDEs (Android Studio), Xcode, Visual Studio, and Eclipse reads this file and not `AGENTS.md`, so it carries the core sections word for word
 - `.cursor/rules/erick-ai-first.mdc` - a short always-on pointer to this file; Cursor reads `AGENTS.md` and the nested files itself
 - `.github/instructions/*.instructions.md` - optional GitHub Copilot path-specific instructions; none exist today
 - `.github/workflows/ci.yml` - runs the shared tests, the Android debug build, and the instruction-file sync check on every pull request
@@ -95,10 +95,15 @@ This file is the single source of the shared rules for every coding agent in thi
   - `MyInputMethodService.kt` - the IME service and the `KeyboardActionDelegate` bridge
   - `JoystickView.kt` - dial state and orchestration
   - `PreferencesManager.kt` - DataStore preferences
+  - `MainActivity.kt` - the host app's entry screen
 - iOS keyboard extension behavior lives in `ios/ERICK/ErickKeyBoard/`.
   - `KeyboardViewController.swift` - the `UIInputViewController` and delegate integration
   - `KeyboardViewModel.swift` and `KeyboardContainerView.swift` - visual state and the SwiftUI container
+  - `JoystickView.swift` and `SettingsView.swift` - the dials and the extension's settings
 - The iOS host app lives in `ios/ERICK/ERICK/`.
+  - `ContentView.swift` - the host app's main screen
+  - `SettingsView.swift` - host-app settings, stored in the App Group that the extension reads
+  - `TypingGameView.swift`, `LearningHubViews.swift`, and `HelpView.swift` - practice and help
 - Website and end-user docs live in `docs/`.
 
 ## Critical Invariants
@@ -164,7 +169,7 @@ Features that shipped after the ERICK-141 hardening pass, with the files that ow
 
 ## Validation Commands
 
-Run Gradle from `android/`: `./gradlew <task>` on macOS and Linux, `.\gradlew.bat <task>` on Windows.
+Run Gradle from `android/`: `./gradlew <task>` on macOS and Linux, `.\gradlew.bat <task>` on Windows. Where a command starts with `python3`, write `python` or `py` on Windows.
 
 - Android shared tests: `./gradlew :shared:testAndroidHostTest`
 - Android app build: `./gradlew assembleDebug`

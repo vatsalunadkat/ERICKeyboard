@@ -69,10 +69,15 @@ class CheckAiDocs(unittest.TestCase):
             fh.write("\n## Critical Invariants\n\n- a second copy\n")
         self.assertEqual(self.run_main("--check"), 2)
 
-    def test_a_heading_inside_a_code_fence_starts_no_section(self):
-        blocks = docs.sections("## A\n\n```\n## not a heading\n```\n\n## B\n\n- b\n")
-        self.assertEqual(sorted(blocks), ["A", "B"])
-        self.assertIn("## not a heading", blocks["A"])
+    def test_a_heading_inside_a_code_fence_stays_in_its_section(self):
+        agents = self.root / "AGENTS.md"
+        fenced = "- rule of Critical Invariants\n\n```\n## Not Copied\n```\n\n- after the fence\n"
+        changed = agents.read_text(encoding="utf-8").replace("- rule of Critical Invariants\n", fenced, 1)
+        agents.write_text(changed, encoding="utf-8")
+        self.assertEqual(self.run_main("--write"), 0)
+        copilot = (self.root / docs.COPILOT).read_text(encoding="utf-8")
+        self.assertIn(fenced, copilot)
+        self.assertNotIn("- stays out", copilot)
 
 
 if __name__ == "__main__":

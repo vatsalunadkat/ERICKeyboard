@@ -175,7 +175,7 @@ ERICK keeps one source of shared agent rules, `AGENTS.md`, and a thin file per t
 
 | Tool | Files ERICK maintains | Notes |
 | --- | --- | --- |
-| GitHub Copilot | `AGENTS.md` and the nested `AGENTS.md` files, `.github/copilot-instructions.md`, `.github/workflows/copilot-setup-steps.yml` | Copilot on GitHub.com and in VS Code reads `AGENTS.md`. Copilot Chat in JetBrains IDEs (Android Studio) and in Xcode reads `.github/copilot-instructions.md` and not `AGENTS.md`, so that file is generated from `AGENTS.md` by `scripts/check_ai_docs.py`. The setup-steps workflow installs Java and Gradle for Copilot's cloud agent. |
+| GitHub Copilot | `AGENTS.md` and the nested `AGENTS.md` files, `.github/copilot-instructions.md`, `.github/workflows/copilot-setup-steps.yml` | Copilot's cloud agent and code review, and Copilot Chat in VS Code, read `AGENTS.md`. Copilot Chat on GitHub.com and in JetBrains IDEs (Android Studio), Xcode, Visual Studio, and Eclipse reads `.github/copilot-instructions.md` and not `AGENTS.md`, so that file is generated from `AGENTS.md` by `scripts/check_ai_docs.py`. The setup-steps workflow installs Java and Gradle for Copilot's cloud agent. |
 | Claude Code | `CLAUDE.md` and the nested `CLAUDE.md` files | Claude Code reads `CLAUDE.md`, not `AGENTS.md` directly, so each `CLAUDE.md` imports the `AGENTS.md` beside it. |
 | Cursor | `AGENTS.md` and the nested `AGENTS.md` files, `.cursor/rules/erick-ai-first.mdc` | Cursor reads `AGENTS.md` in the root and in subdirectories. The project rule is a short always-on pointer to it. |
 | Codex | `AGENTS.md` and the nested `AGENTS.md` files | Codex layers `AGENTS.md` files from the repo root down to the current working directory, with nearer files taking precedence. |
@@ -187,7 +187,7 @@ Important scoped files for lower-context or weaker models:
 - `docs/AGENTS.md` and `docs/CLAUDE.md` for website responsiveness, mirrored docs, and diagram updates
 - `docs/documentation/Research/AGENTS.md` and `docs/documentation/Research/CLAUDE.md` for Python research scripts and reproducible research workflow
 
-When you update a shared AI workflow rule, change `AGENTS.md` only, then run `python3 scripts/check_ai_docs.py --write` to regenerate `.github/copilot-instructions.md` and the mirrored `docs/documentation/APP_CONTEXT.md`. Every pull request runs the same script with `--check`, next to the shared tests and the Android debug build, in `.github/workflows/ci.yml`.
+When you update a shared AI workflow rule, change `AGENTS.md` only, then run `python3 scripts/check_ai_docs.py --write` (on Windows, `python` or `py` in place of `python3`) to regenerate `.github/copilot-instructions.md` and the mirrored `docs/documentation/APP_CONTEXT.md`. Every pull request runs the same script with `--check`, next to the shared tests and the Android debug build, in `.github/workflows/ci.yml`.
 
 ## Contributing
 

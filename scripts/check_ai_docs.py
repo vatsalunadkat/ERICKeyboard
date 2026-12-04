@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Keep the files that copy `AGENTS.md` and `APP_CONTEXT.md` equal to their source.
 
-Copilot Chat in JetBrains IDEs (Android Studio) and in Xcode reads `.github/copilot-instructions.md` and not
-`AGENTS.md`, so the sections those editors need are copied there word for word. `docs/documentation/APP_CONTEXT.md`
+Copilot Chat on GitHub.com and in JetBrains IDEs (Android Studio), Xcode, Visual Studio and Eclipse reads
+`.github/copilot-instructions.md` and not `AGENTS.md`, so the sections those surfaces need are copied there word for word. `docs/documentation/APP_CONTEXT.md`
 mirrors the repo-root `APP_CONTEXT.md` for the docs site.
 
     python3 scripts/check_ai_docs.py --write   regenerate both copies from their source
     python3 scripts/check_ai_docs.py --check   exit 1 and name each copy that differs (what CI runs)
+
+On Windows, write `python` or `py` in place of `python3`.
 """
 from __future__ import annotations
 
@@ -36,7 +38,8 @@ SECTIONS = (
 HEADER = """# ERICK Keyboard - Copilot Instructions
 
 <!-- Generated from AGENTS.md by scripts/check_ai_docs.py. Do not edit by hand:
-     change AGENTS.md, then run `python3 scripts/check_ai_docs.py --write`. -->
+     change AGENTS.md, then run `python3 scripts/check_ai_docs.py --write`
+     (on Windows, `python` or `py` in place of `python3`). -->
 
 - Read `AGENTS.md` at the repo root first when your Copilot surface can open files. The sections below are copied from it word for word, for the surfaces that read only this file.
 - When you edit under `android/`, `ios/`, `docs/` or `docs/documentation/Research/`, also read that folder's `AGENTS.md`.
@@ -108,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"check_ai_docs: {error}", file=sys.stderr)
         return 2
     for path in differing:
-        print(f"{path} differs from its source: run `python3 scripts/check_ai_docs.py --write`", file=sys.stderr)
+        print(f"{path} differs from its source: run scripts/check_ai_docs.py with --write", file=sys.stderr)
     return 1 if differing else 0
 
 

@@ -1,7 +1,8 @@
 # ERICK Keyboard - Copilot Instructions
 
 <!-- Generated from AGENTS.md by scripts/check_ai_docs.py. Do not edit by hand:
-     change AGENTS.md, then run `python3 scripts/check_ai_docs.py --write`. -->
+     change AGENTS.md, then run `python3 scripts/check_ai_docs.py --write`
+     (on Windows, `python` or `py` in place of `python3`). -->
 
 - Read `AGENTS.md` at the repo root first when your Copilot surface can open files. The sections below are copied from it word for word, for the surfaces that read only this file.
 - When you edit under `android/`, `ios/`, `docs/` or `docs/documentation/Research/`, also read that folder's `AGENTS.md`.
@@ -66,10 +67,15 @@
   - `MyInputMethodService.kt` - the IME service and the `KeyboardActionDelegate` bridge
   - `JoystickView.kt` - dial state and orchestration
   - `PreferencesManager.kt` - DataStore preferences
+  - `MainActivity.kt` - the host app's entry screen
 - iOS keyboard extension behavior lives in `ios/ERICK/ErickKeyBoard/`.
   - `KeyboardViewController.swift` - the `UIInputViewController` and delegate integration
   - `KeyboardViewModel.swift` and `KeyboardContainerView.swift` - visual state and the SwiftUI container
+  - `JoystickView.swift` and `SettingsView.swift` - the dials and the extension's settings
 - The iOS host app lives in `ios/ERICK/ERICK/`.
+  - `ContentView.swift` - the host app's main screen
+  - `SettingsView.swift` - host-app settings, stored in the App Group that the extension reads
+  - `TypingGameView.swift`, `LearningHubViews.swift`, and `HelpView.swift` - practice and help
 - Website and end-user docs live in `docs/`.
 
 ## Critical Invariants
@@ -120,7 +126,7 @@ Features that shipped after the ERICK-141 hardening pass, with the files that ow
 
 ## Validation Commands
 
-Run Gradle from `android/`: `./gradlew <task>` on macOS and Linux, `.\gradlew.bat <task>` on Windows.
+Run Gradle from `android/`: `./gradlew <task>` on macOS and Linux, `.\gradlew.bat <task>` on Windows. Where a command starts with `python3`, write `python` or `py` on Windows.
 
 - Android shared tests: `./gradlew :shared:testAndroidHostTest`
 - Android app build: `./gradlew assembleDebug`
