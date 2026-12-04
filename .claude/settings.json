@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/android/**/build/**)",
+      "Edit(/ios/ERICK/SharedKeyboard.xcframework/**)",
+      "Edit(/android/app/release/baselineProfiles/**)",
+      "Edit(/.github/copilot-instructions.md)",
+      "Edit(/docs/documentation/APP_CONTEXT.md)",
+      "Edit(/.claude/agents/erick-reviewer-opus.md)"
+    ]
+  }
+}

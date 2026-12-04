@@ -1,0 +1,36 @@
+---
+name: erick-run-tests
+description: >-
+  Run ERICK's checks the way CI does: the shared Kotlin tests, the Android debug build and the instruction-file sync check.
+  Use before a commit or a pull request, when a CI job failed, or when asked to run, narrow or explain the tests.
+---
+
+# Run tests
+
+`.github/workflows/ci.yml` runs these on every pull request.
+Run the ones your change can break, narrowest first, and report the runner's own summary line.
+
+| You changed | Run from | Command |
+|---|---|---|
+| Shared Kotlin under `android/shared/` | `android/` | `./gradlew :shared:testAndroidHostTest` |
+| Android app code or resources | `android/` | `./gradlew assembleDebug` |
+| `AGENTS.md`, `APP_CONTEXT.md`, `.claude/agents/erick-reviewer-sonnet.md` or `scripts/` | the repo root | `python3 scripts/check_ai_docs.py --check`, then `python3 -m unittest discover -s scripts -p 'test_*.py'` |
+
+On Windows, write `.\gradlew.bat` in place of `./gradlew`, and `python` or `py` in place of `python3`.
+
+## One test class
+
+`./gradlew :shared:testAndroidHostTest --tests 'KeyboardStateMachineTest'`
+
+The shared test classes live in `android/shared/src/commonTest/kotlin/`.
+A new shared behaviour gets its test there, in the test class of the file it changes.
+
+## What has no automated test
+
+- Android UI, the IME service and everything under `ios/` have no automated tests. Say what you checked by hand and on which screen sizes, or say that you could not check.
+- The iOS app builds only on a Mac with Xcode. CI does not build it.
+
+## When something is missing or fails
+
+- No Java or Android SDK on the machine: do not install them unasked. Push the branch, let the pull request's CI run be the proof, and say so in the pull request.
+- The sync check fails and names a file: run `python3 scripts/check_ai_docs.py --write` and commit the result. Never edit a generated copy by hand.
