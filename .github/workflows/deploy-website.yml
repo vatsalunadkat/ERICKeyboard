@@ -20,8 +20,8 @@ concurrency:
 # The site is uploaded in one job and deployed in the next. Right after an upload, GitHub's artifact
 # list can miss the new artifact for up to a minute (actions/deploy-pages issue 451), and a deploy
 # that looks it up in that window fails. A second job starts later and tries again after a wait.
-# While the uploaded artifact lives (one day, the upload action's default), "Re-run failed jobs"
-# re-runs the deploy alone, without a second upload. After that, "Re-run all jobs" uploads again.
+# "Re-run failed jobs" re-runs the deploy alone, without a second upload: the artifact is kept for
+# the 30 days in which GitHub lets a run be re-run.
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -68,6 +68,7 @@ jobs:
         with:
           path: deploy
           name: ${{ steps.name.outputs.artifact }}
+          retention-days: 30
 
   deploy:
     needs: build
