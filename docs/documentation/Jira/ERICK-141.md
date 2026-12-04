@@ -63,6 +63,16 @@ Make the repository safer for AI models and coding agents with mixed reasoning q
 - Switched the root Claude setup to the officially recommended pattern of importing `AGENTS.md` from `CLAUDE.md`, and added docs-scoped `docs/AGENTS.md` plus `docs/CLAUDE.md` so docs and website work has its own lower-ambiguity guidance.
 - Added subtree-specific guidance for Android, iOS, and research/Python work so layout validation, responsiveness, and reproducibility rules load closer to the files being edited.
 
+## 2026-12-04 Follow-up
+
+- Made `AGENTS.md` the single source of the shared agent rules. It gained a project brief, a per-file map of the owning code paths, and a feature map for the emoji panel (ERICK-161) and auto-capitalization (ERICK-163), which both shipped after this ticket's pass.
+- `.github/copilot-instructions.md` is now generated from `AGENTS.md` by `scripts/check_ai_docs.py`. GitHub's custom-instructions support table (read 2026-12-04) lists only the repository-wide and path-specific instruction files for Copilot Chat in JetBrains IDEs and in Xcode, so that file has to keep the rules instead of pointing to `AGENTS.md`.
+- Reduced `.cursor/rules/erick-ai-first.mdc` to a short always-on pointer, since Cursor reads `AGENTS.md` and the nested files itself, and shortened `CURSOR.md` to match.
+- Validation commands now give the macOS and Linux form (`./gradlew`) beside the Windows form, and `android/gradlew` is executable in git.
+- Added `.github/workflows/ci.yml`: every pull request and every push to `main` runs the shared tests, the Android debug build, and the sync check (`scripts/check_ai_docs.py --check`, which also covers the mirrored `docs/documentation/APP_CONTEXT.md`).
+- Added `.github/workflows/copilot-setup-steps.yml`, so GitHub Copilot's cloud agent starts with Java, Gradle, and the dependencies in place.
+- Documented auto-capitalization in `APP_CONTEXT.md` and corrected ERICK-163's status, which still said Backlog after the feature shipped in #71.
+
 ---
 
 ## Phase 0: Immediate Hardening
