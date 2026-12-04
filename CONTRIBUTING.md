@@ -40,8 +40,8 @@ They live in [`AGENTS.md`](AGENTS.md), which people and AI tools both read, and 
    python3 scripts/check_ai_docs.py --check
    ```
    On Windows, write `.\gradlew.bat` in place of `./gradlew`, and `python` or `py` in place of `python3`.
-   For iOS, rebuild the shared framework and build the `ERICK` project in Xcode; "Validation Commands" in `AGENTS.md` has the commands.
-   CI runs these three on every pull request.
+   CI runs these three commands on every pull request.
+   For iOS, rebuild the shared framework and build the `ERICK` project in Xcode; "Validation Commands" in `AGENTS.md` has the commands. CI does not build the iOS app.
 6. **Update the docs your change makes wrong.**
    The table "Documentation And Diagram Update Matrix" in `AGENTS.md` says which file follows which kind of change.
 7. **Review your own branch** against [`REVIEW.md`](REVIEW.md), then open the pull request.
@@ -88,6 +88,7 @@ Read the whole diff yourself before you open the pull request, and never paste i
 
 - Shared rules change in `AGENTS.md` only. Then run `python3 scripts/check_ai_docs.py --write`, which regenerates the copies; CI fails while a copy differs.
 - A skill or an agent changes in `.claude/`. Keep each one about ERICK: a general coding habit belongs to the tool, not to this repository.
+- The two reviewers are one text: change `.claude/agents/erick-reviewer-sonnet.md`, then run the same script with `--write`, which regenerates `erick-reviewer-opus.md`.
 - Add a dated follow-up section to `docs/documentation/Jira/ERICK-141.md`, the ticket that records the AI setup.
 
 ## Questions
