@@ -12,6 +12,10 @@ AGENTS = (
     + "".join(f"## {name}\n\n- rule of {name}\n\n" for name in docs.SECTIONS)
     + "## Not Copied\n\n- stays out\n"
 )
+REVIEWER = (
+    "---\nname: erick-reviewer-sonnet\ndescription: Read-only reviewer (Sonnet, high effort)\nmodel: sonnet\n---\n\n"
+    "You review.\n\n| 1 | sonnet | Important | <finding> | | |\n"
+)
 
 
 class CheckAiDocs(unittest.TestCase):
@@ -22,6 +26,8 @@ class CheckAiDocs(unittest.TestCase):
         (self.root / "docs" / "documentation").mkdir(parents=True)
         (self.root / "AGENTS.md").write_text(AGENTS, encoding="utf-8")
         (self.root / "APP_CONTEXT.md").write_text("# Context\n", encoding="utf-8")
+        (self.root / ".claude" / "agents").mkdir(parents=True)
+        (self.root / docs.REVIEWER).write_text(REVIEWER, encoding="utf-8")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -78,6 +84,27 @@ class CheckAiDocs(unittest.TestCase):
         copilot = (self.root / docs.COPILOT).read_text(encoding="utf-8")
         self.assertIn(fenced, copilot)
         self.assertNotIn("- stays out", copilot)
+
+    def test_the_opus_reviewer_is_the_sonnet_reviewer_on_another_model(self):
+        self.assertEqual(self.run_main("--write"), 0)
+        opus = (self.root / docs.REVIEWER_COPY).read_text(encoding="utf-8")
+        self.assertEqual(opus, REVIEWER.replace("sonnet", "opus").replace("Sonnet", "Opus"))
+        self.assertIn("name: erick-reviewer-opus\n", opus)
+        self.assertIn("model: opus\n", opus)
+        self.assertNotIn("sonnet", opus.lower())
+
+    def test_a_changed_reviewer_fails_the_check_until_the_copy_is_written(self):
+        self.run_main("--write")
+        with (self.root / docs.REVIEWER).open("a", encoding="utf-8") as fh:
+            fh.write("One more rule.\n")
+        self.assertEqual(self.run_main("--check"), 1)
+        self.assertEqual(self.run_main("--write"), 0)
+        self.assertEqual(self.run_main("--check"), 0)
+        self.assertIn("One more rule.\n", (self.root / docs.REVIEWER_COPY).read_text(encoding="utf-8"))
+
+    def test_a_missing_reviewer_is_an_error(self):
+        (self.root / docs.REVIEWER).unlink()
+        self.assertEqual(self.run_main("--check"), 2)
 
 
 if __name__ == "__main__":

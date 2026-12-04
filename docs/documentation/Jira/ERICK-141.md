@@ -74,6 +74,17 @@ Make the repository safer for AI models and coding agents with mixed reasoning q
 - Documented auto-capitalization in `APP_CONTEXT.md` and corrected ERICK-163's status, which still said Backlog after the feature shipped in #71.
 - Reduced the five `CLAUDE.md` files to their imports of the `AGENTS.md` files, so no rule is written twice, and rewrote the Android preferences table in `APP_CONTEXT.md` from `PreferencesManager.kt`, whose keys and defaults it no longer matched.
 
+Part 2, the same day:
+
+- Added seven project skills in `.claude/skills/`: `erick-start-work`, `erick-run-tests`, `erick-platform-parity`, `erick-pair-review`, `erick-pr-description`, `erick-website-page`, and `erick-release`. They are the workflow of `CONTRIBUTING.md` as commands, and none of them needs a file or a tool outside this repository beyond git and, where a step names it, the GitHub CLI.
+- Added three Claude Code subagents in `.claude/agents/`: `erick-implementer` for fully specified mechanical parts, and the reviewer pair `erick-reviewer-sonnet` and `erick-reviewer-opus`. The reviewers have no shell and no edit tools, so they cannot change anything. `erick-reviewer-opus.md` is generated from `erick-reviewer-sonnet.md` by `scripts/check_ai_docs.py`, so the two cannot drift.
+- Added `REVIEW.md`, the list every review goes through, `CONTRIBUTING.md`, and `.github/PULL_REQUEST_TEMPLATE.md`. The README's Contributing section now points to them.
+- Added `.claude/settings.json` with deny rules, so Claude Code cannot hand-edit build outputs, the checked-in XCFramework, the baseline profiles, or the three generated copies. The rules load only when Claude Code is started in the repository's root folder.
+- The review skill keeps its scratch files, the requirement and the diffs, in `.review/<branch>/`, which is in `.gitignore`. They are not under `.claude/`: Claude Code treats that folder as protected, and in its default permission mode a write there needs the person's approval.
+- Wrote the README's privacy promise down as a rule: one line under "Critical Invariants" in `AGENTS.md` and one point in `REVIEW.md`. It covers the apps; the website's existing Google tag is outside it.
+- Every project skill and agent name starts with `erick-`. Claude Code lets a personal skill win over a project skill of the same name, and a project agent win over a personal agent, so a shared name such as `pair-review` or `implementer` would mix a contributor's own setup with this repository's.
+- Not added: a code-style gate. The repo has no ktlint, detekt or SwiftLint setup, and turning one on would reformat most files in one go; that is a decision of its own.
+
 ---
 
 ## Phase 0: Immediate Hardening

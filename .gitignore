@@ -25,3 +25,6 @@ dist/
 # Log files
 *.log
 local.properties
+
+# Review scratch: the requirement and the diffs that /erick-pair-review hands to its reviewers
+/.review/

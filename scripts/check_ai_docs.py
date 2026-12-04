@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Keep the files that copy `AGENTS.md` and `APP_CONTEXT.md` equal to their source.
+"""Keep the files that are copies of another file equal to their source.
 
 Copilot Chat on GitHub.com and in JetBrains IDEs (Android Studio), Xcode, Visual Studio and Eclipse reads
 `.github/copilot-instructions.md` and not `AGENTS.md`, so the sections those surfaces need are copied there word for word. `docs/documentation/APP_CONTEXT.md`
-mirrors the repo-root `APP_CONTEXT.md` for the docs site.
+mirrors the repo-root `APP_CONTEXT.md` for the docs site. `.claude/agents/erick-reviewer-opus.md` is the Sonnet reviewer's
+text on another model, so the two reviewers of a pair review cannot drift apart.
 
-    python3 scripts/check_ai_docs.py --write   regenerate both copies from their source
+    python3 scripts/check_ai_docs.py --write   regenerate every copy from its source
     python3 scripts/check_ai_docs.py --check   exit 1 and name each copy that differs (what CI runs)
 
 On Windows, write `python` or `py` in place of `python3`.
@@ -20,6 +21,9 @@ ROOT = Path(__file__).resolve().parent.parent
 AGENTS = "AGENTS.md"
 COPILOT = ".github/copilot-instructions.md"
 MIRRORS = (("APP_CONTEXT.md", "docs/documentation/APP_CONTEXT.md"),)
+# The reviewer agent names its model only in its name, description, `model:` line and example rows.
+REVIEWER = ".claude/agents/erick-reviewer-sonnet.md"
+REVIEWER_COPY = ".claude/agents/erick-reviewer-opus.md"
 
 # The `## ` sections of AGENTS.md that the Copilot file carries, in this order.
 SECTIONS = (
@@ -79,6 +83,8 @@ def expected(root: Path) -> dict[str, str]:
     out = {COPILOT: render((root / AGENTS).read_text(encoding="utf-8"))}
     for source, mirror in MIRRORS:
         out[mirror] = (root / source).read_text(encoding="utf-8")
+    reviewer = (root / REVIEWER).read_text(encoding="utf-8")
+    out[REVIEWER_COPY] = reviewer.replace("sonnet", "opus").replace("Sonnet", "Opus")
     return out
 
 
@@ -93,7 +99,7 @@ def stale(root: Path, wanted: dict[str, str]) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Keep the copies of AGENTS.md and APP_CONTEXT.md equal to their source.")
+    parser = argparse.ArgumentParser(description="Keep the generated copies (Copilot file, APP_CONTEXT mirror, Opus reviewer) equal to their source.")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true", help="fail when a copy differs from its source")
     mode.add_argument("--write", action="store_true", help="regenerate the copies")

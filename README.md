@@ -176,7 +176,7 @@ ERICK keeps one source of shared agent rules, `AGENTS.md`, and a thin file per t
 | Tool | Files ERICK maintains | Notes |
 | --- | --- | --- |
 | GitHub Copilot | `AGENTS.md` and the nested `AGENTS.md` files, `.github/copilot-instructions.md`, `.github/workflows/copilot-setup-steps.yml` | Copilot's cloud agent, Copilot code review on GitHub.com, and Copilot Chat in VS Code read `AGENTS.md`. Copilot Chat on GitHub.com and in JetBrains IDEs (Android Studio), Xcode, Visual Studio, and Eclipse, and Copilot code review in VS Code, Visual Studio, JetBrains IDEs, and Xcode, read `.github/copilot-instructions.md` and not `AGENTS.md`, so that file is generated from `AGENTS.md` by `scripts/check_ai_docs.py`. The setup-steps workflow installs Java and builds once for Copilot's cloud agent. |
-| Claude Code | `CLAUDE.md` and the nested `CLAUDE.md` files | Claude Code reads `CLAUDE.md`, not `AGENTS.md` directly, so each `CLAUDE.md` imports the `AGENTS.md` beside it. |
+| Claude Code | `CLAUDE.md` and the nested `CLAUDE.md` files, `.claude/skills/`, `.claude/agents/`, `.claude/settings.json` | Claude Code reads `CLAUDE.md`, not `AGENTS.md` directly, so each `CLAUDE.md` imports the `AGENTS.md` beside it. The skills are the project's workflow as commands, the agents are an implementer and two read-only reviewers, and the settings file blocks hand edits to generated files when Claude Code is started in the repository's root folder. |
 | Cursor | `AGENTS.md` and the nested `AGENTS.md` files, `.cursor/rules/erick-ai-first.mdc` | Cursor reads `AGENTS.md` in the root and in subdirectories. The project rule is a short always-on pointer to it. |
 | Codex | `AGENTS.md` and the nested `AGENTS.md` files | Codex layers `AGENTS.md` files from the repo root down to the current working directory, with nearer files taking precedence. |
 
@@ -187,17 +187,13 @@ Important scoped files for lower-context or weaker models:
 - `docs/AGENTS.md` and `docs/CLAUDE.md` for website responsiveness, mirrored docs, and diagram updates
 - `docs/documentation/Research/AGENTS.md` and `docs/documentation/Research/CLAUDE.md` for Python research scripts and reproducible research workflow
 
-When you update a shared AI workflow rule, change `AGENTS.md` only, then run `python3 scripts/check_ai_docs.py --write` (on Windows, `python` or `py` in place of `python3`) to regenerate `.github/copilot-instructions.md` and the mirrored `docs/documentation/APP_CONTEXT.md`. Every pull request runs the same script with `--check`, next to the shared tests and the Android debug build, in `.github/workflows/ci.yml`.
+When you update a shared AI workflow rule, change `AGENTS.md` only, then run `python3 scripts/check_ai_docs.py --write` (on Windows, `python` or `py` in place of `python3`) to regenerate `.github/copilot-instructions.md` and the mirrored `docs/documentation/APP_CONTEXT.md`. The same command regenerates `.claude/agents/erick-reviewer-opus.md` from `erick-reviewer-sonnet.md`. Every pull request runs the same script with `--check`, next to the shared tests and the Android debug build, in `.github/workflows/ci.yml`.
 
 ## Contributing
 
-1. Fork the repository.
-2. Create a feature branch: `git checkout -b feature/your-feature`
-3. Make your changes and ensure they build on both platforms.
-4. Commit with a descriptive message.
-5. Open a pull request against `main`.
+[`CONTRIBUTING.md`](CONTRIBUTING.md) is the path a change takes from an idea to a merged pull request, with or without an AI assistant. [`REVIEW.md`](REVIEW.md) is the list every review goes through. A new pull request starts from [the template](.github/PULL_REQUEST_TEMPLATE.md), which asks each one for the same sections.
 
-Please read the platform-specific setup guides before contributing:
+Set up the platform you will work on first:
 
 - [Android setup](android/README.md)
 - [iOS setup](ios/README.md)
