@@ -36,7 +36,7 @@ The body answers both, and it never asks the reader to decide something the auth
    git push -u origin HEAD
    gh pr create --base main --title "<title>" --body-file <the draft>
    ```
-   Without the GitHub CLI: push, hand the person the draft as a file and the link that `git push` prints for opening the pull request, and say that the checks are theirs to watch.
+   Without the GitHub CLI: push, hand the person the draft as a file, and ask them to open the pull request on github.com against `main` with that title and text. Say that the checks are theirs to watch.
 7. **Watch the checks**: `gh pr checks <n> --watch`.
    A red check is yours to fix, also when your change did not cause it.
 8. **Stop there.**
