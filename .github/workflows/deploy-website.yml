@@ -17,16 +17,26 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+# The site is uploaded in one job and deployed in the next. Right after an upload, GitHub's artifact
+# list can miss the new artifact for up to a minute (actions/deploy-pages issue 451), and a deploy
+# that looks it up in that window fails. A second job starts later and tries again after a wait.
+# "Re-run failed jobs" re-runs the deploy alone, without a second upload: the artifact is kept for
+# the 30 days in which GitHub lets a run be re-run.
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      artifact: ${{ steps.name.outputs.artifact }}
 
     steps:
+      # One name per attempt: a full re-run uploads again, and two artifacts with one name in a run
+      # make the deploy fail.
+      - name: Name the artifact
+        id: name
+        run: echo "artifact=github-pages-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Prepare deploy directory
         run: |
@@ -51,13 +61,37 @@ jobs:
           cp docs/releases.html deploy/ || true
 
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: deploy
+          name: ${{ steps.name.outputs.artifact }}
+          retention-days: 30
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
+
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}
+
+      - name: Wait before the second try
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+
+      - name: Deploy to GitHub Pages, second try
+        id: retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}
