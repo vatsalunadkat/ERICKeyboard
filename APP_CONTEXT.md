@@ -1,6 +1,6 @@
 # ERICK - Application Context & Architecture
 
-Canonical source note: the repo-root `APP_CONTEXT.md` is authoritative, and `docs/documentation/APP_CONTEXT.md` is a mirrored copy for docs navigation. Update the root file first and sync the docs copy intentionally.
+Canonical source note: the repo-root `APP_CONTEXT.md` is authoritative, and `docs/documentation/APP_CONTEXT.md` is a mirrored copy for docs navigation. Update the root file first, then copy it with `python3 scripts/check_ai_docs.py --write`; never edit the docs copy by hand.
 
 **Version**: 2.2.0  
 **Last Updated**: May 17, 2026  
@@ -562,7 +562,7 @@ Located in `android/shared/src/commonMain/kotlin/CustomLayout.kt` and `CustomLay
 - **`CustomLayout`** (data class): Holds a named layout with separate normal/shifted maps for single-swipe and chord bindings
 - **`SingleSwipeBinding`** (sealed class): Represents either a character or an InputAction for a single-swipe direction
 - **`CustomLayoutManager`**: CRUD operations for custom layouts, backed by a `CustomLayoutStorage` interface
-- **`CustomLayoutStorage`** (interface): Platform-specific persistence - implemented by `AndroidCustomLayoutStorage` (DataStore) and `IOSCustomLayoutStorage` (App Group UserDefaults)
+- **`CustomLayoutStorage`** (interface): Platform-specific persistence - implemented by `AndroidCustomLayoutStorage` (SharedPreferences) and `IOSCustomLayoutStorage` (App Group UserDefaults)
 - **`CustomLayoutSerializer`** (object): JSON serialization/deserialization of `CustomLayout` objects
 
 ### 3. Android Implementation
@@ -776,7 +776,7 @@ The state machine prevents accidental inputs and ensures proper chord completion
 
 `KeyboardStateMachine` shifts the next letter at the start of a sentence. The feature is on by default and has a toggle in settings on both platforms.
 
-- **When it shifts**: the text before the cursor (the last 128 characters, read through `KeyboardActionDelegate.getTextBeforeCursor`) is empty, ends with a newline, holds only whitespace, or ends with `.`, `!`, or `?` followed by whitespace. After a Space or Enter action, and when a platform calls `refreshAutoCapitalization()`, the punctuation alone is enough (`shouldAutoCapitalize`).
+- **When it shifts**: the text before the cursor (the last 128 characters, read through `KeyboardActionDelegate.getTextBeforeCursor`) is empty, ends with a newline, holds only whitespace other than a newline (spaces, tabs), or ends with `.`, `!`, or `?` followed by such whitespace (`shouldAutoCapitalize`). A newline followed by spaces or tabs is not a sentence start: the rule trims trailing whitespace but keeps newlines, so an indented new line gets no shift. The punctuation alone, with nothing after it, is enough after a Space, Enter, or Backspace action, when the setting is switched on, and when a platform calls `refreshAutoCapitalization()`; after committed text (a typed character or an accepted suggestion) it is not.
 - **What it changes**: only `NORMAL` to `SHIFTED`. It never acts in `CAPS_LOCKED`, `SYMBOLS`, `SYMBOLS_SHIFTED`, or `EMOJI`.
 - **Taking it back**: a shift it applied (`autoShiftActive`) returns to `NORMAL` once the capital letter is committed, or as soon as the context no longer calls for a capital.
 - **Manual override**: when the user turns off a shift that auto-capitalization applied, the state machine remembers that context (`autoShiftSuppressedContext`) and does not shift there again until the context changes.
@@ -788,31 +788,37 @@ The state machine prevents accidental inputs and ensures proper chord completion
 
 ### DataStore Schema (Android - Preferences DataStore)
 
-```kotlin
-// Key definitions
-private val LAYOUT_KEY = stringPreferencesKey("selected_layout")
-private val THEME_KEY = stringPreferencesKey("theme")
-private val COLORBLIND_KEY = booleanPreferencesKey("colorblind_mode")
-private val COLORBLIND_PALETTE_KEY = stringPreferencesKey("colorblind_palette")
-private val LEFT_HANDED_KEY = booleanPreferencesKey("left_handed_mode")
-private val FONT_KEY = stringPreferencesKey("selected_font")
-private val CUSTOM_LAYOUT_KEY = stringPreferencesKey("custom_layout")
-private val AUTO_CAPITALIZATION_KEY = booleanPreferencesKey("auto_capitalization")
+Keys and defaults as defined in `PreferencesManager.kt`:
 
-// Default values
-selectedLayout: "efficient"
-theme: "system"
-colorblindMode: false
-colorblindPalette: "default"
-leftHandedMode: false
-selectedFont: "default"
-customLayout: "" // JSON, empty = not set
-autoCapitalization: true
-```
+| Key | Type | Default |
+|---|---|---|
+| `layout_type` | string | `logical` |
+| `theme_mode` | string | `system` |
+| `dark_theme` | boolean | `false` |
+| `colorblind_mode` | boolean | `false` |
+| `color_palette` | string | `okabe_ito` |
+| `custom_palette_colors` | string | `DEFAULT_CUSTOM_COLORS`, eight hex colors |
+| `keyboard_language` | string | `english` |
+| `left_handed_mode` | boolean | `false` |
+| `font_preference` | string | `system` |
+| `custom_layout_id` | string | empty, no custom layout selected |
+| `custom_layouts_json` | string | defined but neither read nor written; the layouts are saved by `AndroidCustomLayoutStorage` in the SharedPreferences file `custom_layouts`, key `layouts_json` |
+| `haptic_feedback` | boolean | `false` |
+| `typing_sounds` | boolean | `false` |
+| `auto_capitalization` | boolean | `true` |
+| `input_mode` | string | `instant` |
+| `prediction_domain` | string | `general` |
+| `six_section_dial` | boolean | `false` |
+| `controller_dead_zone` | float | `0.25` |
+| `controller_y_axis_inverted` | boolean | `false` |
+| `recent_emojis` | string | `[]` |
+| `onboarding_completed`, `onboarding_dismissed` | boolean | `false` |
+| `onboarding_step` | int | `0` |
+| `practice_attempted_lessons`, `practice_completed_lessons` | string set | empty |
 
 ### App Group UserDefaults (iOS)
 
-Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the host app and the keyboard extension share the same preferences. Keys mirror the Android schema above.
+Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the host app and the keyboard extension share the same preferences. The settings in the two `SettingsView.swift` files use the same key names as the Android table above (for example `layout_type`, `theme_mode`, and `auto_capitalization`).
 
 ### Build Configuration
 
