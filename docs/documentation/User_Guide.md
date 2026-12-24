@@ -409,7 +409,20 @@ Settings are organized into collapsible sections with short summaries so you can
 
 ### Feedback
 
-- **Haptic Feedback** - vibration on key input (stronger for utility keys, lighter for letters, and controller rumble on supported hardware)
+- **Haptic Feedback** - vibration for your actions on the keyboard, and controller rumble on supported hardware; off by default. This switch turns all types below on or off.
+- **Customize Haptics** - shown while Haptic Feedback is on. Set each type of action to Off, Light, Medium or Strong. ERICK plays the vibration once when you choose. **Reset to Defaults** brings back the defaults in this table. On iOS, these settings are in the keyboard's own settings, not in the ERICK app.
+
+| Type | When | Pattern | Default |
+|---|---|---|---|
+| **Letters** | A character or an emoji is typed | One short pulse | Light |
+| **Utility Keys** | Space, Enter, Shift, a single Backspace, cursor keys | One longer pulse | Medium |
+| **Suggestions** | You tap a suggestion | Two short pulses | Light |
+| **Errors** | A chord has no character | One long pulse | Strong |
+| **Mode Changes** | You switch Caps Lock, Symbols or the emoji panel | One short pulse, then a longer one | Medium |
+| **Held Delete** | Each deletion while you hold Backspace | One very short pulse | Light |
+
+An iPhone cannot make a pulse longer, so there each type has its own kind of tap instead, for example a crisp one for Utility Keys and a soft one for Held Delete, and an error is three quick heavy taps. On an Android phone that cannot change its vibration strength, Light, Medium and Strong feel the same.
+
 - **Typing Sounds** - system click sounds when typing
 
 ### Input Mode
@@ -439,7 +452,7 @@ ERICK includes:
 - **Dyslexia-friendly fonts** - OpenDyslexic (both platforms), Atkinson Hyperlegible (iOS)
 - **Controller support** - physical game controller input for users who cannot use touchscreens
 - **One-handed typing mode** - lock one dial and type entirely with the other
-- **Haptic feedback** - optional vibration for sensory confirmation of each input
+- **Haptic feedback** - optional vibration with its own pattern and strength for each type of action, so you can tell them apart by feel
 - **Visual indicators** - floating shift / caps / symbols badge plus the color-coded preview bar
 
 These are not extra add-ons. They are part of the main design of the keyboard.
@@ -460,7 +473,7 @@ ERICK supports physical game controllers (DualShock 4, Xbox, 8BitDo, and others)
 - **Left analog stick** → left dial direction
 - **Right analog stick** → right dial direction
 - A dead zone of 0.25 prevents accidental input from stick drift.
-- With **Haptic Feedback** enabled, controller-originated input still uses the normal key vibration and can also rumble supported controllers.
+- With **Haptic Feedback** enabled, controller-originated input still uses the normal key vibration and can also rumble supported controllers, with the strengths from **Customize Haptics**.
 - You can switch freely between touch and controller input.
 
 ---
@@ -503,7 +516,7 @@ Your typed text stays on your device.
 
 ### Controller typing has no rumble
 
-- Ensure **Haptic Feedback** is enabled in Settings → Feedback.
+- Ensure **Haptic Feedback** is enabled in Settings → Feedback, and that the type of action is not Off under **Customize Haptics**.
 - **Android**: Some controllers do not expose a hardware vibrator. In that case typing still works and the phone or tablet still provides the normal ERICK haptic feedback.
 - **iOS**: Controller rumble requires the keyboard extension to have direct access to the controller's GameController haptics. Bridge-only controller input still types normally, but may not expose hardware rumble.
 

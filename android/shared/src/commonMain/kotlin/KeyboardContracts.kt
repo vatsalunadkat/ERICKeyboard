@@ -94,6 +94,11 @@ interface KeyboardActionDelegate {
     // Notify mode change (NORMAL, SHIFTED, CAPS_LOCKED)
     fun onModeChanged(mode: KeyboardMode)
 
+    // Give feedback for what the platform cannot tell from the other calls: an invalid chord, a Shift or a
+    // mode change the user made, and whether a BACKSPACE or DELETE_WORD is a single deletion or part of a held backspace.
+    // The platform gives no feedback of its own in sendInputAction for those two actions.
+    fun onHapticFeedback(type: HapticType)
+
     // Called when word predictions/suggestions update
     fun onSuggestionsUpdated(suggestions: List<String>)
 

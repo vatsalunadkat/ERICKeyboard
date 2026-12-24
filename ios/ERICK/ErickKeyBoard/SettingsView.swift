@@ -415,10 +415,11 @@ struct SettingsView: View {
                         Toggle(t("Haptic Feedback"), isOn: $hapticFeedback)
                             .padding(.horizontal, 12).padding(.vertical, 4)
                         if hapticFeedback {
-                            Text(t("Strong vibration for utility keys, light for letters."))
+                            Text(t("Set the vibration strength for each type of action."))
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                                 .padding(.horizontal, 12)
+                            HapticSettingsView(languageKey: keyboardLanguage)
                         }
 
                         Toggle(t("Typing Sounds"), isOn: $typingSounds)

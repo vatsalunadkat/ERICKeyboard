@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Keyboard UI
 - **Keyboard Height (Android and iOS)** - A new slider in Settings, Appearance, sets the keyboard height from 75% to 150% in steps of 5%. The default, 100%, keeps the current size. The dials stay round, so in portrait on a phone, where they already fill the width, a taller keyboard adds space around them and does not make them larger.
 
+### Feedback
+- **Vibration for Each Type of Action (Android and iOS)** - With **Haptic Feedback** on, **Customize Haptics** in the keyboard's settings sets letters, utility keys, suggestions, errors, mode changes and held delete to Off, Light, Medium or Strong. Each type has its own pattern, and supported controllers follow the same choices. On Android, letters and utility keys keep their earlier vibration by default. On iPhone, each type has its own feel.
+- **New Vibrations** - With **Haptic Feedback** on, a chord without a character, an accepted suggestion, Shift, Caps Lock, Symbols and the emoji panel now vibrate too. A held backspace gives a lighter pulse for each deletion than before, and now also rumbles the controller that holds it.
+
 ## [v2.2.0] - Current
 
 ## What's New

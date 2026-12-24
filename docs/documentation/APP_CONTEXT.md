@@ -227,6 +227,7 @@ classDiagram
         +sendInputAction(action: InputAction)
         +replaceTextBeforeCursor(charsToDelete: Int, text: String)
         +onModeChanged(mode: KeyboardMode)
+        +onHapticFeedback(type: HapticType)
         +onSuggestionsUpdated(suggestions: List)
         +getCurrentWordPrefix(): String
         +loadPredictionProfile(): String
@@ -292,6 +293,7 @@ classDiagram
         +sendInputAction(action: InputAction)
         +replaceTextBeforeCursor(charsToDelete: Int, text: String)
         +onModeChanged(mode: KeyboardMode)
+        +onHapticFeedback(type: HapticType)
         +onSuggestionsUpdated(suggestions: List)
     }
 
@@ -340,6 +342,7 @@ classDiagram
         +sendInputAction(action: InputAction)
         +replaceTextBeforeCursor(charsToDelete: Int, text: String)
         +onModeChanged(mode: KeyboardMode)
+        +onHapticFeedback(type: HapticType)
         +handleTouch(dx, dy, isLeft, isDown, isUp)
     }
 
@@ -528,7 +531,7 @@ Located in `android/shared/src/commonMain/kotlin/`
 **Purpose**: Defines interfaces and data structures shared between platforms.
 
 **Key Interfaces**:
-- `KeyboardActionDelegate`: Platform callback for key events (`commitText`, `sendInputAction`, `replaceTextBeforeCursor`, `onModeChanged`, `onSuggestionsUpdated`, `getCurrentWordPrefix`)
+- `KeyboardActionDelegate`: Platform callback for key events (`commitText`, `sendInputAction`, `replaceTextBeforeCursor`, `onModeChanged`, `onHapticFeedback`, `onSuggestionsUpdated`, `getCurrentWordPrefix`)
 - `Direction`: 8-way directional enum (N, NE, E, SE, S, SW, W, NW, NONE); 6-section mode uses N, NE, SE, S, SW, NW (no E, W)
 - `DialSectionMode`: Dial geometry mode (EIGHT_SECTION / SIX_SECTION)
 - `KeyboardMode`: Keyboard mode (NORMAL, SHIFTED, CAPS_LOCKED, SYMBOLS, SYMBOLS_SHIFTED, EMOJI)
@@ -635,7 +638,7 @@ Located in `android/app/src/main/java/com/vatoo/erick/`
   - Colorblind mode with 7 palettes (Default, Okabe-Ito, Deuteranopia, Protanopia, Tritanopia, Pastel, Custom)
   - Left-handed mode (mirrors joystick layout)
 - **Input Mode**: Quick Type, Steady Type, One-Handed
-- **Feedback**: Haptic vibration (strong for utility, light for letters), typing sounds
+- **Feedback**: Haptic vibration with a strength for each of six action types, typing sounds
 - **Custom Layout**: Full chord-to-character editor with color indicators
 
 **Technical Details**:
@@ -693,7 +696,7 @@ Located in `ios/ERICK/`
 **Purpose**: In-app and keyboard extension settings UI.
 
 **Settings Available** (mirrors Android):
-- Layout mode, theme, font, colorblind palette, custom color palette, input mode, haptic feedback, typing sounds, left-handed mode, custom layout
+- Layout mode, theme, font, colorblind palette, custom color palette, input mode, haptic feedback and its strengths (keyboard extension only), typing sounds, left-handed mode, custom layout
 - Keyboard extension uses accordion-style collapsible sections (matching Android), with animated chevron and compact radio rows
 - Host app uses standard SwiftUI Form with Section
 - Persisted via App Group UserDefaults (shared between host app and keyboard extension)
@@ -805,6 +808,26 @@ A slider in settings, Appearance, sets the keyboard height from 75% to 150% of t
 - **Setting**: `keyboard_height_scale`, default `1.0`. A change applies while the keyboard is open.
 - **Tests**: `KeyboardHeightScaleTest.kt`.
 
+### Haptic Patterns (ERICK-169)
+
+With the `haptic_feedback` switch on, each action gives the vibration of its type. `HapticFeedback.kt` in the shared module holds the types (`HapticType`), the levels Off, Light, Medium and Strong (`HapticLevel`), the defaults, and the pattern for a type and a level (`HapticType.pattern`, a list of `HapticPulse`).
+
+| Type | Default | Pattern | Who starts it |
+|---|---|---|---|
+| Letters | Light | 18 ms | platform, in `commitText` |
+| Utility keys | Medium | 25 ms | platform, in `sendInputAction` and `replaceTextBeforeCursor`; state machine for Shift and a single deletion |
+| Suggestions | Light | 18 ms, 60 ms pause, 18 ms | platform, in `onSuggestionTapped` |
+| Errors | Strong | 100 ms | state machine, for a chord without a character |
+| Mode changes | Medium | 18 ms, 120 ms pause, 40 ms | state machine, for Caps Lock, Symbols and the emoji panel |
+| Held delete | Light | 12 ms for each deletion | state machine; platform for the backspace of the emoji panel |
+
+- **Reports**: the state machine calls `KeyboardActionDelegate.onHapticFeedback` for what the platform cannot tell. A `BACKSPACE` or `DELETE_WORD` in `sendInputAction` gives no feedback of its own, because only the caller knows whether the backspace is held. This way one action never gives feedback twice.
+- **Not reported**: mode changes the user did not make, such as the automatic capital, the return to lowercase after a capital, and a settings change.
+- **Android**: `HapticPlayer.kt` plays the pulses as a waveform, for the phone and for a controller. Before API 26, or without amplitude control, the times stay and the strength is the default one.
+- **iOS**: `HapticPlayer.swift` uses UIKit impact generators, which have no pulse length. The type selects the generator style (letters and suggestions `.light`, utility keys `.rigid`, mode changes `.light` then `.heavy`, held delete `.soft`), and the strength of the shared pulse is the intensity. The start times come from the shared pattern, except for an error: three `.heavy` impacts, 60 ms apart. A controller gets the pulses through Core Haptics.
+- **Settings**: `HapticSettings.kt` on Android and `HapticSettingsView.swift` in the iOS keyboard extension. The iOS host app has no feedback settings.
+- **Tests**: `HapticFeedbackTest.kt` for the patterns, defaults and stored keys, and `KeyboardStateMachineTest.kt` for the reports.
+
 ## Configuration and Preferences
 
 ### DataStore Schema (Android - Preferences DataStore)
@@ -826,6 +849,9 @@ Keys and defaults as defined in `PreferencesManager.kt`:
 | `custom_layout_id` | string | empty, no custom layout selected |
 | `custom_layouts_json` | string | defined but neither read nor written; the layouts are saved by `AndroidCustomLayoutStorage` in the SharedPreferences file `custom_layouts`, key `layouts_json` |
 | `haptic_feedback` | boolean | `false` |
+| `haptic_level_letters`, `haptic_level_suggestions`, `haptic_level_held_delete` | string (`off`, `light`, `medium`, `strong`) | `light` |
+| `haptic_level_utility_keys`, `haptic_level_mode_changes` | string, the same values | `medium` |
+| `haptic_level_errors` | string, the same values | `strong` |
 | `typing_sounds` | boolean | `false` |
 | `auto_capitalization` | boolean | `true` |
 | `double_space_period` | boolean | `true` |
@@ -962,6 +988,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/shared/src/commonMain/kotlin/KeyboardLogic.kt` - Chord resolution, layout maps (Logical, Efficiency, Custom)
 - `android/shared/src/commonMain/kotlin/KeyboardContracts.kt` - Platform interfaces (Direction, KeyboardMode, LayoutType, InputAction, KeyboardActionDelegate)
 - `android/shared/src/commonMain/kotlin/KeyboardHeightScale.kt` - Limits, rounding, and target height for the keyboard height setting
+- `android/shared/src/commonMain/kotlin/HapticFeedback.kt` - Haptic action types, levels, defaults and patterns
 - `android/shared/src/commonMain/kotlin/EmojiCatalogPayload.kt` - Shared Unicode/CLDR emoji payload bridge used by Android and iOS
 - `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt` - Trie, bigrams, autocorrect
 - `android/shared/src/commonMain/kotlin/ColorPalettes.kt` - 7 accessibility color palettes incl. custom (ColorPaletteType, ColorEntry)
@@ -978,6 +1005,8 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/app/src/main/java/com/vatoo/erick/MainActivity.kt` - Onboarding/setup flow
 - `android/app/src/main/java/com/vatoo/erick/SettingsActivity.kt` - Settings host activity
 - `android/app/src/main/java/com/vatoo/erick/SettingsScreen.kt` - Jetpack Compose settings (CollapsibleSection accordion)
+- `android/app/src/main/java/com/vatoo/erick/HapticSettings.kt` - Rows with the vibration strength for each action type
+- `android/app/src/main/java/com/vatoo/erick/HapticPlayer.kt` - Plays a haptic pattern on the phone or a controller
 - `android/app/src/main/java/com/vatoo/erick/SettingsViewModel.kt` - Settings MVVM state holder
 - `android/app/src/main/java/com/vatoo/erick/PreferencesManager.kt` - DataStore preferences, recent emoji storage, and AndroidCustomLayoutStorage
 - `android/app/src/main/java/com/vatoo/erick/RecentEmojisProviderImpl.kt` - Android recent-emoji persistence bridge
@@ -993,6 +1022,8 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `ios/ERICK/ErickKeyBoard/EmojiCatalog.swift` - Shared-payload loader and category lookup for iOS emoji mode
 - `ios/ERICK/ErickKeyBoard/RecentEmojisStore.swift` - App Group-backed recent emoji persistence helper
 - `ios/ERICK/ErickKeyBoard/SettingsView.swift` - Extension settings (CollapsibleSettingsSection, custom layout editor)
+- `ios/ERICK/ErickKeyBoard/HapticSettingsView.swift` - Rows with the vibration strength for each action type
+- `ios/ERICK/ErickKeyBoard/HapticPlayer.swift` - Plays a haptic pattern on the phone
 - `ios/ERICK/ErickKeyBoard/IOSCustomLayoutStorage.swift` - App Group-based custom layout persistence
 - `ios/ERICK/ERICK/ContentView.swift` - Host app onboarding (StepCard, ControllerStatusCard)
 - `ios/ERICK/ERICK/SettingsView.swift` - Host app settings
