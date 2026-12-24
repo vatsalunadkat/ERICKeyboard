@@ -86,6 +86,7 @@ internal fun MainSettingsContent(
     hapticFeedback: Boolean,
     typingSounds: Boolean,
     autoCapitalization: Boolean,
+    doubleSpacePeriod: Boolean,
     inputMode: String,
     predictionDomain: String,
     sixSectionDial: Boolean,
@@ -163,6 +164,7 @@ internal fun MainSettingsContent(
             else -> t("Quick Type")
         })
         add(if (autoCapitalization) t("Auto-cap on") else t("Auto-cap off"))
+        if (doubleSpacePeriod) add(t("Double-Space for Period"))
     }.joinToString(" • ")
     val predictionSummary = predictionDomainDisplayName(predictionDomain, appLanguage)
 
@@ -607,6 +609,22 @@ internal fun MainSettingsContent(
 
                 Text(
                     text = t("Automatically shift after sentence punctuation, Enter, and at the start of empty fields."),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+                )
+
+                SettingToggle(
+                    title = t("Double-Space for Period"),
+                    checked = doubleSpacePeriod,
+                    enabled = true,
+                    onCheckedChange = { checked ->
+                        scope.launch { preferencesManager.setDoubleSpacePeriod(checked) }
+                    }
+                )
+
+                Text(
+                    text = t("Swipe Space twice quickly to type a period and a space."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)

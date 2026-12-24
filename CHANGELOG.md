@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Android: Available now on [Google Play](https://play.google.com/store/apps/details?id=com.vatoo.erick)
 - iOS: App Store release coming soon. Historical sections below may still mention pre-store APK or source-install workflows from earlier milestones.
 
+## [Unreleased]
+
+### Typing Quality
+- **Double-Space for Period (Android and iOS)** - Two quick Space swipes after a word now type a period and a space, and the next letter is a capital when Auto-Capitalize is on. The new toggle in Settings, Input Mode, is on by default, also for people who update.
+
 ## [v2.2.0] - Current
 
 ## What's New

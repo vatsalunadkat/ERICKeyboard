@@ -88,6 +88,9 @@ interface KeyboardActionDelegate {
     // Execute a system-level action (e.g. enter, backspace, move cursor)
     fun sendInputAction(action: InputAction)
 
+    // Replace the characters immediately before the cursor with text, as one edit.
+    fun replaceTextBeforeCursor(charsToDelete: Int, text: String)
+
     // Notify mode change (NORMAL, SHIFTED, CAPS_LOCKED)
     fun onModeChanged(mode: KeyboardMode)
 

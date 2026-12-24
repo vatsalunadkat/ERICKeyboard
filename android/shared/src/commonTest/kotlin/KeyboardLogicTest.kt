@@ -13,6 +13,7 @@ class KeyboardLogicTest {
     private val testDelegate = object : KeyboardActionDelegate {
         override fun commitText(text: String) = Unit
         override fun sendInputAction(action: InputAction) = Unit
+        override fun replaceTextBeforeCursor(charsToDelete: Int, text: String) = Unit
         override fun onModeChanged(mode: KeyboardMode) = Unit
         override fun onSuggestionsUpdated(suggestions: List<String>) = Unit
         override fun getCurrentWordPrefix(): String = ""

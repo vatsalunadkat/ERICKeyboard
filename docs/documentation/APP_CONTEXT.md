@@ -225,6 +225,7 @@ classDiagram
         <<interface>>
         +commitText(text: String)
         +sendInputAction(action: InputAction)
+        +replaceTextBeforeCursor(charsToDelete: Int, text: String)
         +onModeChanged(mode: KeyboardMode)
         +onSuggestionsUpdated(suggestions: List)
         +getCurrentWordPrefix(): String
@@ -289,6 +290,7 @@ classDiagram
         +onDestroy()
         +commitText(text: String)
         +sendInputAction(action: InputAction)
+        +replaceTextBeforeCursor(charsToDelete: Int, text: String)
         +onModeChanged(mode: KeyboardMode)
         +onSuggestionsUpdated(suggestions: List)
     }
@@ -336,6 +338,7 @@ classDiagram
         +viewDidLoad()
         +commitText(text: String)
         +sendInputAction(action: InputAction)
+        +replaceTextBeforeCursor(charsToDelete: Int, text: String)
         +onModeChanged(mode: KeyboardMode)
         +handleTouch(dx, dy, isLeft, isDown, isUp)
     }
@@ -525,7 +528,7 @@ Located in `android/shared/src/commonMain/kotlin/`
 **Purpose**: Defines interfaces and data structures shared between platforms.
 
 **Key Interfaces**:
-- `KeyboardActionDelegate`: Platform callback for key events (`commitText`, `sendInputAction`, `onModeChanged`, `onSuggestionsUpdated`, `getCurrentWordPrefix`)
+- `KeyboardActionDelegate`: Platform callback for key events (`commitText`, `sendInputAction`, `replaceTextBeforeCursor`, `onModeChanged`, `onSuggestionsUpdated`, `getCurrentWordPrefix`)
 - `Direction`: 8-way directional enum (N, NE, E, SE, S, SW, W, NW, NONE); 6-section mode uses N, NE, SE, S, SW, NW (no E, W)
 - `DialSectionMode`: Dial geometry mode (EIGHT_SECTION / SIX_SECTION)
 - `KeyboardMode`: Keyboard mode (NORMAL, SHIFTED, CAPS_LOCKED, SYMBOLS, SYMBOLS_SHIFTED, EMOJI)
@@ -779,6 +782,18 @@ The state machine prevents accidental inputs and ensures proper chord completion
 - **Platform refresh**: the platform layers call `refreshAutoCapitalization()` themselves. Android calls it in `MyInputMethodService` from `onStartInput`, `onStartInputView`, and `onSuggestionTapped`. iOS calls it in `KeyboardViewController` from `viewWillAppear`, `textDidChange`, and `onSuggestionTapped`.
 - **Tests**: `KeyboardStateMachineTest.kt` in `android/shared/src/commonTest/kotlin/`.
 
+### Double-Space Period (ERICK-166)
+
+Two Space swipes within 300 ms (`DOUBLE_SPACE_WINDOW_MS` in `KeyboardStateMachine.kt`) replace the first space with a period and a space. The feature is on by default and has a toggle in settings on both platforms.
+
+- **When it replaces**: the last input was a Space, and the text before the cursor ends with one space that follows a letter, a digit, a closing quote, or a closing bracket. After other punctuation, after more than one space, or in an empty field, the second Space is a normal space.
+- **How it knows**: the state machine records the last committed text and its time (`lastCommit`). Any other input clears the record, and so does the replacement, so a third quick Space is a normal space. Other double-tap shortcuts can use the same record.
+- **One edit**: the platform makes the change in `KeyboardActionDelegate.replaceTextBeforeCursor`. A backspace key event followed by a commit may arrive out of order on Android.
+- **Auto-capitalization**: it runs after the replacement, so the next letter is a capital when that setting is on.
+- **Fields left alone**: the platform turns the rule off in password, email and web address fields, where two spaces must stay two spaces (`applyDoubleSpacePeriod` in `MyInputMethodService.kt` and `KeyboardViewController.swift`).
+- **Setting**: `double_space_period`, default on, stored and passed on like `auto_capitalization`, to `setDoubleSpacePeriodEnabled`.
+- **Tests**: `KeyboardStateMachineTest.kt`, with a clock the tests control.
+
 ## Configuration and Preferences
 
 ### DataStore Schema (Android - Preferences DataStore)
@@ -801,6 +816,7 @@ Keys and defaults as defined in `PreferencesManager.kt`:
 | `haptic_feedback` | boolean | `false` |
 | `typing_sounds` | boolean | `false` |
 | `auto_capitalization` | boolean | `true` |
+| `double_space_period` | boolean | `true` |
 | `input_mode` | string | `instant` |
 | `prediction_domain` | string | `general` |
 | `six_section_dial` | boolean | `false` |

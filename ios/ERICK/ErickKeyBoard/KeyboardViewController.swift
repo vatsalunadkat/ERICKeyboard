@@ -324,6 +324,15 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
         playClickSound(soft: true)
     }
 
+    func replaceTextBeforeCursor(charsToDelete: Int32, text: String) {
+        for _ in 0..<charsToDelete {
+            self.textDocumentProxy.deleteBackward()
+        }
+        self.textDocumentProxy.insertText(text)
+        performHaptic(strong: true)
+        playClickSound(soft: false)
+    }
+
     func onModeChanged(mode: KeyboardMode) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
@@ -504,6 +513,13 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
         return Self.appGroupDefaults.bool(forKey: "auto_capitalization")
     }
 
+    private var isDoubleSpacePeriodEnabled: Bool {
+        guard Self.appGroupDefaults.object(forKey: "double_space_period") != nil else {
+            return true
+        }
+        return Self.appGroupDefaults.bool(forKey: "double_space_period")
+    }
+
     private func applyLayoutPreference() {
         let languageKey = Self.appGroupDefaults.string(forKey: "keyboard_language") ?? "english"
         let keyboardLanguage: KeyboardLanguage
@@ -609,6 +625,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
         }
         stateMachine.setInputMode(mode: inputMode)
         stateMachine.setAutoCapitalizationEnabled(enabled: isAutoCapitalizationEnabled)
+        applyDoubleSpacePeriod()
 
         let predictionDomainKey = Self.appGroupDefaults.string(forKey: "prediction_domain") ?? "general"
         let predictionDomain: PredictionDomain
@@ -640,8 +657,17 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
         guard stateMachine != nil else { return }
+        applyDoubleSpacePeriod()
         stateMachine.refreshAutoCapitalization()
         refreshViewState()
+    }
+
+    /// Two spaces must stay two spaces in a password, an email address or a web address.
+    private func applyDoubleSpacePeriod() {
+        let keyboardType = textDocumentProxy.keyboardType ?? .default
+        let isLiteralTextField = textDocumentProxy.isSecureTextEntry == true
+            || keyboardType == .URL || keyboardType == .emailAddress
+        stateMachine.setDoubleSpacePeriodEnabled(enabled: isDoubleSpacePeriodEnabled && !isLiteralTextField)
     }
 
     private func handleSettingsChanged() {

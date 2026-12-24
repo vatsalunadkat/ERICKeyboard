@@ -32,6 +32,7 @@ class PreferencesManager(private val context: Context) {
         private val HAPTIC_FEEDBACK_KEY = booleanPreferencesKey("haptic_feedback")
         private val TYPING_SOUNDS_KEY = booleanPreferencesKey("typing_sounds")
         private val AUTO_CAPITALIZATION_KEY = booleanPreferencesKey("auto_capitalization")
+        private val DOUBLE_SPACE_PERIOD_KEY = booleanPreferencesKey("double_space_period")
         private val INPUT_MODE_KEY = stringPreferencesKey("input_mode")
         private val PREDICTION_DOMAIN_KEY = stringPreferencesKey("prediction_domain")
         private val SIX_SECTION_DIAL_KEY = booleanPreferencesKey("six_section_dial")
@@ -153,6 +154,11 @@ class PreferencesManager(private val context: Context) {
     val autoCapitalization: Flow<Boolean> = context.dataStore.data
         .map { preferences ->
             preferences[AUTO_CAPITALIZATION_KEY] ?: true
+        }
+
+    val doubleSpacePeriod: Flow<Boolean> = context.dataStore.data
+        .map { preferences ->
+            preferences[DOUBLE_SPACE_PERIOD_KEY] ?: true
         }
 
     val inputMode: Flow<String> = context.dataStore.data
@@ -285,6 +291,12 @@ class PreferencesManager(private val context: Context) {
     suspend fun setAutoCapitalization(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[AUTO_CAPITALIZATION_KEY] = enabled
+        }
+    }
+
+    suspend fun setDoubleSpacePeriod(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[DOUBLE_SPACE_PERIOD_KEY] = enabled
         }
     }
 

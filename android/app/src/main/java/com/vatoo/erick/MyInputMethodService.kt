@@ -8,6 +8,7 @@ import android.view.View
 import android.view.InputDevice
 import kotlin.math.abs
 import kotlin.math.max
+import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import com.vatoo.erick.shared.ColorEntry
 import com.vatoo.erick.shared.ColorPaletteType
@@ -105,6 +106,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     private var keyboardRootView: View? = null
     private var hapticEnabled: Boolean = false
     private var soundsEnabled: Boolean = false
+    private var doubleSpacePeriodPreference: Boolean = true
     private val vibrator: Vibrator by lazy {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (getSystemService(VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
@@ -237,6 +239,10 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         preferencesManager.autoCapitalization.onEach { enabled ->
             stateMachine.setAutoCapitalizationEnabled(enabled)
             updateLivePreview()
+        }.launchIn(serviceScope)
+        preferencesManager.doubleSpacePeriod.onEach { enabled ->
+            doubleSpacePeriodPreference = enabled
+            applyDoubleSpacePeriod()
         }.launchIn(serviceScope)
 
         // Monitor 6-section dial mode preference
@@ -835,6 +841,17 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         }
     }
 
+    override fun replaceTextBeforeCursor(charsToDelete: Int, text: String) {
+        currentInputConnection?.run {
+            beginBatchEdit()
+            deleteSurroundingText(charsToDelete, 0)
+            commitText(text, 1)
+            endBatchEdit()
+        }
+        performHaptic(strong = true)
+        playClickSound(soft = false)
+    }
+
     private fun performHaptic(strong: Boolean) {
         if (!hapticEnabled) return
         if (isDispatchingControllerInput) {
@@ -1127,11 +1144,28 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         emojiBackspaceRepeatJob = null
     }
 
+    /** Two spaces must stay two spaces in a password, an email address or a web address. */
+    private fun applyDoubleSpacePeriod() {
+        stateMachine.setDoubleSpacePeriodEnabled(
+            doubleSpacePeriodPreference && !isLiteralTextField(currentInputEditorInfo?.inputType ?: 0)
+        )
+    }
+
+    private fun isLiteralTextField(inputType: Int): Boolean {
+        val variation = inputType and InputType.TYPE_MASK_VARIATION
+        return when (inputType and InputType.TYPE_MASK_CLASS) {
+            InputType.TYPE_CLASS_TEXT -> variation in LITERAL_TEXT_VARIATIONS
+            InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            else -> false
+        }
+    }
+
     // --- Prevent fullscreen extract mode (four-layer firewall — keep as-is) ---
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         attribute?.let { it.imeOptions = it.imeOptions or EditorInfo.IME_FLAG_NO_EXTRACT_UI }
         super.onStartInput(attribute, restarting)
         if (::stateMachine.isInitialized) {
+            applyDoubleSpacePeriod()
             stateMachine.refreshAutoCapitalization()
         }
     }
@@ -1150,5 +1184,14 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         return true
     }
 
-
+    private companion object {
+        val LITERAL_TEXT_VARIATIONS = setOf(
+            InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+            InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+            InputType.TYPE_TEXT_VARIATION_URI
+        )
+    }
 }

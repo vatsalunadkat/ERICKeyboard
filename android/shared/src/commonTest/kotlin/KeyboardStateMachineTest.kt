@@ -1,12 +1,15 @@
 package com.vatoo.erick.shared
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TestTimeSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class KeyboardStateMachineTest {
@@ -405,6 +408,159 @@ class KeyboardStateMachineTest {
         assertEquals(Direction.NONE, stateMachine.lockedLeftDir)
     }
 
+    @Test
+    fun doubleSpaceWithinWindowTypesPeriodAndShifts() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "hello")
+        val clock = TestTimeSource()
+        val stateMachine = KeyboardStateMachine(delegate, this, clock)
+
+        doubleSpace(stateMachine, clock, gapMillis = 300)
+
+        assertEquals("hello. ", delegate.textBeforeCursor)
+        assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode)
+    }
+
+    @Test
+    fun doubleSpaceAfterWindowKeepsTwoSpaces() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "hello")
+        val clock = TestTimeSource()
+        val stateMachine = KeyboardStateMachine(delegate, this, clock)
+
+        doubleSpace(stateMachine, clock, gapMillis = 301)
+
+        assertEquals("hello  ", delegate.textBeforeCursor)
+        assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
+    }
+
+    @Test
+    fun doubleSpacePeriodDoesNotShiftWhenAutoCapitalizationIsOff() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "hello")
+        val clock = TestTimeSource()
+        val stateMachine = KeyboardStateMachine(delegate, this, clock)
+        stateMachine.setAutoCapitalizationEnabled(false)
+
+        doubleSpace(stateMachine, clock)
+
+        assertEquals("hello. ", delegate.textBeforeCursor)
+        assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
+    }
+
+    @Test
+    fun doubleSpacePeriodCanBeDisabled() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "hello")
+        val clock = TestTimeSource()
+        val stateMachine = KeyboardStateMachine(delegate, this, clock)
+        stateMachine.setDoubleSpacePeriodEnabled(false)
+
+        doubleSpace(stateMachine, clock)
+
+        assertEquals("hello  ", delegate.textBeforeCursor)
+    }
+
+    @Test
+    fun doubleSpaceOnlyReplacesAfterWordOrClosingMark() = runTest {
+        for (text in listOf("", "Hi.", "Hi!", "Hi,", "Hi ", "(")) {
+            assertEquals("$text  ", textAfterDoubleSpace(text))
+        }
+        for (text in listOf("a", "\u00e9", "7", "a)", "a]", "a}", "a\"", "a'", "a\u201d", "a\u2019", "a\u00bb")) {
+            assertEquals("$text. ", textAfterDoubleSpace(text))
+        }
+    }
+
+    @Test
+    fun thirdQuickSpaceAddsOneSpace() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "hello")
+        val clock = TestTimeSource()
+        val stateMachine = KeyboardStateMachine(delegate, this, clock)
+
+        doubleSpace(stateMachine, clock)
+        clock += 100.milliseconds
+        swipeSpace(stateMachine)
+
+        assertEquals("hello.  ", delegate.textBeforeCursor)
+    }
+
+    @Test
+    fun inputBetweenSpacesPreventsDoubleSpacePeriod() = runTest {
+        val typed = RecordingDelegate(textBeforeCursor = "hello")
+        val typing = KeyboardStateMachine(typed, this, TestTimeSource())
+        swipeSpace(typing)
+        pressLeft(typing, x = 0f, y = -100f)
+        rightSwipe(typing, x = 0f, y = -100f)
+        releaseLeft(typing)
+        assertEquals("hello a", typed.textBeforeCursor)
+        // The cursor moves back behind the first space: only the typed letter may stop the swap
+        typed.textBeforeCursor = "hello "
+        swipeSpace(typing)
+
+        assertEquals("hello  ", typed.textBeforeCursor)
+
+        val deleted = RecordingDelegate(textBeforeCursor = "hello ")
+        val deleting = KeyboardStateMachine(deleted, this, TestTimeSource())
+        swipeSpace(deleting)
+        rightSwipe(deleting, x = -100f, y = 0f)
+        swipeSpace(deleting)
+
+        assertEquals("hello  ", deleted.textBeforeCursor)
+    }
+
+    @Test
+    fun backspaceAfterDoubleSpacePeriodDeletesOneCharacter() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "hello")
+        val clock = TestTimeSource()
+        val stateMachine = KeyboardStateMachine(delegate, this, clock)
+
+        doubleSpace(stateMachine, clock)
+        rightSwipe(stateMachine, x = -100f, y = 0f)
+
+        assertEquals("hello.", delegate.textBeforeCursor)
+    }
+
+    @Test
+    fun doubleSpacePeriodWorksInSixSectionMode() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "hello")
+        val clock = TestTimeSource()
+        val stateMachine = KeyboardStateMachine(delegate, this, clock)
+        stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+
+        doubleSpace(stateMachine, clock)
+
+        assertEquals("hello. ", delegate.textBeforeCursor)
+        assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode)
+    }
+
+    @Test
+    fun doubleSpacePeriodWorksInEveryInputMode() = runTest {
+        for (mode in InputMode.entries) {
+            val delegate = RecordingDelegate(textBeforeCursor = "hello")
+            val clock = TestTimeSource()
+            val stateMachine = KeyboardStateMachine(delegate, this, clock)
+            stateMachine.setInputMode(mode)
+
+            doubleSpace(stateMachine, clock)
+
+            assertEquals("hello. ", delegate.textBeforeCursor, "input mode $mode")
+        }
+    }
+
+    private fun TestScope.textAfterDoubleSpace(text: String): String {
+        val delegate = RecordingDelegate(textBeforeCursor = text)
+        val clock = TestTimeSource()
+        doubleSpace(KeyboardStateMachine(delegate, this, clock), clock)
+        return delegate.textBeforeCursor
+    }
+
+    private fun doubleSpace(stateMachine: KeyboardStateMachine, clock: TestTimeSource, gapMillis: Int = 100) {
+        swipeSpace(stateMachine)
+        clock += gapMillis.milliseconds
+        swipeSpace(stateMachine)
+    }
+
+    // Right is Space on both the 8-section and the 6-section wheel.
+    private fun swipeSpace(stateMachine: KeyboardStateMachine) {
+        rightSwipe(stateMachine, x = 100f, y = 0f)
+    }
+
     private fun pressLeft(stateMachine: KeyboardStateMachine, x: Float, y: Float) {
         stateMachine.handleTouch(x, y, isLeft = true, actionDownOrMove = true, actionUp = false)
     }
@@ -440,6 +596,10 @@ class KeyboardStateMachineTest {
                 InputAction.BACKSPACE -> if (textBeforeCursor.isNotEmpty()) textBeforeCursor = textBeforeCursor.dropLast(1)
                 else -> { /* no-op */ }
             }
+        }
+
+        override fun replaceTextBeforeCursor(charsToDelete: Int, text: String) {
+            textBeforeCursor = textBeforeCursor.dropLast(charsToDelete) + text
         }
 
         override fun onModeChanged(mode: KeyboardMode) {

@@ -679,6 +679,7 @@ private data class ControllerConfusionUiSummary(
 private object NoOpKeyboardDelegate : KeyboardActionDelegate {
     override fun commitText(text: String) = Unit
     override fun sendInputAction(action: InputAction) = Unit
+    override fun replaceTextBeforeCursor(charsToDelete: Int, text: String) = Unit
     override fun onModeChanged(mode: KeyboardMode) = Unit
     override fun onSuggestionsUpdated(suggestions: List<String>) = Unit
     override fun getCurrentWordPrefix(): String = ""
