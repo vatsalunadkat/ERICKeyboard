@@ -1432,23 +1432,62 @@ class KeyboardStateMachineTest {
     }
 
     @Test
-    fun refreshForgetsADeletedWordThatTheKeyboardStillHolds() = runTest {
+    fun refreshKeepsADeletedWordInTheBufferButDoesNotLearnItOnce() = runTest {
         val delegate = RecordingDelegate()
-        val stateMachine = KeyboardStateMachine(delegate, this)
-        stateMachine.setAutoCapitalizationEnabled(false)
-        typeA(stateMachine)
-        swipeSpace(stateMachine)
-        typeA(stateMachine)
-        delegate.deleteWord("a")
+        val stateMachine = stateMachineHoldingDeletedA(delegate)
+        assertEquals("a", stateMachine.getCurrentWordBuffer())
 
+        // A second opening without a change keeps the mark
         stateMachine.refreshPredictionProfile()
-        assertEquals("", stateMachine.getCurrentWordBuffer())
         swipeSpace(stateMachine)
         assertEquals("[words]\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
 
         typeA(stateMachine)
         swipeSpace(stateMachine)
         assertEquals("[words]\na\t1\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+    }
+
+    @Test
+    fun aLongerWordThatStartsWithTheDeletedWordIsLearned() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = stateMachineHoldingDeletedA(delegate)
+
+        // Like "cat", deleted, and then "cats"
+        typeA(stateMachine)
+        assertEquals("aa", stateMachine.getCurrentWordBuffer())
+        swipeSpace(stateMachine)
+        assertEquals("[words]\naa\t1\t1\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+
+        // That finished word ended the mark
+        typeA(stateMachine)
+        swipeSpace(stateMachine)
+        assertEquals("[words]\na\t1\t0\naa\t1\t1\n[bigrams]\naa\ta\t1\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+    }
+
+    @Test
+    fun aWordDeletedInOneLanguageIsLearnedInAnother() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = stateMachineHoldingDeletedA(delegate)
+
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.SPANISH)
+        assertEquals("a", stateMachine.getCurrentWordBuffer())
+        swipeSpace(stateMachine)
+
+        assertEquals("[words]\na\t1\t1\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.SPANISH))
+        assertEquals("[words]\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+    }
+
+    @Test
+    fun aWordOfMoreThan64CharactersIsNotLearned() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        val longest = "a".repeat(64)
+
+        stateMachine.acceptSuggestion("hello")
+        stateMachine.acceptSuggestion(longest + "a")
+        stateMachine.acceptSuggestion(longest)
+
+        assertEquals("[words]\n$longest\t2\t1\nhello\t2\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
     }
 
     @Test
@@ -1465,6 +1504,18 @@ class KeyboardStateMachineTest {
         assertEquals("a", stateMachine.getCurrentWordBuffer())
         swipeSpace(stateMachine)
         assertEquals("[words]\na\t1\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+    }
+
+    /** The keyboard learned "a", holds a typed "a", and opens again after the user deleted the word. */
+    private fun TestScope.stateMachineHoldingDeletedA(delegate: RecordingDelegate): KeyboardStateMachine {
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setAutoCapitalizationEnabled(false)
+        typeA(stateMachine)
+        swipeSpace(stateMachine)
+        typeA(stateMachine)
+        delegate.deleteWord("a")
+        stateMachine.refreshPredictionProfile()
+        return stateMachine
     }
 
     private fun typeA(stateMachine: KeyboardStateMachine) {

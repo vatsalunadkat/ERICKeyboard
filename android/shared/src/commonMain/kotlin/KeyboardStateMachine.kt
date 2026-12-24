@@ -29,6 +29,8 @@ class KeyboardStateMachine(
     private var wordHasNumpadDigits = false
     // Tracks the last completed word for next-word prediction
     private var lastCompletedWord = ""
+    // The user deleted this word of this language while the word buffer held it
+    private var deletedTypedWord: Pair<KeyboardLanguage, String>? = null
     // Whether current suggestions are next-word predictions (buffer empty)
     var isNextWordMode: Boolean = false
         private set
@@ -277,9 +279,8 @@ class KeyboardStateMachine(
         if (!reloadChangedPredictionProfiles()) return
 
         if (wasLearned && !predictor.hasLearned(typedWord)) {
-            // The user deleted the word that is still in the buffer, so the next space must not learn it again
-            wordBuffer.clear()
-            lastCompletedWord = ""
+            // The buffer stays, because the text field may still hold the word
+            deletedTypedWord = currentLanguage to typedWord
         }
         updateSuggestions()
     }
@@ -892,10 +893,11 @@ class KeyboardStateMachine(
         if (normalizedWord.isBlank()) return
 
         // Before learning, so that saving this word does not write a deleted one back
-        val wasLearned = predictor.hasLearned(normalizedWord)
+        val wasLearned = predictor.hasLearned(normalizedWord) || deletedTypedWord == currentLanguage to normalizedWord
+        deletedTypedWord = null
         reloadChangedPredictionProfiles()
-        if (wasLearned && !predictor.hasLearned(normalizedWord)) {
-            // The user deleted this word after typing it
+        val wasDeletedAfterTyping = wasLearned && !predictor.hasLearned(normalizedWord)
+        if (wasDeletedAfterTyping || normalizedWord.length > MAX_WORD_LENGTH) {
             lastCompletedWord = ""
             return
         }

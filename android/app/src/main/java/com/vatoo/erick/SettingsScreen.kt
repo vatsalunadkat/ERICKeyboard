@@ -11,7 +11,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.vatoo.erick.shared.CustomLayout
 import com.vatoo.erick.shared.CustomLayoutManager
-import com.vatoo.erick.shared.CustomLayoutSerializer
 import com.vatoo.erick.shared.KeyboardHeightScale
 import kotlinx.coroutines.launch
 
@@ -132,13 +131,8 @@ sealed class SettingsNav {
     data object LearnedWords : SettingsNav()
 }
 
-/** Keeps the open screen when the phone rotates: a custom layout as JSON, any other screen by its name. */
-private val settingsNavSaver = Saver<SettingsNav, String>(
-    save = { if (it is SettingsNav.CustomLayoutEditor) CustomLayoutSerializer.serializeAll(listOf(it.layout)) else it.toString() },
-    restore = { saved ->
-        listOf(SettingsNav.CustomLayoutList, SettingsNav.CustomPaletteEditor, SettingsNav.BlockedWords, SettingsNav.LearnedWords)
-            .firstOrNull { it.toString() == saved }
-            ?: CustomLayoutSerializer.deserializeAll(saved).firstOrNull()?.let { SettingsNav.CustomLayoutEditor(it) }
-            ?: SettingsNav.Main
-    }
+/** Keeps the Learned Words screen open when the phone rotates. Any other screen goes back to the main one. */
+private val settingsNavSaver = Saver<SettingsNav, Boolean>(
+    save = { it == SettingsNav.LearnedWords },
+    restore = { if (it) SettingsNav.LearnedWords else SettingsNav.Main }
 )

@@ -4,7 +4,7 @@ package com.vatoo.erick.shared
 internal fun isWordCharacter(ch: Char): Boolean = ch.isLetterOrDigit() || ch == '\''
 
 // The prediction trie goes one call deeper for each character
-private const val MAX_WORD_LENGTH = 64
+internal const val MAX_WORD_LENGTH = 64
 
 /** Returns [text] as ERICK stores a word that the user enters, or null when it is not one word. */
 internal fun normalizeEnteredWord(text: String): String? {

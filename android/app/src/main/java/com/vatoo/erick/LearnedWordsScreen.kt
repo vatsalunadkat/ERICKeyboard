@@ -85,8 +85,9 @@ fun LearnedWordsScreen(onBack: () -> Unit) {
     var newWord by rememberSaveable { mutableStateOf("") }
     val canAdd = LearnedWords.canAdd(newWord)
     var showClearDialog by remember { mutableStateOf(false) }
-    // Title and text
-    var message by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // Not the translated text: after a recreation the app language is English until the settings are read
+    var importResult by remember { mutableStateOf<LearnedWordsFile?>(null) }
+    var exportFailed by remember { mutableStateOf(false) }
 
     val languageOptions = keyboardLanguageOptions(appLanguage)
     fun languageLabel(of: KeyboardLanguage): String = languageOptions.first { it.value.toKeyboardLanguage() == of }.label
@@ -117,7 +118,7 @@ fun LearnedWordsScreen(onBack: () -> Unit) {
                 }
                 context.startActivity(Intent.createChooser(share, null))
             } catch (_: IOException) {
-                message = t("Export failed") to t("ERICK could not make the file.")
+                exportFailed = true
             }
         }
     }
@@ -125,18 +126,12 @@ fun LearnedWordsScreen(onBack: () -> Unit) {
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            message = when (val file = withContext(Dispatchers.IO) { files.read(uri) }) {
-                is LearnedWordsFile.Read -> {
-                    store.save(LearnedWords.merge(store.load(), file))
-                    language = file.language
-                    t("Import finished") to listOf(
-                        languageLabel(file.language),
-                        "${t("Merged words and word pairs")}: ${file.mergedCount}",
-                        "${t("Skipped entries")}: ${file.skippedCount}"
-                    ).joinToString("\n")
-                }
-                is LearnedWordsFile.Refused -> t("Import failed") to t(file.problem.message)
+            val file = withContext(Dispatchers.IO) { files.read(uri) }
+            if (file is LearnedWordsFile.Read) {
+                store.save(LearnedWords.merge(store.load(), file))
+                language = file.language
             }
+            importResult = file
         }
     }
 
@@ -280,13 +275,27 @@ fun LearnedWordsScreen(onBack: () -> Unit) {
         )
     }
 
+    // Title and text
+    val message = when (val file = importResult) {
+        is LearnedWordsFile.Read -> t("Import finished") to listOf(
+            languageLabel(file.language),
+            "${t("Merged words and word pairs")}: ${file.mergedCount}",
+            "${t("Skipped entries")}: ${file.skippedCount}"
+        ).joinToString("\n")
+        is LearnedWordsFile.Refused -> t("Import failed") to t(file.problem.message)
+        null -> if (exportFailed) t("Export failed") to t("ERICK could not make the file.") else null
+    }
     message?.let { (title, text) ->
+        fun close() {
+            importResult = null
+            exportFailed = false
+        }
         AlertDialog(
-            onDismissRequest = { message = null },
+            onDismissRequest = { close() },
             title = { Text(title) },
             text = { Text(text) },
             confirmButton = {
-                TextButton(onClick = { message = null }) { Text(t("Close")) }
+                TextButton(onClick = { close() }) { Text(t("Close")) }
             }
         )
     }
