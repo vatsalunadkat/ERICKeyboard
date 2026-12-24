@@ -10,7 +10,7 @@
 | **Sprint** | Backlog |
 | **Parent Epic** | ERICK-42 Keyboard UI & Visual Design |
 | **Labels** | feature, mode, layout, research, android, ios |
-| **Dependencies** | None. The layout research in this ticket comes before any build |
+| **Dependencies** | The layout research in this ticket comes before any build. The proposed Numbers entry needs the number pad (ERICK-168) |
 
 ---
 
@@ -110,14 +110,14 @@ Counted in gestures, not timed.
 
 One large wheel with labels takes the place of both dials. It has 6 directions in both dial section modes.
 
-- **Two flicks per message.** The first flick chooses a group, the second chooses a phrase. Any finger or either stick works, so one hand is enough.
+- **Two flicks per phrase.** The first flick chooses a group, the second chooses a phrase. Sending takes two more, Keys and Enter, unless "Send at once" is on. Any finger or either stick works, so one hand is enough.
 - **Five groups of phrases:** callouts, counts, requests, reactions, and social with a few emoji. Each group has 5 phrases, and its sixth place is **Back**. That is 25 phrases, and the user can edit them.
-- **The sixth group is Keys:** Enter, Backspace, Letters, Numbers, and Close, with Back in the sixth place. So everything works with one stick or one finger, also when no controller button reaches the keyboard.
-- **Letters and Numbers.** Letters switches to the normal dials, because a ready-made phrase is not always enough. Numbers opens the number pad (ERICK-168), which is for touch only: with a controller, digits stay on the normal dials. The button in the top bar goes back to the wheel.
+- **The sixth group is Keys:** Enter, Backspace, Letters, Numbers, and Close, with Back in the sixth place. So choosing a phrase, sending it, deleting and leaving work with one stick or one finger, also when no controller button reaches the keyboard.
+- **Letters and Numbers.** Letters switches to the normal dials, because a ready-made phrase is not always enough. It needs both dials or both sticks for a letter, as today. Numbers opens the number pad, which is for touch only, so this entry waits for ERICK-168. With a controller, digits stay on the normal dials. The button in the top bar goes back to the wheel. With a controller alone, that needs a controller button too.
 - **Touch.** Lifting the finger chooses. Lifting it in the center cancels.
 - **Controller.** The stick returns to the center between the two flicks. Buttons for Back, Enter and opening the mode are extras, if the first test below shows that they reach the keyboard.
 - **Sending.** The phrase goes into the text field, and Enter comes next. "Send at once" is an option, off by default. Today Enter is a key press on Android and a new line on iOS, so whether it sends a message depends on the game.
-- **In and out.** A button in the top bar opens the mode, and the same button or Close leaves it.
+- **In and out.** A button in the top bar opens the mode, and the same button or Close leaves it. With a controller alone, opening the mode needs a controller button. If none reaches the keyboard, the acceptance criterion "entered with a controller" needs another way in, for example both sticks held down for a second, or it has to change.
 - **Existing modes** keep their layouts.
 
 What it costs:
