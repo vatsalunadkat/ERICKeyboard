@@ -98,7 +98,7 @@ Both Android and iOS should support the same blocklist behavior and management U
 ## Implementation Notes
 
 - The platform storage owns the list, under the key `blocked_words`. `WordPredictionEngine.setBlockedWords` filters every suggestion source before its limit, so other words fill the free places.
-- `WordBlocklist.normalize` is the one rule for a word: trimmed, lower case, straight apostrophe, no empty text, and no space inside.
+- `WordBlocklist.normalize` is the one rule for a word: lower case, straight apostrophe, and other characters removed from both ends. It refuses a text with a space, a hyphen, or another such character inside.
 - A long-press asks `Block "word"?` before it blocks, so that a long-press by accident changes nothing. Swiping a suggestion away is not built.
 - A blocked word is still learned, so it keeps its rank for when the user unblocks it.
 - A blocked word that is a typo gets corrections, although the learned dictionary contains it.

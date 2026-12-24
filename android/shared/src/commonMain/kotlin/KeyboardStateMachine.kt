@@ -816,10 +816,6 @@ class KeyboardStateMachine(
         return word.lowercase().trim().filter { isWordCharacter(it) }
     }
 
-    private fun isWordCharacter(ch: Char): Boolean {
-        return ch.isLetterOrDigit() || ch == '\''
-    }
-
     private fun shouldPrependSpaceBeforeSuggestion(textBeforeCursor: String): Boolean {
         if (textBeforeCursor.isEmpty()) return false
         val lastChar = textBeforeCursor.last()

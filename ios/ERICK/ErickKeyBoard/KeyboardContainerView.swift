@@ -364,19 +364,14 @@ private struct KeyboardBlockPromptBar: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            switch prompt {
-            case .confirm(let word):
-                Text("\(erickText("Block", languageKey: languageKey)) \"\(word)\"?")
-                    .font(.system(size: 14))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .frame(maxWidth: .infinity)
+            Text(prompt.text(languageKey: languageKey))
+                .font(.system(size: 14))
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
+            if case .confirm = prompt {
                 promptButton("Block", action: onConfirm)
                 promptButton("Cancel", action: onCancel)
-            case .blocked:
-                Text(erickText("Blocked", languageKey: languageKey))
-                    .font(.system(size: 14))
-                    .frame(maxWidth: .infinity)
             }
         }
         .foregroundColor(textColor)

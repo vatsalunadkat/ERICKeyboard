@@ -37,7 +37,7 @@ struct BlockedWordsView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .onSubmit(addWord)
-                Text(t("One word, without spaces"))
+                Text(t("One word, without spaces or hyphens"))
                     .font(.caption)
                     .foregroundColor(.secondary)
                 Button(t("Block"), action: addWord)

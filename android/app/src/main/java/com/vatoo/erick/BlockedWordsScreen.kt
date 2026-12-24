@@ -1,5 +1,6 @@
 package com.vatoo.erick
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,6 +56,8 @@ fun BlockedWordsScreen(
     var showClearDialog by remember { mutableStateOf(false) }
     val canAdd = WordBlocklist.normalize(newWord) != null
 
+    BackHandler(onBack = onBack)
+
     fun addWord() {
         if (!canAdd) return
         onBlock(newWord)
@@ -94,7 +97,7 @@ fun BlockedWordsScreen(
                             onValueChange = { newWord = it },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text(t("Word to block")) },
-                            supportingText = { Text(t("One word, without spaces")) },
+                            supportingText = { Text(t("One word, without spaces or hyphens")) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.None,

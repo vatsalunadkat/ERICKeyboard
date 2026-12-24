@@ -13,6 +13,15 @@ struct KeyboardPreviewItem: Identifiable {
 enum BlockPrompt: Equatable {
     case confirm(word: String)
     case blocked
+
+    func text(languageKey: String) -> String {
+        switch self {
+        case .confirm(let word):
+            return "\(erickText("Block", languageKey: languageKey)) \"\(word)\"?"
+        case .blocked:
+            return erickText("Blocked", languageKey: languageKey)
+        }
+    }
 }
 
 class KeyboardViewModel: ObservableObject {

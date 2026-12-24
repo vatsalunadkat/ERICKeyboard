@@ -27,6 +27,43 @@ class WordBlocklistTest {
     }
 
     @Test
+    fun normalizeRemovesOtherCharactersFromBothEnds() {
+        assertEquals("hello", WordBlocklist.normalize("hello."))
+        assertEquals("hello", WordBlocklist.normalize("\"Hello\","))
+        assertEquals("don't", WordBlocklist.normalize("(don't!)"))
+    }
+
+    @Test
+    fun normalizeRefusesTextThatCanNeverBeASuggestion() {
+        assertNull(WordBlocklist.normalize("well-known"))
+        assertNull(WordBlocklist.normalize("hello.world"))
+        assertNull(WordBlocklist.normalize("..."))
+    }
+
+    @Test
+    fun everySuggestionNormalizesToItself() {
+        for (language in KeyboardLanguage.entries) {
+            val engine = WordPredictionEngine.createWithDefaultDictionary(language)
+            engine.learnWord("'tis")
+            engine.learnWord("dogs'")
+            val completions = (('a'..'z') + "äöåæøéñ'".toList()).flatMap { engine.getCompletions(it.toString(), limit = 1_000) }
+            val nextWords = completions.flatMap { engine.getNextWordSuggestions(it, limit = 100) }
+            assertTrue("'tis" in completions && "dogs'" in completions)
+
+            for (word in completions + nextWords + engine.getDefaultSuggestions(limit = 100)) {
+                assertEquals(word.lowercase(), WordBlocklist.normalize(word))
+            }
+        }
+    }
+
+    @Test
+    fun correctionsShowWithoutFillingEveryPlaceWhenNothingIsBlocked() {
+        val engine = engineWith("cats" to 40, "car" to 20)
+
+        assertEquals(listOf("cats", "car"), engine.getSuggestions("cat"))
+    }
+
+    @Test
     fun blockedWordIsNotACompletionAndTheNextWordFillsItsPlace() {
         val engine = engineWith("hello" to 40, "help" to 30, "held" to 20, "helmet" to 10)
         assertEquals(listOf("hello", "help", "held"), engine.getSuggestions("hel"))

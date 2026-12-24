@@ -60,10 +60,6 @@ import kotlinx.coroutines.launch
 // Note: If this shows red, use Alt+Enter to import classes from the Shared module (InputAction, KeyboardStateMachine, etc.)
 
 class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
-    private companion object {
-        const val BLOCKED_MESSAGE_MS = 1_500L
-    }
-
     private lateinit var leftJoystick: JoystickView
     private lateinit var rightJoystick: JoystickView
     private lateinit var previewContainer: FrameLayout
@@ -1295,6 +1291,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     }
 
     private companion object {
+        const val BLOCKED_MESSAGE_MS = 1_500L
+
         val LITERAL_TEXT_VARIATIONS = setOf(
             InputType.TYPE_TEXT_VARIATION_PASSWORD,
             InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,

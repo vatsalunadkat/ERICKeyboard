@@ -31,6 +31,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     private var isDispatchingControllerInput = false
     private let recentEmojisStore = RecentEmojisStore()
     private let blockedWordsStore = BlockedWordsStore()
+    private var lastStoredBlockedWords: Set<String> = []
     private static let blockedMessageDuration: TimeInterval = 1.5
     private var blockedMessageToken = UUID()
     private var emojiBackspaceToken = UUID()
@@ -563,14 +564,19 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     /// Asks before it blocks, so that a long-press by accident changes nothing.
     private func askToBlockSuggestion(_ index: Int) {
         guard index < viewModel.suggestions.count else { return }
-        viewModel.blockPrompt = .confirm(word: viewModel.suggestions[index])
+        showBlockPrompt(.confirm(word: viewModel.suggestions[index]))
+    }
+
+    private func showBlockPrompt(_ prompt: BlockPrompt) {
+        viewModel.blockPrompt = prompt
+        UIAccessibility.post(notification: .announcement, argument: prompt.text(languageKey: keyboardLanguageKey))
     }
 
     private func blockPromptedWord() {
         guard case .confirm(let word) = viewModel.blockPrompt else { return }
         stateMachine.setBlockedWords(words: blockedWordsStore.add(word))
-        viewModel.blockPrompt = .blocked
-        UIAccessibility.post(notification: .announcement, argument: erickText("Blocked", languageKey: keyboardLanguageKey))
+        lastStoredBlockedWords = blockedWordsStore.load()
+        showBlockPrompt(.blocked)
 
         let token = UUID()
         blockedMessageToken = token
@@ -758,7 +764,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             predictionDomain = .general
         }
         stateMachine.setPredictionDomain(domain: predictionDomain)
-        stateMachine.setBlockedWords(words: blockedWordsStore.load())
+        lastStoredBlockedWords = blockedWordsStore.load()
+        stateMachine.setBlockedWords(words: lastStoredBlockedWords)
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -785,8 +792,18 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         super.textDidChange(textInput)
         guard stateMachine != nil else { return }
         applyDoubleSpacePeriod()
+        applyBlockedWordsIfChanged()
         stateMachine.refreshAutoCapitalization()
         refreshViewState()
+    }
+
+    /// The host app can change the list while the keyboard is on screen. This runs for every letter, so it only
+    /// compares the stored list with the last one read, and a word that could not be stored stays blocked.
+    private func applyBlockedWordsIfChanged() {
+        let words = blockedWordsStore.load()
+        guard words != lastStoredBlockedWords else { return }
+        lastStoredBlockedWords = words
+        stateMachine.setBlockedWords(words: words)
     }
 
     /// Two spaces must stay two spaces in a password, an email address or a web address.
