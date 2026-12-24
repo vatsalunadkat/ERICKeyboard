@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.vatoo.erick.shared.CustomLayout
 import com.vatoo.erick.shared.CustomLayoutManager
+import com.vatoo.erick.shared.KeyboardHeightScale
 import kotlinx.coroutines.launch
 
 @Composable
@@ -26,6 +27,7 @@ fun SettingsScreen(
     val leftHandedMode by preferencesManager.leftHandedMode.collectAsState(initial = false)
     val customLayoutId by preferencesManager.customLayoutId.collectAsState(initial = "")
     val fontPreference by preferencesManager.fontPreference.collectAsState(initial = PreferencesManager.FONT_SYSTEM)
+    val keyboardHeightScale by preferencesManager.keyboardHeightScale.collectAsState(initial = KeyboardHeightScale.DEFAULT)
     val customPaletteColors by preferencesManager.customPaletteColors.collectAsState(initial = PreferencesManager.DEFAULT_CUSTOM_COLORS)
     val hapticFeedback by preferencesManager.hapticFeedback.collectAsState(initial = false)
     val typingSounds by preferencesManager.typingSounds.collectAsState(initial = false)
@@ -53,6 +55,7 @@ fun SettingsScreen(
             darkTheme = darkTheme,
             themeMode = themeMode,
             fontPreference = fontPreference,
+            keyboardHeightScale = keyboardHeightScale,
             keyboardLanguage = keyboardLanguage,
             colorblindMode = colorblindMode,
             colorPalette = colorPalette,

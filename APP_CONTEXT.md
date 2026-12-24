@@ -794,6 +794,17 @@ Two Space swipes within 300 ms (`DOUBLE_SPACE_WINDOW_MS` in `KeyboardStateMachin
 - **Setting**: `double_space_period`, default on, stored and passed on like `auto_capitalization`, to `setDoubleSpacePeriodEnabled`.
 - **Tests**: `KeyboardStateMachineTest.kt`, with a clock the tests control.
 
+### Keyboard Height (ERICK-167)
+
+A slider in settings, Appearance, sets the keyboard height from 75% to 150% of the default, in steps of 5%.
+
+- **The rule**: `KeyboardHeightScale.kt` in the shared module owns the limits, the rounding, and `targetHeight`. The height it returns is for the whole keyboard with its top bar. Above 100% it stops at 60% of the screen height, but never below the default height. At 100% or less, the screen height does not matter.
+- **Android**: `DialAreaLayout` holds the dials and the emoji panel. It measures the dials for the default height, applies the rule, and takes off the top bar, which stays 40dp (`keyboard_top_bar_height`). Both children fill it, so the emoji panel always has the height of the dial area.
+- **iOS**: `KeyboardViewController.updateKeyboardHeight` sets the constant of the height constraint. The default is 280 points. The priority stays 999, so the limits of the system win.
+- **Dials**: they stay round and use the space they have. In portrait on a phone they already fill the width, so above 100% the dial area gets taller and the dials do not grow.
+- **Setting**: `keyboard_height_scale`, default `1.0`. A change applies while the keyboard is open.
+- **Tests**: `KeyboardHeightScaleTest.kt`.
+
 ## Configuration and Preferences
 
 ### DataStore Schema (Android - Preferences DataStore)
@@ -811,6 +822,7 @@ Keys and defaults as defined in `PreferencesManager.kt`:
 | `keyboard_language` | string | `english` |
 | `left_handed_mode` | boolean | `false` |
 | `font_preference` | string | `system` |
+| `keyboard_height_scale` | float | `1.0` |
 | `custom_layout_id` | string | empty, no custom layout selected |
 | `custom_layouts_json` | string | defined but neither read nor written; the layouts are saved by `AndroidCustomLayoutStorage` in the SharedPreferences file `custom_layouts`, key `layouts_json` |
 | `haptic_feedback` | boolean | `false` |
@@ -949,6 +961,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/shared/src/commonMain/kotlin/KeyboardStateMachine.kt` - Core state logic, word buffer, suggestion orchestration, symbols and emoji mode transitions, KeyboardFactory
 - `android/shared/src/commonMain/kotlin/KeyboardLogic.kt` - Chord resolution, layout maps (Logical, Efficiency, Custom)
 - `android/shared/src/commonMain/kotlin/KeyboardContracts.kt` - Platform interfaces (Direction, KeyboardMode, LayoutType, InputAction, KeyboardActionDelegate)
+- `android/shared/src/commonMain/kotlin/KeyboardHeightScale.kt` - Limits, rounding, and target height for the keyboard height setting
 - `android/shared/src/commonMain/kotlin/EmojiCatalogPayload.kt` - Shared Unicode/CLDR emoji payload bridge used by Android and iOS
 - `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt` - Trie, bigrams, autocorrect
 - `android/shared/src/commonMain/kotlin/ColorPalettes.kt` - 7 accessibility color palettes incl. custom (ColorPaletteType, ColorEntry)
@@ -958,6 +971,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 
 ### Android Source Files
 - `android/app/src/main/java/com/vatoo/erick/MyInputMethodService.kt` - IME service (top bar, emoji panel, suggestions, controller, theming)
+- `android/app/src/main/java/com/vatoo/erick/DialAreaLayout.kt` - Area below the top bar; applies the keyboard height setting to the dials and the emoji panel
 - `android/app/src/main/java/com/vatoo/erick/EmojiPanelView.kt` - Shared-catalog-backed emoji grid, tabs, tone picker, and bottom bar
 - `android/app/src/main/java/com/vatoo/erick/EmoticonsAdapter.kt` - Android adapter for the emoticons grid
 - `android/app/src/main/java/com/vatoo/erick/JoystickView.kt` - Canvas-based touch input with radial dials

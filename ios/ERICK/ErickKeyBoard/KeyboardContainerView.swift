@@ -26,7 +26,9 @@ struct KeyboardContainerView: View {
                 let availableWidth = geometry.size.width - (horizontalPadding * 2) - controlSpacing
                 let availableHeight = geometry.size.height - topInset - bottomInset
                 let rightSize = min(availableHeight, availableWidth / 2.08)
-                let leftSize = rightSize * 1.08
+                // The left dial is a little taller than the dial area when the height is the limit. It may use the
+                // bottom inset, but not more, or the keyboard's edge clips it. The wheel fills 0.98 of its frame.
+                let leftSize = min(rightSize * 1.08, (availableHeight + bottomInset * 2) / 0.98)
                 let totalControlsWidth = leftSize + rightSize + controlSpacing
 
                 Group {

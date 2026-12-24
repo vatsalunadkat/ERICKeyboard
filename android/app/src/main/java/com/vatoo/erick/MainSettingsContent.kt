@@ -60,12 +60,16 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.vatoo.erick.shared.ColorPaletteType
 import com.vatoo.erick.shared.ColorPalettes
 import com.vatoo.erick.shared.CustomLayout
+import com.vatoo.erick.shared.KeyboardHeightScale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -78,6 +82,7 @@ internal fun MainSettingsContent(
     darkTheme: Boolean,
     themeMode: String,
     fontPreference: String,
+    keyboardHeightScale: Float,
     keyboardLanguage: String,
     colorblindMode: Boolean,
     colorPalette: String,
@@ -362,6 +367,41 @@ internal fun MainSettingsContent(
                         enabled = true,
                         onClick = { scope.launch { preferencesManager.setThemeMode(key) } }
                     )
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+                val keyboardHeightPercentage = "${KeyboardHeightScale.percentage(keyboardHeightScale)}%"
+                Text(
+                    text = "${t("Keyboard Height")}: $keyboardHeightPercentage",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 4.dp)
+                )
+
+                Slider(
+                    value = keyboardHeightScale,
+                    onValueChange = { value ->
+                        scope.launch { preferencesManager.setKeyboardHeightScale(value) }
+                    },
+                    valueRange = KeyboardHeightScale.MIN..KeyboardHeightScale.MAX,
+                    // Compose counts only the positions between the two ends
+                    steps = ((KeyboardHeightScale.MAX - KeyboardHeightScale.MIN) / KeyboardHeightScale.STEP).roundToInt() - 1,
+                    modifier = Modifier
+                        .padding(horizontal = 8.dp)
+                        .semantics {
+                            contentDescription = t("Keyboard Height")
+                            stateDescription = keyboardHeightPercentage
+                        }
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(t("Compact"), style = MaterialTheme.typography.bodySmall)
+                    Text(t("Large"), style = MaterialTheme.typography.bodySmall)
                 }
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))

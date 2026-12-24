@@ -386,6 +386,10 @@ Settings are organized into collapsible sections with short summaries so you can
 
 - **Theme**: System Default, Light Mode, Dark Mode, AMOLED Black
   - AMOLED Black makes the keyboard pure black, which saves power on OLED screens. The text, icons and direction colors are those of Dark Mode, and the app's own screens use the normal dark theme
+- **Keyboard Height**: a slider from 75% (Compact) to 150% (Large) in steps of 5%; the default is 100%
+  - The dials stay round. In portrait on a phone they already fill the width, so a height above 100% adds space around them and does not make them larger. A smaller height can make them smaller.
+  - Above 100%, the keyboard stops at 60% of the screen height, so in landscape the slider may have little or no effect above 100%.
+  - The top bar keeps its height, and the emoji keyboard has the same height as the dials.
 - **Font**: System Default, OpenDyslexic, Verdana, Georgia, Atkinson Hyperlegible (iOS only)
 
 ### Accessibility

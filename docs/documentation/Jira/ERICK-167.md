@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | In Progress |
 | **Type** | Story |
 | **Priority** | Medium |
 | **Story Points** | 5 |
-| **Assignee** | Vatsal Unadkat |
+| **Assignee** | Samiksha Bisen |
 | **Sprint** | Backlog |
 | **Parent Epic** | ERICK-42 Keyboard UI & Visual Design |
 | **Labels** | feature, accessibility, android, ios, settings, ui |
@@ -94,6 +94,18 @@ Add a user-adjustable slider in settings that controls the overall height of the
 - [ ] Works on both Android and iOS
 - [ ] iOS respects system-imposed height constraints gracefully
 - [ ] No layout clipping or overflow at extreme values
+
+---
+
+## Implementation Notes
+
+- The limits, the rounding, and the target height are in the shared `KeyboardHeightScale.kt`. Both platforms store one number, `keyboard_height_scale`.
+- **Why the dials cannot grow with the height:** in portrait on a phone the two dials already fill the screen width. A round dial needs as much width as height, so it cannot grow when only the height grows. An oval dial would change the swipe angles. The dials stay round and use the space they have: they can get smaller below 100%, and above 100% they grow only where the height was the limit, for example on an iPad.
+- Above 100% the keyboard stops at 60% of the screen height, so that it does not cover the app in landscape. It never gets smaller than the default height because of this limit, and at 100% nothing changes.
+- The top bar keeps its height, and the slider has two end labels, "Compact" and "Large". The percentage above it replaces the "Default" label in the center.
+- On Android, `DialAreaLayout` gives the dials and the emoji panel one height. It replaces `syncEmojiPanelHeight`, which copied the height of the hidden dials and would have missed a change while the emoji panel was open.
+- There is no preview in the settings screen (section 5). A change applies while the keyboard is open.
+- The boxes above stay open until the iOS build and a check by hand on both platforms. The shared tests cover the range, the steps, the default, and the 60% limit.
 
 ---
 

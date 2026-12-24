@@ -7,7 +7,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.InputDevice
 import kotlin.math.abs
-import kotlin.math.max
 import android.text.InputType
 import kotlin.math.roundToInt
 import android.view.inputmethod.EditorInfo
@@ -18,6 +17,7 @@ import com.vatoo.erick.shared.DialSectionMode
 import com.vatoo.erick.shared.InputAction
 import com.vatoo.erick.shared.InputMode
 import com.vatoo.erick.shared.KeyboardActionDelegate
+import com.vatoo.erick.shared.KeyboardHeightScale
 import com.vatoo.erick.shared.KeyboardLanguage
 import com.vatoo.erick.shared.KeyboardStateMachine
 import com.vatoo.erick.shared.LayoutType
@@ -63,7 +63,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     private lateinit var leftJoystick: JoystickView
     private lateinit var rightJoystick: JoystickView
     private lateinit var previewContainer: FrameLayout
-    private lateinit var keyboardContentContainer: FrameLayout
+    private lateinit var keyboardContentContainer: DialAreaLayout
     private lateinit var joystickRow: LinearLayout
     private lateinit var previewCapsule: LinearLayout
     private lateinit var shiftIndicator: TextView
@@ -79,7 +79,6 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     private var currentPredictionDomain: PredictionDomain = PredictionDomain.GENERAL
     private var currentLanguageKey: String = PreferencesManager.LANGUAGE_ENGLISH
     private var emojiBackspaceRepeatJob: Job? = null
-    private var emojiPanelTargetHeightPx: Int = 0
 
     // --- Coroutine lifecycle management ---
     // Must provide a scope to the state machine; cancel all timer tasks when the IME is destroyed to prevent memory leaks
@@ -105,6 +104,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     private lateinit var customLayoutManager: CustomLayoutManager
     private var currentThemeMode: String = PreferencesManager.THEME_SYSTEM
     private var currentFontPreference: String = PreferencesManager.FONT_SYSTEM
+    private var keyboardHeightScale: Float = KeyboardHeightScale.DEFAULT
     private var keyboardRootView: View? = null
     private var hapticEnabled: Boolean = false
     private var soundsEnabled: Boolean = false
@@ -235,6 +235,12 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             applyKeyboardFont()
         }.launchIn(serviceScope)
 
+        // Monitor keyboard height changes
+        preferencesManager.keyboardHeightScale.onEach { scale ->
+            keyboardHeightScale = scale
+            if (::keyboardContentContainer.isInitialized) keyboardContentContainer.heightScale = scale
+        }.launchIn(serviceScope)
+
         // Monitor haptic + sound preferences
         preferencesManager.hapticFeedback.onEach { hapticEnabled = it }.launchIn(serviceScope)
         preferencesManager.typingSounds.onEach { soundsEnabled = it }.launchIn(serviceScope)
@@ -363,6 +369,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
         previewContainer = view.findViewById(R.id.live_preview_container)
         keyboardContentContainer = view.findViewById(R.id.keyboard_content_container)
+        keyboardContentContainer.heightScale = keyboardHeightScale
         joystickRow = view.findViewById(R.id.joystick_row)
         previewCapsule = view.findViewById(R.id.live_preview_capsule)
         shiftIndicator = view.findViewById(R.id.shift_indicator)
@@ -376,7 +383,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         emojiPanel = EmojiPanelView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
             )
             visibility = View.GONE
             setLanguageKey(currentLanguageKey)
@@ -403,14 +410,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             })
         }
         keyboardContentContainer.addView(emojiPanel)
-        keyboardContentContainer.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            syncEmojiPanelHeight()
-        }
-        joystickRow.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            syncEmojiPanelHeight()
-        }
         keyboardContentContainer.post {
-            syncEmojiPanelHeight()
             updateEmojiModeUi(stateMachine.currentMode)
         }
 
@@ -1119,12 +1119,6 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         if (isEmojiMode) {
             stopEmojiBackspaceRepeat()
         }
-        syncEmojiPanelHeight()
-        if (::keyboardContentContainer.isInitialized) {
-            keyboardContentContainer.post {
-                syncEmojiPanelHeight()
-            }
-        }
     }
 
     private fun showFloatingModeBadge(text: String, textColor: Int, contentDescription: String) {
@@ -1145,28 +1139,6 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         }
         shiftIndicator.visibility = View.VISIBLE
         shiftIndicator.contentDescription = contentDescription
-    }
-
-    private fun syncEmojiPanelHeight() {
-        if (!::emojiPanel.isInitialized || !::joystickRow.isInitialized || !::keyboardContentContainer.isInitialized) return
-        val liveJoystickHeight = joystickRow.height.takeIf { it > 0 }
-        if (liveJoystickHeight != null) {
-            emojiPanelTargetHeightPx = liveJoystickHeight
-        }
-        val containerHeight = keyboardContentContainer.height.takeIf { it > 0 } ?: 0
-        val targetHeight = when {
-            liveJoystickHeight != null -> liveJoystickHeight
-            emojiPanelTargetHeightPx > 0 && containerHeight > 0 -> max(emojiPanelTargetHeightPx, containerHeight)
-            emojiPanelTargetHeightPx > 0 -> emojiPanelTargetHeightPx
-            containerHeight > 0 -> containerHeight
-            else -> return
-        }
-        emojiPanelTargetHeightPx = targetHeight
-        val params = emojiPanel.layoutParams as? FrameLayout.LayoutParams ?: return
-        if (params.height != targetHeight) {
-            params.height = targetHeight
-            emojiPanel.layoutParams = params
-        }
     }
 
     private fun startEmojiBackspaceRepeat() {

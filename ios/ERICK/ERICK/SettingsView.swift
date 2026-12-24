@@ -14,6 +14,7 @@ struct SettingsView: View {
     @AppStorage("left_handed_mode", store: SettingsView.appGroupDefaults) private var leftHandedMode: Bool = false
     @AppStorage("custom_layout_id", store: SettingsView.appGroupDefaults) private var customLayoutId: String = ""
     @AppStorage("font_preference", store: SettingsView.appGroupDefaults) private var fontPreference: String = "system"
+    @AppStorage("keyboard_height_scale", store: SettingsView.appGroupDefaults) private var keyboardHeightScale: Double = Double(KeyboardHeightScale.shared.DEFAULT)
     @AppStorage("keyboard_language", store: SettingsView.appGroupDefaults) private var keyboardLanguage: String = "english"
     @AppStorage("input_mode", store: SettingsView.appGroupDefaults) private var inputMode: String = "instant"
     @AppStorage("auto_capitalization", store: SettingsView.appGroupDefaults) private var autoCapitalization: Bool = true
@@ -90,6 +91,11 @@ struct SettingsView: View {
                 }
                 // A menu: four labels do not fit a segmented control on a small phone
                 .pickerStyle(.menu)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(erickText("Keyboard Height", languageKey: keyboardLanguage)): \(keyboardHeightPercentage)%")
+                    keyboardHeightSlider
+                }
             }
 
             Section(
@@ -270,6 +276,29 @@ struct SettingsView: View {
         .sheet(item: $infoSheet) { sheet in
             SettingsInfoSheetView(sheet: sheet, languageKey: keyboardLanguage)
         }
+    }
+
+    private var keyboardHeightPercentage: Int32 {
+        KeyboardHeightScale.shared.percentage(scale: Float(keyboardHeightScale))
+    }
+
+    // The slider works in whole percentages, because steps of 0.05 do not add up to exactly 1.5
+    private var keyboardHeightSlider: some View {
+        Slider(
+            value: Binding(
+                get: { Double(keyboardHeightPercentage) },
+                set: { keyboardHeightScale = $0 / 100 }
+            ),
+            in: Double(KeyboardHeightScale.shared.MIN * 100)...Double(KeyboardHeightScale.shared.MAX * 100),
+            step: Double((KeyboardHeightScale.shared.STEP * 100).rounded())
+        ) {
+            Text(erickText("Keyboard Height", languageKey: keyboardLanguage))
+        } minimumValueLabel: {
+            Text(erickText("Compact", languageKey: keyboardLanguage)).font(.caption)
+        } maximumValueLabel: {
+            Text(erickText("Large", languageKey: keyboardLanguage)).font(.caption)
+        }
+        .accessibilityValue("\(keyboardHeightPercentage)%")
     }
 
     private func reloadCustomLayouts() {

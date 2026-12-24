@@ -19,6 +19,7 @@ struct SettingsView: View {
     @AppStorage("left_handed_mode", store: SettingsView.appGroupDefaults) private var leftHandedMode: Bool = false
     @AppStorage("custom_layout_id", store: SettingsView.appGroupDefaults) private var customLayoutId: String = ""
     @AppStorage("font_preference", store: SettingsView.appGroupDefaults) private var fontPreference: String = "system"
+    @AppStorage("keyboard_height_scale", store: SettingsView.appGroupDefaults) private var keyboardHeightScale: Double = Double(KeyboardHeightScale.shared.DEFAULT)
     @AppStorage("custom_palette_colors", store: SettingsView.appGroupDefaults) private var customPaletteColors: String = ColorPaletteDefinitions.defaultCustomColors
     @AppStorage("haptic_feedback", store: SettingsView.appGroupDefaults) private var hapticFeedback: Bool = false
     @AppStorage("typing_sounds", store: SettingsView.appGroupDefaults) private var typingSounds: Bool = false
@@ -97,6 +98,9 @@ struct SettingsView: View {
         .onChange(of: fontPreference) { _ in
             onSettingsChanged?()
         }
+        .onChange(of: keyboardHeightScale) { _ in
+            onSettingsChanged?()
+        }
         .onChange(of: leftHandedMode) { _ in
             onSettingsChanged?()
         }
@@ -131,6 +135,29 @@ struct SettingsView: View {
 
     private func t(_ english: String) -> String {
         erickText(english, languageKey: keyboardLanguage)
+    }
+
+    private var keyboardHeightPercentage: Int32 {
+        KeyboardHeightScale.shared.percentage(scale: Float(keyboardHeightScale))
+    }
+
+    // The slider works in whole percentages, because steps of 0.05 do not add up to exactly 1.5
+    private var keyboardHeightSlider: some View {
+        Slider(
+            value: Binding(
+                get: { Double(keyboardHeightPercentage) },
+                set: { keyboardHeightScale = $0 / 100 }
+            ),
+            in: Double(KeyboardHeightScale.shared.MIN * 100)...Double(KeyboardHeightScale.shared.MAX * 100),
+            step: Double((KeyboardHeightScale.shared.STEP * 100).rounded())
+        ) {
+            Text(t("Keyboard Height"))
+        } minimumValueLabel: {
+            Text(t("Compact")).font(.caption)
+        } maximumValueLabel: {
+            Text(t("Large")).font(.caption)
+        }
+        .accessibilityValue("\(keyboardHeightPercentage)%")
     }
 
     @State private var expandedSection: String? = nil
@@ -262,6 +289,15 @@ struct SettingsView: View {
                         settingsRadioRow(label: t("Light"), selected: themeMode == "light") { themeMode = "light" }
                         settingsRadioRow(label: t("Dark"), selected: themeMode == "dark") { themeMode = "dark" }
                         settingsRadioRow(label: t("AMOLED Black"), selected: themeMode == "amoled") { themeMode = "amoled" }
+
+                        Divider().padding(.vertical, 4)
+
+                        // Keyboard height slider
+                        Text("\(t("Keyboard Height")): \(keyboardHeightPercentage)%")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 12)
+                        keyboardHeightSlider
+                            .padding(.horizontal, 12).padding(.vertical, 4)
 
                         Divider().padding(.vertical, 4)
 
