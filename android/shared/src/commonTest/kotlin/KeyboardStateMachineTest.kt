@@ -1046,15 +1046,32 @@ class KeyboardStateMachineTest {
     }
 
     @Test
-    fun wordsWithDigitsAreLearnedWithoutTheNumpad() = runTest {
-        val delegate = RecordingDelegate(textBeforeCursor = "mp3 ")
+    fun wordIsLearnedWhenItsOnlyNumpadDigitIsDeleted() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setAutoCapitalizationEnabled(false)
+
+        typeHello(stateMachine)
+        stateMachine.toggleNumpad()
+        pressNumpadKeys(stateMachine, "4")
+        tapNumpadBackspace(stateMachine)
+        assertEquals("hello", stateMachine.getCurrentWordBuffer())
+        stateMachine.commitNumpadKey(numpadSpace)
+
+        assertEquals(listOf("hello"), learnedWords(delegate))
+    }
+
+    @Test
+    fun wordWithDigitsThatBackspaceReadsBackIsNotLearned() = runTest {
+        // A new keyboard does not know that the pad typed this text before it started
+        val delegate = RecordingDelegate(textBeforeCursor = "4071 ")
         val stateMachine = KeyboardStateMachine(delegate, this)
 
         rightSwipe(stateMachine, x = -100f, y = 0f)
-        assertEquals("mp3", stateMachine.getCurrentWordBuffer())
+        assertEquals("4071", stateMachine.getCurrentWordBuffer())
         swipeSpace(stateMachine)
 
-        assertEquals(listOf("mp3"), learnedWords(delegate))
+        assertEquals(emptyList(), learnedWords(delegate))
     }
 
     @Test

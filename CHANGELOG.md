@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Spelling Corrections With Few Matches** - When ERICK has fewer than three suggestions for what you typed, it now also shows the corrections it found. Before, it left them out unless they filled all three places.
 
 ### Keyboard UI
-- **Number Pad (Android and iOS)** - The new `123` button in the top bar opens a number pad in the place of the dials: the digits, a period, a comma, and a backspace that speeds up when you hold it. A second page has more symbols. `ABC` goes back to the dials, and the keyboard height does not change. ERICK never learns what you type on the number pad, so it does not store a PIN or suggest it later.
+- **Number Pad (Android and iOS)** - The new `123` button in the top bar opens a number pad in the place of the dials: the digits, a period, a comma, and a backspace that speeds up when you hold it. A second page has more symbols. `ABC` goes back to the dials, and the keyboard height does not change. ERICK never learns a word or a number with digits from the number pad, so it does not store a PIN or suggest it later.
 - **Keyboard Height (Android and iOS)** - A new slider in Settings, Appearance, sets the keyboard height from 75% to 150% in steps of 5%. The default, 100%, keeps the current size. The dials stay round, so in portrait on a phone, where they already fill the width, a taller keyboard adds space around them and does not make them larger.
 
 ### Feedback

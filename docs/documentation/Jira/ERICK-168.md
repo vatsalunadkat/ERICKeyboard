@@ -118,7 +118,7 @@ Multiple ways to enter number pad mode:
 - The pad has no `ABC` key of its own. The `123` button in the top bar shows `ABC` while the pad is open.
 - **The keys can be lower than 48:** four rows share the dial area without dead space. On a phone that is 360 units wide, that gives about 47 for each row, and less at a keyboard height below 100%. A taller keyboard would break the rule that the height does not change.
 - Suggestions are hidden while the pad is open, as in the emoji mode.
-- A word that contains text from the pad is never learned, because it can be a PIN or a card number. Text from the dials is learned as before.
+- A word that contains digits from the pad is never learned, because it can be a PIN or a card number. The same holds for a word with digits that a backspace goes back into, because ERICK cannot know who typed it. Other words from the dials are learned as before.
 - The boxes above that are still open wait for the iOS build and a check by hand on both platforms.
 
 ---

@@ -23,10 +23,8 @@ class KeyboardStateMachine(
 
     // Word buffer: tracks the current word being typed
     private val wordBuffer = StringBuilder()
-    // True while the word buffer has text from the number pad. It can be a PIN, so the word is never learned.
-    private var wordHasNumpadText = false
-    // The editor does not say where its text comes from; once the pad has typed, digits in it can be the pad's
-    private var numpadHasTypedDigits = false
+    // True while the word buffer has digits from the number pad, or may have. They can be a PIN, so the word is never learned.
+    private var wordHasNumpadDigits = false
     // Tracks the last completed word for next-word prediction
     private var lastCompletedWord = ""
     // Whether current suggestions are next-word predictions (buffer empty)
@@ -207,10 +205,7 @@ class KeyboardStateMachine(
         lastCommit = null
         when (key.action) {
             null -> {
-                if (key.label.any { isWordCharacter(it) }) {
-                    wordHasNumpadText = true
-                    numpadHasTypedDigits = true
-                }
+                if (key.label.any { it.isDigit() }) wordHasNumpadDigits = true
                 delegate.commitText(key.label)
                 onTextCommitted(key.label)
                 updateAutoCapitalizationAfterTextCommit()
@@ -785,7 +780,7 @@ class KeyboardStateMachine(
     }
 
     private fun finishBufferedWord() {
-        if (wordHasNumpadText) {
+        if (wordHasNumpadDigits) {
             lastCompletedWord = ""
         } else if (wordBuffer.isNotEmpty()) {
             finalizeCommittedWord(wordBuffer.toString())
@@ -795,13 +790,13 @@ class KeyboardStateMachine(
 
     private fun clearWordBuffer() {
         wordBuffer.clear()
-        wordHasNumpadText = false
+        wordHasNumpadDigits = false
     }
 
     private fun onBackspace() {
         if (wordBuffer.isNotEmpty()) {
             wordBuffer.deleteAt(wordBuffer.length - 1)
-            if (wordBuffer.isEmpty()) wordHasNumpadText = false
+            if (wordBuffer.none { it.isDigit() }) wordHasNumpadDigits = false
         } else {
             // Buffer was empty — ask the platform what word is before cursor now
             syncWordBufferFromEditor()
@@ -814,8 +809,8 @@ class KeyboardStateMachine(
         val prefix = delegate.getCurrentWordPrefix()
         wordBuffer.clear()
         wordBuffer.append(prefix)
-        wordHasNumpadText = prefix.isNotEmpty() &&
-            (wordHasNumpadText || (numpadHasTypedDigits && prefix.any { it.isDigit() }))
+        // The editor does not say where its text comes from, so digits in it can be the pad's
+        wordHasNumpadDigits = prefix.any { it.isDigit() }
         updateSuggestions()
     }
 
