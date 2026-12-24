@@ -90,12 +90,12 @@ Both Android and iOS should exhibit identical timing behavior since the logic li
 - [x] Double-tapping space within 300ms replaces the first space with `. ` (period + space)
 - [x] Auto-shift triggers after double-space period if auto-capitalize is enabled
 - [x] Single space followed by a pause (>300ms) and another space produces two spaces normally
-- [ ] Double-space shortcut can be toggled off in settings
-- [ ] Default is ON for new installs
+- [x] Double-space shortcut can be toggled off in settings
+- [x] Default is ON for new installs
 - [x] Works in both 8-section and 6-section modes
 - [x] Works with all three input modes (Quick Type, Steady Type, One-Handed)
 - [ ] Works identically on Android and iOS
-- [ ] Does not interfere with accelerating backspace or other timing-sensitive features
+- [x] Does not interfere with accelerating backspace or other timing-sensitive features
 
 ---
 
@@ -107,7 +107,7 @@ Both Android and iOS should exhibit identical timing behavior since the logic li
 - The feature is off in password, email and web address fields, where it could change a password without the user seeing it.
 - Each platform makes the change in one call, `KeyboardActionDelegate.replaceTextBeforeCursor`.
 - `double_space_period` has no stored value for people who update, so the feature is on for them too.
-- Boxes still open above wait for the iOS build and a check by hand on both platforms.
+- Checked by hand on an Android emulator (API 36), in a contact form and in Chrome. The iOS app builds. The box still open above waits for a check by hand on iOS.
 
 ---
 
