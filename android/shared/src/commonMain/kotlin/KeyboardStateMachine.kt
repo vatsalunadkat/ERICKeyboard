@@ -89,6 +89,10 @@ class KeyboardStateMachine(
     private var backspaceRepeatJob: Job? = null
     private var backspaceHoldFired = false  // true if hold-repeat already deleted chars
 
+    /** True while a controller stick, and not a touch, holds the backspace that is deleting now. */
+    val isBackspaceHeldByController: Boolean
+        get() = backspaceHoldFired && rightActiveSource == InputSource.CONTROLLER
+
     // Receives touch updates from the native platform
     fun handleTouch(x: Float, y: Float, isLeft: Boolean, actionDownOrMove: Boolean, actionUp: Boolean) {
         if (currentMode == KeyboardMode.EMOJI) {
@@ -163,13 +167,13 @@ class KeyboardStateMachine(
         if (currentMode == KeyboardMode.EMOJI) {
             currentMode = preEmojiMode
             updateSuggestions()
-            return
+        } else {
+            preEmojiMode = currentMode
+            clearTransientInputState()
+            currentMode = KeyboardMode.EMOJI
+            suppressSuggestions()
         }
-
-        preEmojiMode = currentMode
-        clearTransientInputState()
-        currentMode = KeyboardMode.EMOJI
-        suppressSuggestions()
+        delegate.onHapticFeedback(HapticType.MODE_CHANGES)
     }
 
     fun getDialSectionMode(): DialSectionMode = processor.dialSectionMode
@@ -471,6 +475,8 @@ class KeyboardStateMachine(
             delegate.commitText(text) // Tell the delegate to commit text!
             onTextCommitted(text)
             recordCommit(text)
+        } else {
+            delegate.onHapticFeedback(HapticType.ERRORS)
         }
 
         // After typing in shifted mode, revert to base mode
@@ -528,10 +534,12 @@ class KeyboardStateMachine(
                             )
                         }
                         autoShiftActive = false
+                        delegate.onHapticFeedback(HapticType.UTILITY_KEYS)
                     }
                     InputAction.TOGGLE_CAPS -> {
                         autoShiftActive = false
                         currentMode = if (currentMode == KeyboardMode.CAPS_LOCKED) KeyboardMode.NORMAL else KeyboardMode.CAPS_LOCKED
+                        delegate.onHapticFeedback(HapticType.MODE_CHANGES)
                     }
                     InputAction.TOGGLE_SYMBOLS -> {
                         autoShiftActive = false
@@ -546,13 +554,15 @@ class KeyboardStateMachine(
                                 currentMode = KeyboardMode.SYMBOLS
                             }
                         }
+                        delegate.onHapticFeedback(HapticType.MODE_CHANGES)
                     }
                     InputAction.TOGGLE_EMOJI -> toggleEmojiPanel()
                     InputAction.BACKSPACE -> {
-                        delegate.sendInputAction(result)
+                        sendDeletion(result, HapticType.UTILITY_KEYS)
                         onBackspace()
                         refreshAutoCapitalization()
                     }
+                    InputAction.DELETE_WORD -> sendDeletion(result, HapticType.UTILITY_KEYS)
                     InputAction.SPACE, InputAction.ENTER -> {
                         if (result == InputAction.SPACE && isDoubleSpace(previousCommit)) {
                             replaceSpaceWithPeriod()
@@ -639,7 +649,7 @@ class KeyboardStateMachine(
             val charRepeatEnd = 1200L // 1.5s total - 300ms initial = 1200ms of char repeats
             var elapsed = 0L
             while (elapsed < charRepeatEnd) {
-                delegate.sendInputAction(InputAction.BACKSPACE)
+                sendDeletion(InputAction.BACKSPACE, HapticType.HELD_DELETE)
                 delay(100L)
                 elapsed += 100L
             }
@@ -647,16 +657,21 @@ class KeyboardStateMachine(
             val wordSlowEnd = 1500L // 3s total - 1.5s = 1500ms of slow word deletion
             elapsed = 0L
             while (elapsed < wordSlowEnd) {
-                delegate.sendInputAction(InputAction.DELETE_WORD)
+                sendDeletion(InputAction.DELETE_WORD, HapticType.HELD_DELETE)
                 delay(200L)
                 elapsed += 200L
             }
             // Phase 4: Fast word deletion at 100ms intervals (indefinitely until cancelled)
             while (true) {
-                delegate.sendInputAction(InputAction.DELETE_WORD)
+                sendDeletion(InputAction.DELETE_WORD, HapticType.HELD_DELETE)
                 delay(100L)
             }
         }
+    }
+
+    private fun sendDeletion(action: InputAction, hapticType: HapticType) {
+        delegate.sendInputAction(action)
+        delegate.onHapticFeedback(hapticType)
     }
 
     private fun cancelBackspaceRepeat(syncWordBufferFromEditor: Boolean = true) {

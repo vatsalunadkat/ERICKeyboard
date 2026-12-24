@@ -543,6 +543,173 @@ class KeyboardStateMachineTest {
         }
     }
 
+    @Test
+    fun invalidChordReportsOneError() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "x")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setLayoutType(LayoutType.CUSTOM)
+        stateMachine.activeCustomLayout = CustomLayout(
+            id = "empty",
+            name = "Empty",
+            normalChordMap = emptyMap(),
+            shiftedChordMap = emptyMap(),
+            singleSwipeNormalMap = emptyMap(),
+            singleSwipeShiftedMap = emptyMap()
+        )
+
+        pressLeft(stateMachine, x = 0f, y = -100f)
+        rightSwipe(stateMachine, x = 0f, y = -100f)
+        releaseLeft(stateMachine)
+
+        assertTrue(delegate.committedTexts.isEmpty())
+        assertEquals(listOf(HapticType.ERRORS), delegate.hapticReports)
+    }
+
+    @Test
+    fun userModeChangesAreReportedOnce() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "x")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        val oneReport = listOf(HapticType.MODE_CHANGES)
+
+        repeat(2) {
+            assertEquals(oneReport, delegate.hapticReportsOf { rightSwipe(stateMachine, x = -100f, y = -100f) }, "Caps Lock")
+        }
+        repeat(2) {
+            assertEquals(oneReport, delegate.hapticReportsOf { stateMachine.toggleEmojiPanel() }, "Emoji")
+        }
+        stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+        repeat(2) {
+            assertEquals(
+                oneReport,
+                delegate.hapticReportsOf { rightSwipe(stateMachine, x = -100f, y = -173.20508f) },
+                "Symbols"
+            )
+        }
+    }
+
+    @Test
+    fun shiftIsReportedOnceAsUtilityKey() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "x")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        val oneReport = listOf(HapticType.UTILITY_KEYS)
+
+        for (mode in listOf(KeyboardMode.SHIFTED, KeyboardMode.NORMAL)) {
+            assertEquals(oneReport, delegate.hapticReportsOf { rightSwipe(stateMachine, x = -100f, y = 100f) })
+            assertEquals(mode, stateMachine.currentMode)
+        }
+
+        stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+        rightSwipe(stateMachine, x = -100f, y = -173.20508f)
+        for (mode in listOf(KeyboardMode.SYMBOLS_SHIFTED, KeyboardMode.SYMBOLS)) {
+            assertEquals(oneReport, delegate.hapticReportsOf { rightSwipe(stateMachine, x = 100f, y = -173.20508f) })
+            assertEquals(mode, stateMachine.currentMode)
+        }
+    }
+
+    @Test
+    fun automaticModeChangesAreNotReported() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "Hi")
+        val clock = TestTimeSource()
+        val stateMachine = KeyboardStateMachine(delegate, this, clock)
+
+        doubleSpace(stateMachine, clock)
+        assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode)
+        assertEquals(emptyList(), delegate.hapticReports, "automatic capital")
+
+        pressLeft(stateMachine, x = 0f, y = -100f)
+        rightSwipe(stateMachine, x = 0f, y = -100f)
+        releaseLeft(stateMachine)
+        assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
+        assertEquals(emptyList(), delegate.hapticReports, "return to lower case")
+
+        // A setting that ends the symbols mode is not an action on the keyboard
+        stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+        rightSwipe(stateMachine, x = -100f, y = -173.20508f)
+        delegate.hapticReports.clear()
+        stateMachine.setDialSectionMode(DialSectionMode.EIGHT_SECTION)
+        assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
+        assertEquals(emptyList(), delegate.hapticReports, "end of the symbols mode")
+    }
+
+    @Test
+    fun actionsThePlatformSeesAreNotReported() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "x")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+
+        pressLeft(stateMachine, x = 0f, y = -100f)
+        rightSwipe(stateMachine, x = 0f, y = -100f)
+        releaseLeft(stateMachine)
+        swipeSpace(stateMachine)
+        rightSwipe(stateMachine, x = 0f, y = 100f)
+        stateMachine.acceptSuggestion("apple")
+
+        assertEquals(listOf("a"), delegate.committedTexts)
+        assertTrue(delegate.hapticReports.isEmpty())
+    }
+
+    @Test
+    fun singleDeletionIsReportedAsUtilityKey() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "one two")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+
+        rightSwipe(stateMachine, x = -100f, y = 0f)
+        assertEquals(listOf(InputAction.BACKSPACE), delegate.inputActions)
+        assertEquals(listOf(HapticType.UTILITY_KEYS), delegate.hapticReports)
+
+        stateMachine.setLayoutType(LayoutType.CUSTOM)
+        stateMachine.activeCustomLayout = CustomLayout(
+            id = "delete-word",
+            name = "Delete word",
+            normalChordMap = emptyMap(),
+            shiftedChordMap = emptyMap(),
+            singleSwipeNormalMap = mapOf(Direction.N to SingleSwipeBinding.Action(InputAction.DELETE_WORD)),
+            singleSwipeShiftedMap = emptyMap()
+        )
+        rightSwipe(stateMachine, x = 0f, y = -100f)
+
+        assertEquals(listOf(InputAction.BACKSPACE, InputAction.DELETE_WORD), delegate.inputActions)
+        assertEquals(listOf(HapticType.UTILITY_KEYS, HapticType.UTILITY_KEYS), delegate.hapticReports)
+    }
+
+    @Test
+    fun heldBackspaceReportsEachDeletionOnce() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "x")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+
+        stateMachine.handleTouch(-100f, 0f, isLeft = false, actionDownOrMove = true, actionUp = false)
+        advanceTimeBy(299)
+        runCurrent()
+        assertTrue(delegate.hapticReports.isEmpty())
+
+        // Characters, slow words, then fast words from 3 s on
+        advanceTimeBy(3201)
+        runCurrent()
+        assertTrue(delegate.inputActions.contains(InputAction.DELETE_WORD))
+        assertEquals(delegate.inputActions.map { HapticType.HELD_DELETE }, delegate.hapticReports)
+
+        stateMachine.handleTouch(0f, 0f, isLeft = false, actionDownOrMove = false, actionUp = true)
+        assertEquals(delegate.inputActions.size, delegate.hapticReports.size)
+    }
+
+    @Test
+    fun heldBackspaceKnowsWhetherAControllerHoldsIt() = runTest {
+        val stateMachine = KeyboardStateMachine(RecordingDelegate(textBeforeCursor = "x"), this)
+
+        stateMachine.handleControllerInput(0f, 0f, -1f, 0f)
+        assertEquals(false, stateMachine.isBackspaceHeldByController)
+        advanceTimeBy(300)
+        runCurrent()
+        assertEquals(true, stateMachine.isBackspaceHeldByController)
+        stateMachine.handleControllerInput(0f, 0f, 0f, 0f)
+        assertEquals(false, stateMachine.isBackspaceHeldByController)
+
+        stateMachine.handleTouch(-100f, 0f, isLeft = false, actionDownOrMove = true, actionUp = false)
+        advanceTimeBy(300)
+        runCurrent()
+        assertEquals(false, stateMachine.isBackspaceHeldByController)
+        stateMachine.handleTouch(0f, 0f, isLeft = false, actionDownOrMove = false, actionUp = true)
+    }
+
     private fun TestScope.textAfterDoubleSpace(text: String): String {
         val delegate = RecordingDelegate(textBeforeCursor = text)
         val clock = TestTimeSource()
@@ -581,6 +748,7 @@ class KeyboardStateMachineTest {
         val inputActions = mutableListOf<InputAction>()
         val modeChanges = mutableListOf<KeyboardMode>()
         val suggestionsSnapshots = mutableListOf<List<String>>()
+        val hapticReports = mutableListOf<HapticType>()
         var serializedPredictionProfile: String = ""
 
         override fun commitText(text: String) {
@@ -604,6 +772,16 @@ class KeyboardStateMachineTest {
 
         override fun onModeChanged(mode: KeyboardMode) {
             modeChanges += mode
+        }
+
+        override fun onHapticFeedback(type: HapticType) {
+            hapticReports += type
+        }
+
+        fun hapticReportsOf(action: () -> Unit): List<HapticType> {
+            hapticReports.clear()
+            action()
+            return hapticReports.toList()
         }
 
         override fun onSuggestionsUpdated(suggestions: List<String>) {

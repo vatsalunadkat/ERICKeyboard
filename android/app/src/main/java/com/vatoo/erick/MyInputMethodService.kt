@@ -14,6 +14,8 @@ import com.vatoo.erick.shared.ColorEntry
 import com.vatoo.erick.shared.ColorPaletteType
 import com.vatoo.erick.shared.CustomLayoutManager
 import com.vatoo.erick.shared.DialSectionMode
+import com.vatoo.erick.shared.HapticLevel
+import com.vatoo.erick.shared.HapticType
 import com.vatoo.erick.shared.InputAction
 import com.vatoo.erick.shared.InputMode
 import com.vatoo.erick.shared.KeyboardActionDelegate
@@ -32,9 +34,7 @@ import kotlinx.coroutines.flow.onEach
 import android.content.Intent
 import android.media.AudioManager
 import android.os.Build
-import android.os.VibrationEffect
 import android.os.Vibrator
-import android.os.VibratorManager
 import android.widget.ImageButton
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -107,16 +107,10 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     private var keyboardHeightScale: Float = KeyboardHeightScale.DEFAULT
     private var keyboardRootView: View? = null
     private var hapticEnabled: Boolean = false
+    private var hapticLevels: Map<HapticType, HapticLevel> = emptyMap()
     private var soundsEnabled: Boolean = false
     private var doubleSpacePeriodPreference: Boolean = true
-    private val vibrator: Vibrator by lazy {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            (getSystemService(VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            getSystemService(VIBRATOR_SERVICE) as Vibrator
-        }
-    }
+    private val vibrator: Vibrator by lazy { phoneVibrator() }
     private val audioManager: AudioManager by lazy {
         getSystemService(AUDIO_SERVICE) as AudioManager
     }
@@ -243,6 +237,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
         // Monitor haptic + sound preferences
         preferencesManager.hapticFeedback.onEach { hapticEnabled = it }.launchIn(serviceScope)
+        preferencesManager.hapticLevels.onEach { hapticLevels = it }.launchIn(serviceScope)
         preferencesManager.typingSounds.onEach { soundsEnabled = it }.launchIn(serviceScope)
         preferencesManager.autoCapitalization.onEach { enabled ->
             stateMachine.setAutoCapitalizationEnabled(enabled)
@@ -854,14 +849,13 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
     override fun commitText(text: String) {
         currentInputConnection?.commitText(text, 1)
-        performHaptic(strong = false)
+        performHaptic(HapticType.LETTERS)
         playClickSound(soft = true)
     }
 
     override fun sendInputAction(action: InputAction) {
         if (action == InputAction.DELETE_WORD) {
             deleteWordBackward()
-            performHaptic(strong = true)
             playClickSound(soft = false)
             return
         }
@@ -886,7 +880,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         if (keyCode != -1) {
             currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
             currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
-            performHaptic(strong = true)
+            // The caller knows whether a backspace is single or held, and gives the feedback for it
+            if (action != InputAction.BACKSPACE) performHaptic(HapticType.UTILITY_KEYS)
             playClickSound(soft = false)
         }
     }
@@ -898,48 +893,31 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             commitText(text, 1)
             endBatchEdit()
         }
-        performHaptic(strong = true)
+        performHaptic(HapticType.UTILITY_KEYS)
         playClickSound(soft = false)
     }
 
-    private fun performHaptic(strong: Boolean) {
-        if (!hapticEnabled) return
-        if (isDispatchingControllerInput) {
-            performControllerHaptic(strong)
-        }
+    override fun onHapticFeedback(type: HapticType) = performHaptic(type)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val amplitude = if (strong) 128 else 80
-            val duration = if (strong) 25L else 18L
-            vibrator.vibrate(VibrationEffect.createOneShot(duration, amplitude))
-        } else {
-            @Suppress("DEPRECATION")
-            vibrator.vibrate(if (strong) 25L else 18L)
+    private fun performHaptic(type: HapticType) {
+        if (!hapticEnabled) return
+        val pulses = type.pattern(hapticLevels[type] ?: type.defaultLevel)
+        // A held backspace repeats on a timer, outside the dispatch of the controller input
+        if (isDispatchingControllerInput || stateMachine.isBackspaceHeldByController) {
+            controllerVibrator()?.play(pulses)
         }
+        vibrator.play(pulses)
     }
 
-    private fun performControllerHaptic(strong: Boolean): Boolean {
-        val controllerId = currentControllerDeviceId ?: return false
-        val controllerDevice = InputDevice.getDevice(controllerId) ?: return false
+    private fun controllerVibrator(): Vibrator? {
+        val controllerDevice = currentControllerDeviceId?.let { InputDevice.getDevice(it) } ?: return null
         val controllerVibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             controllerDevice.vibratorManager.defaultVibrator
         } else {
             @Suppress("DEPRECATION")
             controllerDevice.vibrator
         }
-
-        if (!controllerVibrator.hasVibrator()) return false
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val amplitude = if (strong) 128 else 80
-            val duration = if (strong) 25L else 18L
-            controllerVibrator.vibrate(VibrationEffect.createOneShot(duration, amplitude))
-        } else {
-            @Suppress("DEPRECATION")
-            controllerVibrator.vibrate(if (strong) 25L else 18L)
-        }
-
-        return true
+        return controllerVibrator.takeIf { it.hasVibrator() }
     }
 
     private fun playClickSound(soft: Boolean) {
@@ -1018,6 +996,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             ic.deleteSurroundingText(result.charsToDelete, 0)
         }
         ic.commitText(result.leadingText + result.suggestion + result.trailingText, 1)
+        performHaptic(HapticType.SUGGESTIONS)
         stateMachine.refreshAutoCapitalization()
         updateLivePreview()
     }
@@ -1144,11 +1123,13 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     private fun startEmojiBackspaceRepeat() {
         stopEmojiBackspaceRepeat()
         sendInputAction(InputAction.BACKSPACE)
+        performHaptic(HapticType.UTILITY_KEYS)
         emojiBackspaceRepeatJob = serviceScope.launch {
             delay(300L)
             var elapsed = 0L
             while (elapsed < 1200L) {
                 sendInputAction(InputAction.BACKSPACE)
+                performHaptic(HapticType.HELD_DELETE)
                 delay(100L)
                 elapsed += 100L
             }
@@ -1156,12 +1137,14 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             elapsed = 0L
             while (elapsed < 1500L) {
                 sendInputAction(InputAction.DELETE_WORD)
+                performHaptic(HapticType.HELD_DELETE)
                 delay(200L)
                 elapsed += 200L
             }
 
             while (true) {
                 sendInputAction(InputAction.DELETE_WORD)
+                performHaptic(HapticType.HELD_DELETE)
                 delay(100L)
             }
         }

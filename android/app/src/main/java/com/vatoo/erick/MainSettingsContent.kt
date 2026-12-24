@@ -69,6 +69,8 @@ import androidx.compose.ui.unit.dp
 import com.vatoo.erick.shared.ColorPaletteType
 import com.vatoo.erick.shared.ColorPalettes
 import com.vatoo.erick.shared.CustomLayout
+import com.vatoo.erick.shared.HapticLevel
+import com.vatoo.erick.shared.HapticType
 import com.vatoo.erick.shared.KeyboardHeightScale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -89,6 +91,7 @@ internal fun MainSettingsContent(
     customPaletteColors: String,
     leftHandedMode: Boolean,
     hapticFeedback: Boolean,
+    hapticLevels: Map<HapticType, HapticLevel>,
     typingSounds: Boolean,
     autoCapitalization: Boolean,
     doubleSpacePeriod: Boolean,
@@ -607,10 +610,19 @@ internal fun MainSettingsContent(
                 )
                 if (hapticFeedback) {
                     Text(
-                        text = t("Strong vibration for utility keys, light for letters."),
+                        text = t("Set the vibration strength for each type of action."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+                    )
+                    HapticLevelSettings(
+                        levels = hapticLevels,
+                        onLevelChange = { type, level ->
+                            scope.launch { preferencesManager.setHapticLevel(type, level) }
+                        },
+                        onReset = {
+                            scope.launch { preferencesManager.resetHapticLevels() }
+                        }
                     )
                 }
 
