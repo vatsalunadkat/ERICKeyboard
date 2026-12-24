@@ -137,6 +137,7 @@ struct KeyboardContainerView: View {
                         KeyboardBlockPromptBar(
                             prompt: blockPrompt,
                             isDarkMode: viewModel.isDarkMode,
+                            isPureBlack: viewModel.isPureBlack,
                             languageKey: keyboardLanguage,
                             onConfirm: onBlockConfirmed,
                             onCancel: onBlockCancelled
@@ -354,6 +355,7 @@ private struct KeyboardSuggestionBar: View {
 private struct KeyboardBlockPromptBar: View {
     let prompt: BlockPrompt
     let isDarkMode: Bool
+    let isPureBlack: Bool
     let languageKey: String
     var onConfirm: () -> Void
     var onCancel: () -> Void
@@ -379,7 +381,7 @@ private struct KeyboardBlockPromptBar: View {
         .padding(.horizontal, 12)
         .background(
             Capsule()
-                .fill(isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
+                .fill(isPureBlack ? AmoledColors.raised : isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
                 .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
         )
         .padding(.horizontal, 8)

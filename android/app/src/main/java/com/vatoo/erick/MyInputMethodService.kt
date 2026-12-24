@@ -678,21 +678,23 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         }
     }
 
+    /** The side insets equal the XML padding and leave the emoji and settings buttons uncovered. */
+    private fun createRaisedBarSurface(): InsetDrawable {
+        val sideInset = (44 * resources.displayMetrics.density).roundToInt()
+        val surface = GradientDrawable().apply {
+            cornerRadius = 999f * resources.displayMetrics.density
+            setColor(AmoledColors.RAISED)
+        }
+        return InsetDrawable(surface, sideInset, 0, sideInset, 0)
+    }
+
     private fun applySuggestionBarSurface(isPureBlack: Boolean) {
         if (!::suggestionBar.isInitialized) return
 
-        // The bar has a surface of its own only in AMOLED Black. The side insets equal the
-        // XML padding and leave the emoji and settings buttons uncovered.
-        suggestionBar.background = if (isPureBlack) {
-            val sideInset = (44 * resources.displayMetrics.density).roundToInt()
-            val surface = GradientDrawable().apply {
-                cornerRadius = 999f * resources.displayMetrics.density
-                setColor(AmoledColors.RAISED)
-            }
-            InsetDrawable(surface, sideInset, 0, sideInset, 0)
-        } else {
-            null
-        }
+        // The bar, and the block question that takes its place, have a surface of their own only in
+        // AMOLED Black.
+        suggestionBar.background = if (isPureBlack) createRaisedBarSurface() else null
+        blockPrompt.background = if (isPureBlack) createRaisedBarSurface() else null
 
         val dividerColor = if (isPureBlack) AmoledColors.RAISED_BORDER else getColor(R.color.suggestion_divider)
         for (index in 0 until suggestionBar.childCount) {
