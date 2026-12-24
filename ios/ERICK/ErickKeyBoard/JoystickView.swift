@@ -263,7 +263,7 @@ private struct LeftWheelBackground: View {
 
             ZStack {
                 Circle()
-                    .fill(isPureBlack ? AmoledColors.background : Color.white)
+                    .fill(Color.white)
 
                 if sixSectionMode {
                     // 6-Section Mode: 2 concentric rings (60% inner / 40% outer)
@@ -598,7 +598,7 @@ private struct RightWheelBackground: View {
 
             ZStack {
                 Circle()
-                    .fill(isPureBlack ? AmoledColors.background : Color.white)
+                    .fill(Color.white)
 
                 ForEach(dirs, id: \.self) { direction in
                     let action = sixSectionMode ? action6(for: direction, mode: keyboardMode) : action(for: direction, mode: keyboardMode)
@@ -607,15 +607,20 @@ private struct RightWheelBackground: View {
                     let center = sixSectionMode ? direction.centerAngleDegrees6 : direction.centerAngleDegrees
                     let labelPoint = point(in: size, radiusRatio: 0.67, angleDegrees: center)
 
-                    SectorSlice(
+                    let slice = SectorSlice(
                         startAngle: center - halfAngle + sectorGap,
                         endAngle: center + halfAngle - sectorGap,
                         innerRadiusRatio: 0.14,
                         outerRadiusRatio: 0.985
                     )
-                    .fill(sectorColors[direction] ?? .gray)
-                    .brightness(selected ? 0.08 : 0)
-                    .opacity(dimmed ? 0.55 : 1)
+                    if isPureBlack {
+                        // A dimmed sector darkens toward black, not toward the white disc behind it
+                        slice.fill(AmoledColors.background)
+                    }
+                    slice
+                        .fill(sectorColors[direction] ?? .gray)
+                        .brightness(selected ? 0.08 : 0)
+                        .opacity(dimmed ? 0.55 : 1)
 
                     let contrastColor = ColorPaletteDefinitions.contrastTextColor(hex: sectorHexes[direction] ?? "#000000", paletteKey: colorPaletteKey)
                     RightActionLabel(action: action, size: size * (sixSectionMode ? 0.20 : 0.17), textColor: contrastColor)
