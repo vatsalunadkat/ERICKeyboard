@@ -147,7 +147,7 @@ struct KeyboardContainerView: View {
                 }) {
                     Image(systemName: "gear")
                         .font(.system(size: 20))
-                        .foregroundColor(.gray)
+                        .foregroundColor(viewModel.isPureBlack ? .white : .gray)
                 }
                 .frame(width: 36)
             }
@@ -177,6 +177,10 @@ struct KeyboardContainerView: View {
                 }, onSettingsChanged: {
                     onSettingsChanged()
                 })
+                // The overlay has no background of its own: without one the dials show through
+                .background(viewModel.isPureBlack ? AmoledColors.background : Color.clear)
+                // Its text and surfaces follow the keyboard's theme, not the phone's
+                .environment(\.colorScheme, viewModel.isDarkMode ? .dark : .light)
                 .transition(.move(edge: .bottom))
                 .zIndex(1)
             }
@@ -273,9 +277,18 @@ private struct KeyboardSuggestionBar: View {
     var isPureBlack: Bool = false
     var onTap: (Int) -> Void
 
-    private var dividerColor: Color {
-        if isPureBlack { return AmoledColors.raisedBorder }
-        return isDarkMode ? Color.gray.opacity(0.5) : Color.gray.opacity(0.3)
+    @ViewBuilder
+    private var separator: some View {
+        if isPureBlack {
+            // A Divider would draw the system separator color over this one
+            Rectangle()
+                .fill(AmoledColors.raisedBorder)
+                .frame(width: 1, height: 24)
+        } else {
+            Divider()
+                .frame(height: 24)
+                .background(isDarkMode ? Color.gray.opacity(0.5) : Color.gray.opacity(0.3))
+        }
     }
 
     var body: some View {
@@ -288,15 +301,11 @@ private struct KeyboardSuggestionBar: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
 
-                Divider()
-                    .frame(height: 24)
-                    .background(dividerColor)
+                separator
             }
             ForEach(Array(suggestions.enumerated()), id: \.offset) { index, word in
                 if index > 0 {
-                    Divider()
-                        .frame(height: 24)
-                        .background(dividerColor)
+                    separator
                 }
                 Button(action: { onTap(index) }) {
                     Text(word)

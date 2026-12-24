@@ -36,6 +36,7 @@ struct SettingsView: View {
     @State private var showCustomLayoutList = false
     @State private var showCustomPaletteEditor = false
     @State private var showSetupWizard = false
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(spacing: 0) {
@@ -76,6 +77,7 @@ struct SettingsView: View {
                     showSetupWizard = false
                 }
             )
+            .preferredColorScheme(colorScheme)
         }
         .onChange(of: layoutType) { _ in
             onSettingsChanged?()

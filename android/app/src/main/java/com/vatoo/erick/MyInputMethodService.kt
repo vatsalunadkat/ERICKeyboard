@@ -625,6 +625,11 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
         applySuggestionBarSurface(isPureBlack)
 
+        // Settings gear: white in AMOLED Black, the drawable's own tint otherwise
+        root.findViewById<ImageButton>(R.id.btn_settings)?.let { gear ->
+            if (isPureBlack) gear.setColorFilter(AmoledColors.TEXT) else gear.clearColorFilter()
+        }
+
         // Joystick views
         if (::leftJoystick.isInitialized) {
             leftJoystick.isDarkMode = isDark

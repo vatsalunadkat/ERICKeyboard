@@ -12,4 +12,7 @@ internal object AmoledColors {
 
     /** A border or divider drawn on a [RAISED] surface. */
     val RAISED_BORDER = Color.parseColor("#2A2A2A")
+
+    /** For icons that are not already white, such as the settings gear. */
+    val TEXT = Color.WHITE
 }

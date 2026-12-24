@@ -170,7 +170,7 @@ struct JoystickView: View {
 
             ZStack {
                 if isRightSide {
-                    RightWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference)
+                    RightWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference, isPureBlack: isPureBlack)
                 } else {
                     LeftWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, isEfficiency: isEfficiency, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference, customNormalSections: customNormalSections, customShiftedSections: customShiftedSections, isPureBlack: isPureBlack)
                 }
@@ -263,7 +263,7 @@ private struct LeftWheelBackground: View {
 
             ZStack {
                 Circle()
-                    .fill(Color.white)
+                    .fill(isPureBlack ? AmoledColors.background : Color.white)
 
                 if sixSectionMode {
                     // 6-Section Mode: 2 concentric rings (60% inner / 40% outer)
@@ -557,6 +557,7 @@ private struct RightWheelBackground: View {
     var sixSectionMode: Bool = false
     var colorPaletteKey: String = "default"
     var fontPreference: String = "system"
+    var isPureBlack: Bool = false
 
     private var palette: [ColorPaletteEntry] {
         sixSectionMode
@@ -597,7 +598,7 @@ private struct RightWheelBackground: View {
 
             ZStack {
                 Circle()
-                    .fill(Color.white)
+                    .fill(isPureBlack ? AmoledColors.background : Color.white)
 
                 ForEach(dirs, id: \.self) { direction in
                     let action = sixSectionMode ? action6(for: direction, mode: keyboardMode) : action(for: direction, mode: keyboardMode)
