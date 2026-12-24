@@ -28,10 +28,12 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
     private var isDispatchingControllerInput = false
     private let recentEmojisStore = RecentEmojisStore()
     private var emojiBackspaceToken = UUID()
+    private var heightConstraint: NSLayoutConstraint?
     
     private static let appGroupId = "group.com.vatoo.erick"
     private var appGroupDefaults: UserDefaults? { UserDefaults(suiteName: Self.appGroupId) }
     private static let controllerBridgeStaleInterval: TimeInterval = 0.2
+    private static let defaultKeyboardHeight: CGFloat = 280 // Comfortable touch typing
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -72,9 +74,11 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
         self.view.addSubview(hostingController.view)
         hostingController.didMove(toParent: self)
         
-        // Set up iOS Auto Layout constraints (fill the screen, height fixed at 280 for comfortable touch typing)
-        let heightConstraint = self.view.heightAnchor.constraint(equalToConstant: 280)
+        // Set up iOS Auto Layout constraints (fill the screen, height from the keyboard height setting)
+        let heightConstraint = self.view.heightAnchor.constraint(equalToConstant: Self.defaultKeyboardHeight)
         heightConstraint.priority = .init(999)
+        self.heightConstraint = heightConstraint
+        updateKeyboardHeight()
         
         // 2. Activate all constraints
         NSLayoutConstraint.activate([
@@ -648,11 +652,20 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         applyLayoutPreference()
+        updateKeyboardHeight()
         viewModel.recentEmojis = recentEmojisStore.load()
         setupControllerInput()
         startControllerBridgePolling()
         stateMachine.refreshAutoCapitalization()
         refreshViewState()
+    }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        // The screen has its new size only once the transition runs
+        coordinator.animate(alongsideTransition: { [weak self] _ in
+            self?.updateKeyboardHeight()
+        })
     }
 
     override func textDidChange(_ textInput: UITextInput?) {
@@ -671,8 +684,18 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
         stateMachine.setDoubleSpacePeriodEnabled(enabled: isDoubleSpacePeriodEnabled && !isLiteralTextField)
     }
 
+    private func updateKeyboardHeight() {
+        let storedScale = Self.appGroupDefaults.object(forKey: "keyboard_height_scale") as? Double
+        heightConstraint?.constant = CGFloat(KeyboardHeightScale.shared.targetHeight(
+            defaultHeight: Float(Self.defaultKeyboardHeight),
+            scale: storedScale.map { Float($0) } ?? KeyboardHeightScale.shared.DEFAULT,
+            screenHeight: Float(UIScreen.main.bounds.height)
+        ))
+    }
+
     private func handleSettingsChanged() {
         applyLayoutPreference()
+        updateKeyboardHeight()
         viewModel.paletteRefreshToken += 1
         refreshViewState()
     }

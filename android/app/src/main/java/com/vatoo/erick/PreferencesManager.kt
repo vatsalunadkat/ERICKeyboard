@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.vatoo.erick.shared.CustomLayoutStorage
+import com.vatoo.erick.shared.KeyboardHeightScale
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -28,6 +29,7 @@ class PreferencesManager(private val context: Context) {
         private val CUSTOM_LAYOUT_ID_KEY = stringPreferencesKey("custom_layout_id")
         private val CUSTOM_LAYOUTS_JSON_KEY = stringPreferencesKey("custom_layouts_json")
         private val FONT_PREFERENCE_KEY = stringPreferencesKey("font_preference")
+        private val KEYBOARD_HEIGHT_SCALE_KEY = floatPreferencesKey("keyboard_height_scale")
         private val CUSTOM_PALETTE_COLORS_KEY = stringPreferencesKey("custom_palette_colors")
         private val HAPTIC_FEEDBACK_KEY = booleanPreferencesKey("haptic_feedback")
         private val TYPING_SOUNDS_KEY = booleanPreferencesKey("typing_sounds")
@@ -135,6 +137,11 @@ class PreferencesManager(private val context: Context) {
     val fontPreference: Flow<String> = context.dataStore.data
         .map { preferences ->
             preferences[FONT_PREFERENCE_KEY] ?: FONT_SYSTEM
+        }
+
+    val keyboardHeightScale: Flow<Float> = context.dataStore.data
+        .map { preferences ->
+            KeyboardHeightScale.normalize(preferences[KEYBOARD_HEIGHT_SCALE_KEY] ?: KeyboardHeightScale.DEFAULT)
         }
 
     val customPaletteColors: Flow<String> = context.dataStore.data
@@ -268,6 +275,12 @@ class PreferencesManager(private val context: Context) {
     suspend fun setFontPreference(font: String) {
         context.dataStore.edit { preferences ->
             preferences[FONT_PREFERENCE_KEY] = font
+        }
+    }
+
+    suspend fun setKeyboardHeightScale(scale: Float) {
+        context.dataStore.edit { preferences ->
+            preferences[KEYBOARD_HEIGHT_SCALE_KEY] = KeyboardHeightScale.normalize(scale)
         }
     }
 
