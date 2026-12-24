@@ -7,18 +7,29 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.vatoo.erick.shared.CustomLayoutStorage
 import com.vatoo.erick.shared.HapticLevel
 import com.vatoo.erick.shared.HapticType
+import com.vatoo.erick.shared.KeyboardBackground
 import com.vatoo.erick.shared.KeyboardHeightScale
 import com.vatoo.erick.shared.WordBlocklist
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+
+/** The photo behind the keyboard. A new [version] means that the stored file has changed, and 0 that there is none. */
+data class BackgroundImageSettings(
+    val version: Long = 0,
+    val overlayPercent: Int = KeyboardBackground.DEFAULT_OVERLAY_PERCENT,
+    val overlayStyle: String = KeyboardBackground.OVERLAY_AUTO,
+    val blur: Int = KeyboardBackground.DEFAULT_BLUR,
+)
 
 class PreferencesManager(private val context: Context) {
     companion object {
@@ -50,6 +61,10 @@ class PreferencesManager(private val context: Context) {
         private val PRACTICE_COMPLETED_LESSONS_KEY = stringSetPreferencesKey("practice_completed_lessons")
         private val RECENT_EMOJIS_KEY = stringPreferencesKey("recent_emojis")
         private val BLOCKED_WORDS_KEY = stringSetPreferencesKey("blocked_words")
+        private val BACKGROUND_IMAGE_VERSION_KEY = longPreferencesKey("background_image_version")
+        private val BACKGROUND_OVERLAY_PERCENT_KEY = intPreferencesKey("background_overlay_percent")
+        private val BACKGROUND_OVERLAY_STYLE_KEY = stringPreferencesKey("background_overlay_style")
+        private val BACKGROUND_BLUR_KEY = intPreferencesKey("background_blur")
 
         const val LAYOUT_LOGICAL = "logical"
         const val LAYOUT_EFFICIENCY = "efficiency"
@@ -239,6 +254,17 @@ class PreferencesManager(private val context: Context) {
         .map { preferences ->
             preferences[BLOCKED_WORDS_KEY] ?: emptySet()
         }
+
+    val backgroundImage: Flow<BackgroundImageSettings> = context.dataStore.data
+        .map { preferences ->
+            BackgroundImageSettings(
+                version = preferences[BACKGROUND_IMAGE_VERSION_KEY] ?: 0,
+                overlayPercent = KeyboardBackground.overlayPercent(preferences[BACKGROUND_OVERLAY_PERCENT_KEY]),
+                overlayStyle = KeyboardBackground.overlayStyle(preferences[BACKGROUND_OVERLAY_STYLE_KEY]),
+                blur = KeyboardBackground.blur(preferences[BACKGROUND_BLUR_KEY]),
+            )
+        }
+        .distinctUntilChanged()
 
     suspend fun setLayoutType(layoutType: String) {
         context.dataStore.edit { preferences ->
@@ -436,6 +462,33 @@ class PreferencesManager(private val context: Context) {
     suspend fun clearBlockedWords() {
         context.dataStore.edit { preferences ->
             preferences.remove(BLOCKED_WORDS_KEY)
+        }
+    }
+
+    /** Only [BackgroundImageStore] calls this, after it has changed the file. */
+    suspend fun setBackgroundImage(version: Long, blur: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[BACKGROUND_IMAGE_VERSION_KEY] = version
+            preferences[BACKGROUND_BLUR_KEY] = KeyboardBackground.blur(blur)
+        }
+    }
+
+    /** Only [BackgroundImageStore] calls this, before it deletes the files. */
+    suspend fun removeBackgroundImage() {
+        context.dataStore.edit { preferences ->
+            preferences.remove(BACKGROUND_IMAGE_VERSION_KEY)
+        }
+    }
+
+    suspend fun setBackgroundOverlayPercent(percent: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[BACKGROUND_OVERLAY_PERCENT_KEY] = KeyboardBackground.overlayPercent(percent)
+        }
+    }
+
+    suspend fun setBackgroundOverlayStyle(style: String) {
+        context.dataStore.edit { preferences ->
+            preferences[BACKGROUND_OVERLAY_STYLE_KEY] = KeyboardBackground.overlayStyle(style)
         }
     }
 

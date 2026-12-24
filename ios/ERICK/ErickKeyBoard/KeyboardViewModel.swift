@@ -37,6 +37,8 @@ class KeyboardViewModel: ObservableObject {
     @Published var sixSectionMode: Bool = false
     @Published var isDarkMode: Bool = false
     @Published var isPureBlack: Bool = false
+    @Published var backgroundPhoto: UIImage?
+    @Published var backgroundOverlay: Color = .clear
     @Published var fontPreference: String = "system"
     @Published var customNormalSections: [[String]]? = nil
     @Published var customShiftedSections: [[String]]? = nil

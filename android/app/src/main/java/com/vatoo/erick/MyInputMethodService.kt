@@ -38,10 +38,14 @@ import android.widget.ImageButton
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.content.res.ColorStateList
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.animation.AccelerateDecelerateInterpolator
@@ -60,6 +64,7 @@ import kotlinx.coroutines.launch
 // Note: If this shows red, use Alt+Enter to import classes from the Shared module (InputAction, KeyboardStateMachine, etc.)
 
 class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
+    private lateinit var backgroundView: KeyboardBackgroundView
     private lateinit var leftJoystick: JoystickView
     private lateinit var rightJoystick: JoystickView
     private lateinit var previewContainer: FrameLayout
@@ -114,6 +119,9 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     private var currentThemeMode: String = PreferencesManager.THEME_SYSTEM
     private var currentFontPreference: String = PreferencesManager.FONT_SYSTEM
     private var keyboardHeightScale: Float = KeyboardHeightScale.DEFAULT
+    // The photo stays in memory, and the file is only read again when the version in the settings changes
+    private var backgroundImage = BackgroundImageSettings()
+    private var backgroundPhoto: Bitmap? = null
     private var keyboardRootView: View? = null
     private var hapticEnabled: Boolean = false
     private var hapticLevels: Map<HapticType, HapticLevel> = emptyMap()
@@ -227,6 +235,16 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         // Monitor theme mode changes
         preferencesManager.themeMode.onEach { mode ->
             currentThemeMode = mode
+            applyKeyboardTheme()
+        }.launchIn(serviceScope)
+
+        // Monitor the photo behind the keyboard and its overlay
+        val backgroundImageStore = BackgroundImageStore(this, preferencesManager)
+        preferencesManager.backgroundImage.onEach { settings ->
+            if (settings.version != backgroundImage.version) {
+                backgroundPhoto = if (settings.version != 0L) backgroundImageStore.loadShownPhoto() else null
+            }
+            backgroundImage = settings
             applyKeyboardTheme()
         }.launchIn(serviceScope)
 
@@ -344,6 +362,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     override fun onCreateInputView(): View {
         val view = layoutInflater.inflate(R.layout.keyboard_simple, null)
 
+        backgroundView = view.findViewById(R.id.keyboard_background_photo)
         leftJoystick = view.findViewById(R.id.left_joystick)
         rightJoystick = view.findViewById(R.id.right_joystick)
 
@@ -645,6 +664,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         val root = keyboardRootView ?: return
         val isDark = isEffectiveDarkMode()
         val isPureBlack = isPureBlackTheme()
+        val hasPhoto = backgroundPhoto != null
 
         // Keyboard background
         root.setBackgroundColor(
@@ -654,29 +674,25 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                 else -> Color.parseColor("#ECEFF1")
             },
         )
+        backgroundView.show(backgroundPhoto, backgroundOverlayColor(backgroundImage, isDark))
 
         // Preview capsule background
         if (::previewCapsule.isInitialized) {
             previewCapsule.background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                 cornerRadius = 999f * resources.displayMetrics.density
-                setColor(
-                    when {
-                        isPureBlack -> AmoledColors.RAISED
-                        isDark -> Color.argb(245, 50, 50, 50)
-                        else -> Color.argb(245, 255, 255, 255)
-                    },
-                )
+                setColor(raisedSurfaceColor(isDark, isPureBlack))
             }
             // Rebuild preview views so stroke color matches new theme
             previewCapsule.removeAllViews()
         }
 
-        applySuggestionBarSurface(isPureBlack)
+        applySuggestionBarSurface(isDark, isPureBlack, hasPhoto)
 
         // Settings gear: white in AMOLED Black, the drawable's own tint otherwise
         root.findViewById<ImageButton>(R.id.btn_settings)?.let { gear ->
             if (isPureBlack) gear.setColorFilter(AmoledColors.TEXT) else gear.clearColorFilter()
+            gear.background = if (hasPhoto) createButtonSurface(isDark, isPureBlack) else null
         }
 
         // Joystick views
@@ -693,14 +709,21 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
         if (::emojiButton.isInitialized) {
             val buttonColor = if (isDark) Color.WHITE else Color.parseColor("#333333")
-            emojiButton.setTextColor(buttonColor)
-            numpadButton.setTextColor(buttonColor)
+            listOf(emojiButton, numpadButton).forEach { button ->
+                button.setTextColor(buttonColor)
+                if (hasPhoto) {
+                    button.background = createButtonSurface(isDark, isPureBlack)
+                } else {
+                    button.setBackgroundResource(themeResource(button, android.R.attr.selectableItemBackgroundBorderless))
+                }
+            }
         }
 
         if (::emojiPanel.isInitialized) {
             emojiPanel.setDarkMode(isDark)
             emojiPanel.setPureBlack(isPureBlack)
-            numpadPanel.setTheme(isDark, isPureBlack)
+            emojiPanel.setHasPhoto(hasPhoto)
+            numpadPanel.setTheme(isDark, isPureBlack, hasPhoto)
         }
 
         // Re-apply shift indicator colors for the new theme
@@ -710,18 +733,30 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     }
 
     /** The bars have margins in the XML that leave the buttons on both sides uncovered. */
-    private fun createRaisedBarSurface() = GradientDrawable().apply {
+    private fun createRaisedBarSurface(isDark: Boolean, isPureBlack: Boolean) = GradientDrawable().apply {
         cornerRadius = 999f * resources.displayMetrics.density
-        setColor(AmoledColors.RAISED)
+        setColor(raisedSurfaceColor(isDark, isPureBlack))
     }
 
-    private fun applySuggestionBarSurface(isPureBlack: Boolean) {
+    /** The surface of a top bar button over a photo. The space around it keeps the buttons apart. */
+    private fun createButtonSurface(isDark: Boolean, isPureBlack: Boolean): Drawable {
+        val inset = dpToPx(2f).toInt()
+        val surface = insetSurface(raisedSurfaceColor(isDark, isPureBlack), dpToPx(10f), inset, inset)
+        val pressedColor = if (isDark) Color.argb(60, 255, 255, 255) else Color.argb(40, 0, 0, 0)
+        return RippleDrawable(ColorStateList.valueOf(pressedColor), surface, null)
+    }
+
+    private fun themeResource(view: View, attribute: Int): Int =
+        TypedValue().also { view.context.theme.resolveAttribute(attribute, it, true) }.resourceId
+
+    private fun applySuggestionBarSurface(isDark: Boolean, isPureBlack: Boolean, hasPhoto: Boolean) {
         if (!::suggestionBar.isInitialized) return
 
         // The bar, and the block question that takes its place, have a surface of their own only in
-        // AMOLED Black.
-        suggestionBar.background = if (isPureBlack) createRaisedBarSurface() else null
-        blockPrompt.background = if (isPureBlack) createRaisedBarSurface() else null
+        // AMOLED Black and over a photo.
+        val hasSurface = isPureBlack || hasPhoto
+        suggestionBar.background = if (hasSurface) createRaisedBarSurface(isDark, isPureBlack) else null
+        blockPrompt.background = if (hasSurface) createRaisedBarSurface(isDark, isPureBlack) else null
 
         val dividerColor = if (isPureBlack) AmoledColors.RAISED_BORDER else getColor(R.color.suggestion_divider)
         for (index in 0 until suggestionBar.childCount) {

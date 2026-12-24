@@ -5,6 +5,7 @@ struct SettingsView: View {
     static let appGroupDefaults = UserDefaults(suiteName: "group.com.vatoo.erick") ?? .standard
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
 
     @AppStorage("layout_type", store: SettingsView.appGroupDefaults) private var layoutType: String = "logical"
     @AppStorage("dark_theme", store: SettingsView.appGroupDefaults) private var darkTheme: Bool = false
@@ -91,6 +92,8 @@ struct SettingsView: View {
                 }
                 // A menu: four labels do not fit a segmented control on a small phone
                 .pickerStyle(.menu)
+
+                BackgroundImageSection(languageKey: keyboardLanguage, isDarkTheme: isKeyboardThemeDark)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(erickText("Keyboard Height", languageKey: keyboardLanguage)): \(keyboardHeightPercentage)%")
@@ -287,6 +290,14 @@ struct SettingsView: View {
         }
     }
 
+    private var isKeyboardThemeDark: Bool {
+        switch themeMode {
+        case "dark", "amoled": return true
+        case "light": return false
+        default: return colorScheme == .dark
+        }
+    }
+
     private var keyboardHeightPercentage: Int32 {
         KeyboardHeightScale.shared.percentage(scale: Float(keyboardHeightScale))
     }
@@ -369,7 +380,7 @@ private struct SettingsInfoSheetView: View {
                         SettingsBulletRow(text: erickText("It does not collect the text you type", languageKey: languageKey))
                         SettingsBulletRow(text: erickText("It does not store passwords or personal data", languageKey: languageKey))
                         SettingsBulletRow(text: erickText("It does not transmit typing data from your device", languageKey: languageKey))
-                        SettingsBulletRow(text: erickText("It stores only keyboard preferences locally", languageKey: languageKey))
+                        SettingsBulletRow(text: erickText("It stores only keyboard preferences and your background image locally", languageKey: languageKey))
                         SettingsBulletRow(text: erickText("It requests no internet permission for typing data", languageKey: languageKey))
                         SettingsBulletRow(text: erickText("The project is open source for inspection", languageKey: languageKey))
                     }

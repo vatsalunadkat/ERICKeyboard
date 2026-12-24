@@ -24,8 +24,18 @@ struct KeyboardContainerView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            (viewModel.isPureBlack ? AmoledColors.background : viewModel.isDarkMode ? Color(hex: "#1E1E1E") : Color(hex: "#ECEFF1"))
+            themeBackground
                 .ignoresSafeArea()
+
+            // Unlike the color of the theme, the photo stays out of the area below the keyboard
+            if let photo = viewModel.backgroundPhoto {
+                Color.clear
+                    .overlay(Image(uiImage: photo).resizable().scaledToFill())
+                    .overlay(viewModel.backgroundOverlay, ignoresSafeAreaEdges: [])
+                    .clipped()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
 
             GeometryReader { geometry in
                 let horizontalPadding: CGFloat = 16
@@ -46,6 +56,7 @@ struct KeyboardContainerView: View {
                             recentEmojis: viewModel.recentEmojis,
                             isDarkMode: viewModel.isDarkMode,
                             isPureBlack: viewModel.isPureBlack,
+                            hasPhoto: hasPhoto,
                             languageKey: keyboardLanguage,
                             onCommitText: onEmojiCommitText,
                             onReturnToKeyboard: onEmojiButtonTapped,
@@ -176,6 +187,8 @@ struct KeyboardContainerView: View {
                     Image(systemName: "gear")
                         .font(.system(size: 20))
                         .foregroundColor(viewModel.isPureBlack ? .white : .gray)
+                        .frame(width: hasPhoto ? 36 : nil, height: hasPhoto ? 32 : nil)
+                        .background(Capsule().fill(hasPhoto ? raisedSurface : .clear))
                 }
                 .frame(width: 36)
             }
@@ -206,13 +219,23 @@ struct KeyboardContainerView: View {
                     onSettingsChanged()
                 })
                 // The overlay has no background of its own: without one the dials show through
-                .background(viewModel.isPureBlack ? AmoledColors.background : Color.clear)
+                .background(viewModel.isPureBlack || hasPhoto ? themeBackground : Color.clear)
                 // Its text and surfaces follow the keyboard's theme, not the phone's
                 .environment(\.colorScheme, viewModel.isDarkMode ? .dark : .light)
                 .transition(.move(edge: .bottom))
                 .zIndex(1)
             }
         }
+    }
+
+    private var hasPhoto: Bool { viewModel.backgroundPhoto != nil }
+
+    private var themeBackground: Color {
+        viewModel.isPureBlack ? AmoledColors.background : viewModel.isDarkMode ? Color(hex: "#1E1E1E") : Color(hex: "#ECEFF1")
+    }
+
+    private var raisedSurface: Color {
+        viewModel.isPureBlack ? AmoledColors.raised : viewModel.isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96)
     }
 
     /// The button of a panel in the top bar. It shows `ABC` while its own panel is open.
@@ -232,7 +255,7 @@ struct KeyboardContainerView: View {
                 .frame(width: 36, height: 32)
                 .background(
                     Capsule()
-                        .fill(viewModel.isPureBlack ? AmoledColors.raised : viewModel.isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
+                        .fill(raisedSurface)
                 )
         }
         .buttonStyle(.plain)

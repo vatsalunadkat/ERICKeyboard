@@ -35,6 +35,7 @@ class NumpadPanelView @JvmOverloads constructor(
     private var currentLanguageKey: String = PreferencesManager.LANGUAGE_ENGLISH
     private var isDarkMode: Boolean = false
     private var isPureBlack: Boolean = false
+    private var hasPhoto: Boolean = false
     private var currentTypeface: Typeface? = null
     private var pageIndex = 0
     private val keyViews = mutableListOf<Pair<NumpadKey, TextView>>()
@@ -56,9 +57,10 @@ class NumpadPanelView @JvmOverloads constructor(
         applyLabels()
     }
 
-    fun setTheme(isDarkMode: Boolean, isPureBlack: Boolean) {
+    fun setTheme(isDarkMode: Boolean, isPureBlack: Boolean, hasPhoto: Boolean) {
         this.isDarkMode = isDarkMode
         this.isPureBlack = isPureBlack
+        this.hasPhoto = hasPhoto
         applyVisualStyle()
     }
 
@@ -142,6 +144,7 @@ class NumpadPanelView @JvmOverloads constructor(
         // The colors of the panel and of the buttons in EmojiPanelView
         setBackgroundColor(
             when {
+                hasPhoto -> Color.TRANSPARENT
                 isPureBlack -> AmoledColors.BACKGROUND
                 isDarkMode -> Color.parseColor("#1C1E20")
                 else -> Color.parseColor("#EEF2F4")

@@ -649,6 +649,7 @@ Located in `android/app/src/main/java/com/vatoo/erick/`
 **Settings Available**:
 - **Layout Mode**: Logical (A–Z), Efficiency, Custom
 - **Theme**: System Default, Light, Dark, AMOLED Black (radio buttons). The AMOLED Black surface colors are in `AmoledColors.kt` and, on iOS, `AmoledColors.swift`; the app's own screens treat it as dark
+- **Background Image**: a photo behind the keyboard, with overlay opacity, overlay style, and blur (see [Background Image](#background-image-erick-170))
 - **Font**: System, Verdana, Georgia, OpenDyslexic
 - **Custom Colors**: Pastel palette, Create Your Own (full color editor with HSV/hex/RGB)
 - **Accessibility**:
@@ -713,7 +714,7 @@ Located in `ios/ERICK/`
 **Purpose**: In-app and keyboard extension settings UI.
 
 **Settings Available** (mirrors Android):
-- Layout mode, theme, font, colorblind palette, custom color palette, input mode, haptic feedback and its strengths (keyboard extension only), typing sounds, left-handed mode, custom layout
+- Layout mode, theme, background image, font, colorblind palette, custom color palette, input mode, haptic feedback and its strengths (keyboard extension only), typing sounds, left-handed mode, custom layout
 - Keyboard extension uses accordion-style collapsible sections (matching Android), with animated chevron and compact radio rows
 - Host app uses standard SwiftUI Form with Section
 - Persisted via App Group UserDefaults (shared between host app and keyboard extension)
@@ -881,6 +882,17 @@ The Learned Words screen, under Prediction in the settings, shows the learned wo
 - **Not in the iOS keyboard**: its own settings do not have this screen. Without Full Access, the keyboard cannot give its words to the app, and the empty list says so.
 - **Tests**: `LearnedWordsTest.kt`, `CustomLayoutSerializerTest.kt`, and `KeyboardStateMachineTest.kt`.
 
+### Background Image (ERICK-170)
+
+The user can choose a photo in settings, Appearance. The keyboard shows it behind the dials, the top bar, the emoji panel, and the number pad, in every theme. It does not show in the app's own screens.
+
+- **The rules**: `KeyboardBackground.kt` in the shared module owns the limits and defaults of the overlay and the blur, the Auto style (a light overlay in a light theme, a dark one in a dark theme), the warning below 20% overlay, the size of the stored copy (short side up to 1080 pixels, long side up to 2160, never enlarged), and the strength of the blur for that size.
+- **Two stored copies**: `original.jpg` has no blur, and `shown.jpg` is the one the keyboard loads. A blur change starts from `original.jpg`. Both are drawn again on a new picture, so no location or other photo data is left. Each file gets its name only when it is complete, and only then the setting `background_image_version` changes. The keyboard keeps the photo in memory and reads the file again only when that number changes. A missing or broken file means the normal background.
+- **Android**: `BackgroundImageStore` writes to `filesDir/keyboard_background`, and `PhotoBlur.kt` blurs in code, because `RenderEffect` needs API 31. `KeyboardBackgroundView` draws the photo and the overlay. The backup rules in `res/xml` leave the folder out.
+- **iOS**: only the app chooses, stores, and blurs a photo (`BackgroundPhotoImporter`), because a keyboard extension gets little memory. The files are in the App Group folder `KeyboardBackground`, outside backups. The keyboard's own settings can change the overlay and remove the image.
+- **Readable text**: over a photo, each text and button outside the dials has an almost solid surface in the color of the theme. An emoji has none, and gets a thin shadow in a dark theme.
+- **Tests**: `KeyboardBackgroundTest.kt` and `PhotoBlurTest.kt`.
+
 ## Configuration and Preferences
 
 ### DataStore Schema (Android - Preferences DataStore)
@@ -915,6 +927,10 @@ Keys and defaults as defined in `PreferencesManager.kt`:
 | `controller_y_axis_inverted` | boolean | `false` |
 | `recent_emojis` | string | `[]` |
 | `blocked_words` | string set (a string array on iOS) | empty |
+| `background_image_version` | long (an integer on iOS) | not set, no photo |
+| `background_overlay_percent` | int | `40` |
+| `background_overlay_style` | string | `auto` (also `dark`, `light`) |
+| `background_blur` | int | `0` |
 | `onboarding_completed`, `onboarding_dismissed` | boolean | `false` |
 | `onboarding_step` | int | `0` |
 | `practice_attempted_lessons`, `practice_completed_lessons` | string set | empty |
@@ -1043,6 +1059,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/shared/src/commonMain/kotlin/KeyboardContracts.kt` - Platform interfaces (Direction, KeyboardMode, LayoutType, InputAction, KeyboardActionDelegate)
 - `android/shared/src/commonMain/kotlin/KeyboardHeightScale.kt` - Limits, rounding, and target height for the keyboard height setting
 - `android/shared/src/commonMain/kotlin/HapticFeedback.kt` - Haptic action types, levels, defaults and patterns
+- `android/shared/src/commonMain/kotlin/KeyboardBackground.kt` - Limits, defaults, and rules for the photo behind the keyboard
 - `android/shared/src/commonMain/kotlin/NumpadLayout.kt` - Pages, rows and keys of the number pad
 - `android/shared/src/commonMain/kotlin/EmojiCatalogPayload.kt` - Shared Unicode/CLDR emoji payload bridge used by Android and iOS
 - `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt` - Trie, bigrams, autocorrect
@@ -1062,6 +1079,10 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/app/src/main/java/com/vatoo/erick/DialAreaLayout.kt` - Area below the top bar; applies the keyboard height setting to the dials, the emoji panel and the number pad
 - `android/app/src/main/java/com/vatoo/erick/EmojiPanelView.kt` - Shared-catalog-backed emoji grid, tabs, tone picker, and bottom bar
 - `android/app/src/main/java/com/vatoo/erick/NumpadPanelView.kt` - The number pad, drawn from `NumpadLayout`
+- `android/app/src/main/java/com/vatoo/erick/KeyboardBackgroundView.kt` - Draws the photo and its overlay behind the keyboard
+- `android/app/src/main/java/com/vatoo/erick/KeyboardSurfaces.kt` - Colors of the surfaces and of the overlay
+- `android/app/src/main/java/com/vatoo/erick/BackgroundImageStore.kt`, `android/app/src/main/java/com/vatoo/erick/PhotoBlur.kt` - The stored copies of the photo, and the blur
+- `android/app/src/main/java/com/vatoo/erick/BackgroundImageSection.kt` - The photo picker and the background image settings
 - `android/app/src/main/java/com/vatoo/erick/EmoticonsAdapter.kt` - Android adapter for the emoticons grid
 - `android/app/src/main/java/com/vatoo/erick/JoystickView.kt` - Canvas-based touch input with radial dials
 - `android/app/src/main/java/com/vatoo/erick/MainActivity.kt` - Onboarding/setup flow
@@ -1090,6 +1111,10 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `ios/ERICK/ErickKeyBoard/RecentEmojisStore.swift` - App Group-backed recent emoji persistence helper
 - `ios/ERICK/ErickKeyBoard/BlockedWordsStore.swift`, `ios/ERICK/ERICK/BlockedWordsStore.swift` - App Group-backed list of blocked words, one copy per target
 - `ios/ERICK/ErickKeyBoard/BlockedWordsView.swift`, `ios/ERICK/ERICK/BlockedWordsView.swift` - The blocked words screens of the keyboard and the host app
+- `ios/ERICK/ErickKeyBoard/BackgroundImageStore.swift`, `ios/ERICK/ERICK/BackgroundImageStore.swift` - App Group-backed photo behind the keyboard, one copy per target
+- `ios/ERICK/ErickKeyBoard/BackgroundImageSection.swift`, `ios/ERICK/ERICK/BackgroundImageSection.swift` - The background image settings of the keyboard and the host app
+- `ios/ERICK/ErickKeyBoard/SaveOnReleaseSlider.swift`, `ios/ERICK/ERICK/SaveOnReleaseSlider.swift` - A slider that saves when the user lets go, one copy per target
+- `ios/ERICK/ERICK/BackgroundPhotoImporter.swift` - Makes the stored copies of the photo (host app only)
 - `ios/ERICK/ErickKeyBoard/SettingsView.swift` - Extension settings (CollapsibleSettingsSection, custom layout editor)
 - `ios/ERICK/ErickKeyBoard/HapticSettingsView.swift` - Rows with the vibration strength for each action type
 - `ios/ERICK/ErickKeyBoard/HapticPlayer.swift` - Plays a haptic pattern on the phone
