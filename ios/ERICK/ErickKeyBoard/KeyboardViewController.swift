@@ -625,7 +625,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
         }
         stateMachine.setInputMode(mode: inputMode)
         stateMachine.setAutoCapitalizationEnabled(enabled: isAutoCapitalizationEnabled)
-        stateMachine.setDoubleSpacePeriodEnabled(enabled: isDoubleSpacePeriodEnabled)
+        applyDoubleSpacePeriod()
 
         let predictionDomainKey = Self.appGroupDefaults.string(forKey: "prediction_domain") ?? "general"
         let predictionDomain: PredictionDomain
@@ -657,8 +657,17 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
         guard stateMachine != nil else { return }
+        applyDoubleSpacePeriod()
         stateMachine.refreshAutoCapitalization()
         refreshViewState()
+    }
+
+    /// Two spaces must stay two spaces in a password, an email address or a web address.
+    private func applyDoubleSpacePeriod() {
+        let keyboardType = textDocumentProxy.keyboardType ?? .default
+        let isLiteralTextField = textDocumentProxy.isSecureTextEntry == true
+            || keyboardType == .URL || keyboardType == .emailAddress
+        stateMachine.setDoubleSpacePeriodEnabled(enabled: isDoubleSpacePeriodEnabled && !isLiteralTextField)
     }
 
     private func handleSettingsChanged() {

@@ -488,9 +488,12 @@ class KeyboardStateMachineTest {
         pressLeft(typing, x = 0f, y = -100f)
         rightSwipe(typing, x = 0f, y = -100f)
         releaseLeft(typing)
+        assertEquals("hello a", typed.textBeforeCursor)
+        // The cursor moves back behind the first space: only the typed letter may stop the swap
+        typed.textBeforeCursor = "hello "
         swipeSpace(typing)
 
-        assertEquals("hello a ", typed.textBeforeCursor)
+        assertEquals("hello  ", typed.textBeforeCursor)
 
         val deleted = RecordingDelegate(textBeforeCursor = "hello ")
         val deleting = KeyboardStateMachine(deleted, this, TestTimeSource())

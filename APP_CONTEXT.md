@@ -790,6 +790,7 @@ Two Space swipes within 300 ms (`DOUBLE_SPACE_WINDOW_MS` in `KeyboardStateMachin
 - **How it knows**: the state machine records the last committed text and its time (`lastCommit`). Any other input clears the record, and so does the replacement, so a third quick Space is a normal space. Other double-tap shortcuts can use the same record.
 - **One edit**: the platform makes the change in `KeyboardActionDelegate.replaceTextBeforeCursor`. A backspace key event followed by a commit may arrive out of order on Android.
 - **Auto-capitalization**: it runs after the replacement, so the next letter is a capital when that setting is on.
+- **Fields left alone**: the platform turns the rule off in password, email and web address fields, where two spaces must stay two spaces (`applyDoubleSpacePeriod` in `MyInputMethodService.kt` and `KeyboardViewController.swift`).
 - **Setting**: `double_space_period`, default on, stored and passed on like `auto_capitalization`, to `setDoubleSpacePeriodEnabled`.
 - **Tests**: `KeyboardStateMachineTest.kt`, with a clock the tests control.
 

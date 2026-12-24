@@ -280,7 +280,7 @@ ERICK includes three input modes. You can switch between them in **Settings → 
 
 The same settings section includes **Auto-Capitalize**, which is on by default. When enabled, ERICK automatically enters Shift after `.`, `!`, or `?` followed by a space, after Enter/newline, and when a new empty text field starts. If you manually turn Shift off at an auto-capitalization point, ERICK keeps it off for that sentence start.
 
-It also includes **Double-Space for Period**, which is on by default. Swipe Space twice quickly after a word, and ERICK replaces the first space with a period and a space. Two slower swipes still type two spaces.
+It also includes **Double-Space for Period**, which is on by default. Swipe Space twice quickly after a word, and ERICK replaces the first space with a period and a space. Two slower swipes still type two spaces. In password, email and web address fields, two spaces always stay two spaces.
 
 ### Quick Type (Default)
 

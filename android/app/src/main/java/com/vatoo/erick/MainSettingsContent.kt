@@ -164,6 +164,7 @@ internal fun MainSettingsContent(
             else -> t("Quick Type")
         })
         add(if (autoCapitalization) t("Auto-cap on") else t("Auto-cap off"))
+        if (doubleSpacePeriod) add(t("Double-Space for Period"))
     }.joinToString(" • ")
     val predictionSummary = predictionDomainDisplayName(predictionDomain, appLanguage)
 
