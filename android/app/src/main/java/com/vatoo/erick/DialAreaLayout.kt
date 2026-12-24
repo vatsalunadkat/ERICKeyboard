@@ -23,6 +23,10 @@ class DialAreaLayout @JvmOverloads constructor(
             requestLayout()
         }
 
+    private companion object {
+        val UNLIMITED_HEIGHT = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+    }
+
     private lateinit var dialRow: View
 
     override fun onFinishInflate() {
@@ -32,7 +36,9 @@ class DialAreaLayout @JvmOverloads constructor(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // Measure the dials even while the emoji panel hides them, so both get the same height.
-        measureChildWithMargins(dialRow, widthMeasureSpec, 0, heightMeasureSpec, 0)
+        // No height limit here: Android measures again inside the window that this height made,
+        // and a limit would apply the scale a second time.
+        measureChildWithMargins(dialRow, widthMeasureSpec, 0, UNLIMITED_HEIGHT, 0)
         val topBarHeight = resources.getDimensionPixelSize(R.dimen.keyboard_top_bar_height)
         val keyboardHeight = KeyboardHeightScale.targetHeight(
             defaultHeight = (dialRow.measuredHeight + topBarHeight).toFloat(),
