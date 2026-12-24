@@ -783,6 +783,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         applyLayoutPreference()
+        stateMachine.refreshPredictionProfile()
         updateKeyboardHeight()
         viewModel.recentEmojis = recentEmojisStore.load()
         setupControllerInput()

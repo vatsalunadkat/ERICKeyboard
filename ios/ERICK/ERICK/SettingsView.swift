@@ -247,6 +247,9 @@ struct SettingsView: View {
                 NavigationLink(erickText("Blocked Words", languageKey: keyboardLanguage)) {
                     BlockedWordsView()
                 }
+                NavigationLink(erickText("Learned Words", languageKey: keyboardLanguage)) {
+                    LearnedWordsView()
+                }
             }
 
             Section(header: Text(erickText("Privacy & Security", languageKey: keyboardLanguage))) {
@@ -849,7 +852,7 @@ private func settingsLanguageSelfDisplayName(for keyboardLanguage: String) -> St
     }
 }
 
-private func bilingualSettingsLanguageDisplayName(for keyboardLanguage: String) -> String {
+func bilingualSettingsLanguageDisplayName(for keyboardLanguage: String) -> String {
     let selfName = settingsLanguageSelfDisplayName(for: keyboardLanguage)
     let englishName = englishLanguageDisplayName(for: keyboardLanguage)
     return selfName.caseInsensitiveCompare(englishName) == .orderedSame ? englishName : "\(selfName) (\(englishName))"

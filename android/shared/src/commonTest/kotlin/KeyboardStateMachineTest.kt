@@ -1310,6 +1310,114 @@ class KeyboardStateMachineTest {
     private fun pressNumpadKeys(stateMachine: KeyboardStateMachine, vararg texts: String) {
         texts.forEach { stateMachine.commitNumpadKey(NumpadKey(it)) }
     }
+    fun wordDeletedOutsideStaysDeletedWhenTheNextWordIsLearned() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.acceptSuggestion("erick")
+        stateMachine.acceptSuggestion("keyboard")
+        delegate.storeProfiles(KeyboardLanguage.ENGLISH to "[words]\nerick\t2\t1\n[bigrams]\n")
+
+        stateMachine.acceptSuggestion("typing")
+
+        // Also no pair of the deleted word with the next one
+        assertEquals("[words]\nerick\t2\t1\ntyping\t2\t1\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+    }
+
+    @Test
+    fun wordsClearedOutsideStayClearedWhenTheLanguageChanges() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.acceptSuggestion("erick")
+        delegate.storeProfiles()
+
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.SPANISH)
+
+        assertEquals("[words]\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+    }
+
+    @Test
+    fun changeOutsideInAnotherLanguageIsKept() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.acceptSuggestion("erick")
+        delegate.storeProfiles(
+            KeyboardLanguage.ENGLISH to "[words]\nerick\t2\t1\n[bigrams]\n",
+            KeyboardLanguage.SPANISH to "[words]\nni\u00f1era\t1\t1\n[bigrams]\n"
+        )
+
+        stateMachine.acceptSuggestion("typing")
+
+        assertEquals("[words]\nni\u00f1era\t1\t1\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.SPANISH))
+    }
+
+    @Test
+    fun wordsStayLearnedWhenThePlatformCannotStoreThem() = runTest {
+        // The iOS keyboard without Full Access, and the diagnostics screen on Android
+        val delegate = RecordingDelegate(canStoreProfile = false)
+        val stateMachine = KeyboardStateMachine(delegate, this)
+
+        stateMachine.acceptSuggestion("erick")
+        stateMachine.acceptSuggestion("keyboard")
+        stateMachine.acceptSuggestion("erick")
+
+        assertEquals("keyboard", stateMachine.currentSuggestions.first())
+    }
+
+    @Test
+    fun refreshShowsAnOutsideChangeAndKeepsTheOtherSettings() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "eri")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.SPANISH)
+        stateMachine.setPredictionDomain(PredictionDomain.GAMING)
+        stateMachine.setBlockedWords(setOf("erizo", "match"))
+        assertEquals(emptyList(), stateMachine.currentSuggestions)
+
+        delegate.storeProfiles(KeyboardLanguage.SPANISH to "[words]\nerick\t2\t1\nerizo\t9\t1\n[bigrams]\n")
+        stateMachine.refreshPredictionProfile()
+
+        assertEquals(KeyboardLanguage.SPANISH, stateMachine.getKeyboardLanguage())
+        assertEquals(listOf("erick"), stateMachine.currentSuggestions)
+        assertEquals(listOf("erick"), delegate.suggestionsSnapshots.last())
+
+        // A new sentence shows the defaults of the domain, without the blocked word
+        stateMachine.acceptSuggestion("erick")
+        assertEquals(listOf("Party", "Quest", "Hola"), stateMachine.currentSuggestions)
+    }
+
+    @Test
+    fun refreshRemovesADeletedWordFromTheVisibleSuggestions() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.acceptSuggestion("hello")
+        stateMachine.acceptSuggestion("erick")
+        stateMachine.acceptSuggestion("hello")
+        assertEquals("erick", stateMachine.currentSuggestions.first())
+
+        delegate.serializedPredictionProfile =
+            LearnedWords.deleteWord(delegate.serializedPredictionProfile, KeyboardLanguage.ENGLISH, "erick")
+        stateMachine.refreshPredictionProfile()
+
+        assertTrue("erick" !in stateMachine.currentSuggestions)
+    }
+
+    @Test
+    fun refreshWithoutAnOutsideChangeDoesNothing() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.acceptSuggestion("erick")
+        val updates = delegate.suggestionsSnapshots.size
+
+        stateMachine.refreshPredictionProfile()
+
+        assertEquals(updates, delegate.suggestionsSnapshots.size)
+    }
+
+    private fun RecordingDelegate.storeProfiles(vararg profiles: Pair<KeyboardLanguage, String>) {
+        serializedPredictionProfile = PredictionProfileBundle.serialize(mapOf(*profiles))
+    }
+
+    private fun RecordingDelegate.storedProfile(language: KeyboardLanguage): String =
+        PredictionProfileBundle.deserialize(serializedPredictionProfile).getValue(language).substringAfter("version\t2\n")
 
     private fun pressLeft(stateMachine: KeyboardStateMachine, x: Float, y: Float) {
         stateMachine.handleTouch(x, y, isLeft = true, actionDownOrMove = true, actionUp = false)
@@ -1325,7 +1433,8 @@ class KeyboardStateMachineTest {
     }
 
     private class RecordingDelegate(
-        var textBeforeCursor: String = ""
+        var textBeforeCursor: String = "",
+        private val canStoreProfile: Boolean = true
     ) : KeyboardActionDelegate {
         val committedTexts = mutableListOf<String>()
         val inputActions = mutableListOf<InputAction>()
@@ -1384,7 +1493,7 @@ class KeyboardStateMachineTest {
         override fun loadPredictionProfile(): String = serializedPredictionProfile
 
         override fun savePredictionProfile(serializedProfile: String) {
-            serializedPredictionProfile = serializedProfile
+            if (canStoreProfile) serializedPredictionProfile = serializedProfile
         }
     }
 }

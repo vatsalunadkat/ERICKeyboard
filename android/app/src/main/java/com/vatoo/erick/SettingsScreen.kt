@@ -80,7 +80,8 @@ fun SettingsScreen(
             onManageCustomLayouts = { currentScreen = SettingsNav.CustomLayoutList },
             onEditCustomLayout = { layout -> currentScreen = SettingsNav.CustomLayoutEditor(layout) },
             onEditCustomPalette = { currentScreen = SettingsNav.CustomPaletteEditor },
-            onManageBlockedWords = { currentScreen = SettingsNav.BlockedWords }
+            onManageBlockedWords = { currentScreen = SettingsNav.BlockedWords },
+            onManageLearnedWords = { currentScreen = SettingsNav.LearnedWords }
         )
         is SettingsNav.CustomLayoutList -> CustomLayoutListScreen(
             customLayoutManager = customLayoutManager,
@@ -115,6 +116,7 @@ fun SettingsScreen(
             onClearAll = { scope.launch { preferencesManager.clearBlockedWords() } },
             onBack = { currentScreen = SettingsNav.Main }
         )
+        is SettingsNav.LearnedWords -> LearnedWordsScreen(onBack = { currentScreen = SettingsNav.Main })
     }
 }
 
@@ -124,4 +126,5 @@ sealed class SettingsNav {
     data class CustomLayoutEditor(val layout: CustomLayout) : SettingsNav()
     data object CustomPaletteEditor : SettingsNav()
     data object BlockedWords : SettingsNav()
+    data object LearnedWords : SettingsNav()
 }

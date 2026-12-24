@@ -362,6 +362,52 @@ A **suggestion bar** displays up to 3 word suggestions above the dials. Suggesti
 - To unblock a word, to add words yourself, or to clear the list, open **Settings → Prediction → Blocked Words**.
 - On iOS, add words in the ERICK app. The keyboard's own settings can unblock words and clear the list.
 
+### Your Learned Words
+
+Open **Settings → Prediction → Learned Words** to see the words ERICK learned and how often you typed them. On iOS, open the settings in the ERICK app.
+
+- **Language**: the list shows one language at a time. A change in one language does not change another one.
+- **Search words** filters the list. Upper and lower case do not matter.
+- **Add** a word that you want ERICK to suggest. It is one word, without spaces or hyphens.
+- **Delete** a word with the bin beside it on Android, or swipe the word to the left on iOS. ERICK also forgets the word pairs with it. If the word is in the built-in dictionary, ERICK can still suggest it: [block it](#blocking-a-word) to stop that.
+- **Clear All Learned Words** forgets all words and word pairs of the language that you see. ERICK asks first, because you cannot undo it.
+- On iOS, the list stays empty while **Allow Full Access** is off, because the keyboard cannot share its words with the app.
+
+#### Export and Import
+
+- **Export** saves the words and word pairs of the language that you see in a file, and opens the share sheet. The file is plain text and can hold names and other private words. ERICK never sends it: you choose where it goes.
+- **Import** adds the words of such a file to the language that the file names. If a word is there already, the higher count stays. Nothing is deleted.
+- ERICK tells you how many words and word pairs it merged, and how many entries it skipped. If it cannot use the file, it says why, and changes nothing.
+
+#### The File Format
+
+The file is JSON in UTF-8, and you can edit it with a text editor:
+
+```json
+{
+  "format": "erick-learned-words",
+  "version": 1,
+  "language": "ENGLISH",
+  "words": [
+    {"word": "erick", "count": 7, "added": true},
+    {"word": "hello", "count": 3, "added": false}
+  ],
+  "pairs": [
+    {"first": "hello", "second": "erick", "count": 4}
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `format` | Always `erick-learned-words` |
+| `version` | Always `1` |
+| `language` | `ENGLISH`, `SPANISH`, `PORTUGUESE`, `FRENCH`, `GERMAN`, `ITALIAN`, `NORWEGIAN_BOKMAL`, `DANISH`, `SWEDISH`, or `FINNISH` |
+| `words` | The learned words. `word` is one word without spaces or hyphens. `count` is how often you typed it, a whole number from 1; a number above 1000000 counts as 1000000. `added` puts the word higher in the suggestions; without it, ERICK uses `false`. ERICK also sets it for a typed word that is not in its dictionary. |
+| `pairs` | Two words that you typed one after the other, with their `count`. ERICK uses them to suggest the next word. |
+
+The order of the fields does not matter, and ERICK ignores fields that it does not know. It skips an entry that is not valid. The file can be up to 5 MB.
+
 ---
 
 ## Custom Layout Creator
@@ -467,6 +513,7 @@ An iPhone cannot make a pulse longer, so there each type has its own kind of tap
 ### Prediction
 
 - **Blocked Words** - the words ERICK never suggests; add, unblock, or clear them (see [Blocking a Word](#blocking-a-word))
+- **Learned Words** - the words ERICK learned from you; search, add, delete, clear, export, or import them (see [Your Learned Words](#your-learned-words))
 
 ### Controller
 
@@ -524,7 +571,7 @@ ERICK is designed to work fully offline.
 - No analytics or tracking SDKs
 - No keystroke collection
 
-Your typed text stays on your device.
+Your typed text stays on your device. The one exception is a file that you make yourself: when you [export your learned words](#export-and-import), you choose where the file goes.
 
 ---
 

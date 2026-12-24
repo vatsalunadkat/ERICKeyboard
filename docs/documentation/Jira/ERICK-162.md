@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | In Progress |
 | **Type** | Story |
 | **Priority** | Medium |
 | **Story Points** | 8 |
-| **Assignee** | Vatsal Unadkat |
+| **Assignee** | Samiksha Bisen |
 | **Sprint** | Backlog |
 | **Parent Epic** | ERICK-77 Kotlin Shared Core |
 | **Labels** | feature, prediction, shared, android, ios, settings, user-dictionary |
@@ -88,8 +88,21 @@ A new screen accessible from Settings showing all user-learned words for the act
 - [ ] Users can import a dictionary file and merge it into their existing profile
 - [ ] Clear All action requires confirmation before executing
 - [ ] Feature works identically on Android and iOS
-- [ ] Learned profiles remain per-language isolated (editing English doesn't affect Spanish)
-- [ ] No network access required — fully offline
+- [x] Learned profiles remain per-language isolated (editing English doesn't affect Spanish)
+- [x] No network access required — fully offline
+
+---
+
+## Implementation Notes
+
+- The shared `LearnedWords` object has the rules, as functions on the stored text. Each platform reads the text, calls a function, and stores the result. The form of the stored text did not change.
+- The keyboard reads the stored text again before it learns a word or changes the language, and when it opens. Before, an open keyboard wrote a deleted word back.
+- The file names its language, and an import goes to that language, not to the one on the screen. The User Guide describes the file.
+- The exported file is plain text, and the screen says so. Android shares it with a `FileProvider` that is not exported and gives only the folder with the exported file. No permission was added.
+- A deleted word also leaves its word pairs. A word in the built-in dictionary can still be suggested; Blocked Words stops that.
+- There is no screen for word pairs. The export and the import include them.
+- The screen is not in the iOS keyboard's own settings. The empty list on iOS says how to turn on Allow Full Access.
+- Boxes still open above wait for the iOS build and a check by hand on both platforms.
 
 ---
 
