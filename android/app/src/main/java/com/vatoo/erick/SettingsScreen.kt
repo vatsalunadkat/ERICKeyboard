@@ -30,6 +30,7 @@ fun SettingsScreen(
     val keyboardHeightScale by preferencesManager.keyboardHeightScale.collectAsState(initial = KeyboardHeightScale.DEFAULT)
     val customPaletteColors by preferencesManager.customPaletteColors.collectAsState(initial = PreferencesManager.DEFAULT_CUSTOM_COLORS)
     val hapticFeedback by preferencesManager.hapticFeedback.collectAsState(initial = false)
+    val hapticLevels by preferencesManager.hapticLevels.collectAsState(initial = emptyMap())
     val typingSounds by preferencesManager.typingSounds.collectAsState(initial = false)
     val autoCapitalization by preferencesManager.autoCapitalization.collectAsState(initial = true)
     val doubleSpacePeriod by preferencesManager.doubleSpacePeriod.collectAsState(initial = true)
@@ -62,6 +63,7 @@ fun SettingsScreen(
             customPaletteColors = customPaletteColors,
             leftHandedMode = leftHandedMode,
             hapticFeedback = hapticFeedback,
+            hapticLevels = hapticLevels,
             typingSounds = typingSounds,
             autoCapitalization = autoCapitalization,
             doubleSpacePeriod = doubleSpacePeriod,

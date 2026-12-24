@@ -134,7 +134,7 @@ All core logic lives in `android/shared/src/commonMain/kotlin/` and compiles to:
 | **3 input modes** | Quick Type (fire on first release), Steady Type (fire when both dials return), One-Handed (lock left dial for one-handed use) |
 | **7 colorblind palettes** | Default, Okabe-Ito, Deuteranopia, Protanopia, Tritanopia, Pastel, Custom |
 | **Custom color palettes** | Full color editor with HSV sliders (Android) or native ColorPicker (iOS), hex/RGB input |
-| **Haptic feedback** | Toggleable vibration (strong for utility keys, light for letters) and system typing sounds |
+| **Haptic feedback** | Toggleable vibration with its own pattern and strength (Off, Light, Medium, Strong) for each of six action types, and system typing sounds |
 | **Dyslexia fonts** | OpenDyslexic, Atkinson Hyperlegible |
 | **Left-handed mode** | Swaps left/right dial functions |
 | **Light & dark themes** | System-aware + manual toggle |
@@ -262,6 +262,7 @@ interface KeyboardActionDelegate {
     fun commitText(text: String)
     fun sendInputAction(action: InputAction)
     fun onModeChanged(mode: KeyboardMode)
+    fun onHapticFeedback(type: HapticType)
     fun onSuggestionsUpdated(suggestions: List<String>)
     fun getCurrentWordPrefix(): String
 }

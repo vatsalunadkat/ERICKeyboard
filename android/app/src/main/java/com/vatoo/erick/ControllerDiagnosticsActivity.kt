@@ -69,6 +69,7 @@ import com.vatoo.erick.shared.DialSectionMode
 import com.vatoo.erick.shared.Direction
 import com.vatoo.erick.shared.InputAction
 import com.vatoo.erick.shared.InputMode
+import com.vatoo.erick.shared.HapticType
 import com.vatoo.erick.shared.KeyboardActionDelegate
 import com.vatoo.erick.shared.KeyboardMode
 import com.vatoo.erick.shared.KeyboardStateMachine
@@ -681,6 +682,7 @@ private object NoOpKeyboardDelegate : KeyboardActionDelegate {
     override fun sendInputAction(action: InputAction) = Unit
     override fun replaceTextBeforeCursor(charsToDelete: Int, text: String) = Unit
     override fun onModeChanged(mode: KeyboardMode) = Unit
+    override fun onHapticFeedback(type: HapticType) = Unit
     override fun onSuggestionsUpdated(suggestions: List<String>) = Unit
     override fun getCurrentWordPrefix(): String = ""
     override fun loadPredictionProfile(): String = ""

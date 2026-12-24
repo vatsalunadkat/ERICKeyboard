@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | In Progress |
 | **Type** | Story |
 | **Priority** | Low |
 | **Story Points** | 5 |
-| **Assignee** | Vatsal Unadkat |
+| **Assignee** | Samiksha Bisen |
 | **Sprint** | Backlog |
 | **Parent Epic** | ERICK-42 Keyboard UI & Visual Design |
 | **Labels** | feature, accessibility, feedback, android, ios, settings, haptics |
@@ -105,15 +105,28 @@ Feedback
 
 ## Acceptance Criteria
 
-- [ ] At least 5 distinct haptic categories can be independently configured
-- [ ] Each category supports Off / Light / Medium / Strong intensity
+- [x] At least 5 distinct haptic categories can be independently configured
+- [x] Each category supports Off / Light / Medium / Strong intensity
 - [ ] Different categories produce distinguishably different tactile patterns
-- [ ] Global haptic toggle still works as a master on/off switch
+- [x] Global haptic toggle still works as a master on/off switch
 - [ ] Controller rumble respects per-category settings where hardware supports it
-- [ ] Settings persist across keyboard restarts
-- [ ] "Reset to Defaults" restores the factory haptic configuration
+- [x] Settings persist across keyboard restarts
+- [x] "Reset to Defaults" restores the factory haptic configuration
 - [ ] Works on Android (API 26+ with graceful fallback) and iOS
 - [ ] Error/invalid chord feedback is distinguishable from successful commit feedback by feel alone
+
+---
+
+## Implementation Notes
+
+- The types, levels, defaults and patterns are in the shared `HapticFeedback.kt`. Each platform stores one string for each type, `haptic_level_<type>`, and plays the pattern.
+- `KeyboardStateMachine` reports an invalid chord, a Shift or a mode change the user made, and each deletion through `KeyboardActionDelegate.onHapticFeedback`. It also reports a single deletion, as a utility key, so that a held backspace never vibrates twice.
+- Shift counts as a utility key, as in the table above; Caps Lock, Symbols and the emoji panel are mode changes. Before this ticket, none of them vibrated.
+- Held delete is a sixth row in the settings, which the sketch above does not show.
+- The error pattern is for a chord without a character. Other actions without an effect give no error, and ERICK has no blocked words.
+- On iOS the feedback generators of UIKit have no pulse length. The type selects the generator style and the level sets the intensity. An error is three heavy impacts, because the system's error notification has no strength.
+- The iOS host app has no feedback section, so the rows are only in the settings of the keyboard.
+- The shared tests prove the box that is ticked. The other boxes wait for a check by hand: an emulator and a simulator do not vibrate, so the feel needs an Android phone, an iPhone and a controller with rumble.
 
 ---
 

@@ -11,6 +11,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.vatoo.erick.shared.CustomLayoutStorage
+import com.vatoo.erick.shared.HapticLevel
+import com.vatoo.erick.shared.HapticType
 import com.vatoo.erick.shared.KeyboardHeightScale
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -92,6 +94,8 @@ class PreferencesManager(private val context: Context) {
         const val PREDICTION_DOMAIN_GAMING = "gaming"
 
         const val DEFAULT_CONTROLLER_DEAD_ZONE = 0.25f
+
+        private fun hapticLevelKey(type: HapticType) = stringPreferencesKey(type.preferenceKey)
     }
 
     val layoutType: Flow<String> = context.dataStore.data
@@ -152,6 +156,11 @@ class PreferencesManager(private val context: Context) {
     val hapticFeedback: Flow<Boolean> = context.dataStore.data
         .map { preferences ->
             preferences[HAPTIC_FEEDBACK_KEY] ?: false
+        }
+
+    val hapticLevels: Flow<Map<HapticType, HapticLevel>> = context.dataStore.data
+        .map { preferences ->
+            HapticType.entries.associateWith { type -> type.levelForKey(preferences[hapticLevelKey(type)]) }
         }
 
     val typingSounds: Flow<Boolean> = context.dataStore.data
@@ -293,6 +302,18 @@ class PreferencesManager(private val context: Context) {
     suspend fun setHapticFeedback(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[HAPTIC_FEEDBACK_KEY] = enabled
+        }
+    }
+
+    suspend fun setHapticLevel(type: HapticType, level: HapticLevel) {
+        context.dataStore.edit { preferences ->
+            preferences[hapticLevelKey(type)] = level.key
+        }
+    }
+
+    suspend fun resetHapticLevels() {
+        context.dataStore.edit { preferences ->
+            HapticType.entries.forEach { type -> preferences.remove(hapticLevelKey(type)) }
         }
     }
 
