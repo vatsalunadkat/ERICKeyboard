@@ -238,6 +238,9 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             stateMachine.setAutoCapitalizationEnabled(enabled)
             updateLivePreview()
         }.launchIn(serviceScope)
+        preferencesManager.doubleSpacePeriod.onEach { enabled ->
+            stateMachine.setDoubleSpacePeriodEnabled(enabled)
+        }.launchIn(serviceScope)
 
         // Monitor 6-section dial mode preference
         preferencesManager.sixSectionDial.onEach { enabled ->

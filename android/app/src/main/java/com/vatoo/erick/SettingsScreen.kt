@@ -30,6 +30,7 @@ fun SettingsScreen(
     val hapticFeedback by preferencesManager.hapticFeedback.collectAsState(initial = false)
     val typingSounds by preferencesManager.typingSounds.collectAsState(initial = false)
     val autoCapitalization by preferencesManager.autoCapitalization.collectAsState(initial = true)
+    val doubleSpacePeriod by preferencesManager.doubleSpacePeriod.collectAsState(initial = true)
     val inputMode by preferencesManager.inputMode.collectAsState(initial = PreferencesManager.INPUT_MODE_INSTANT)
     val predictionDomain by preferencesManager.predictionDomain.collectAsState(initial = PreferencesManager.PREDICTION_DOMAIN_GENERAL)
     val sixSectionDial by preferencesManager.sixSectionDial.collectAsState(initial = false)
@@ -60,6 +61,7 @@ fun SettingsScreen(
             hapticFeedback = hapticFeedback,
             typingSounds = typingSounds,
             autoCapitalization = autoCapitalization,
+            doubleSpacePeriod = doubleSpacePeriod,
             inputMode = inputMode,
             predictionDomain = predictionDomain,
             sixSectionDial = sixSectionDial,
