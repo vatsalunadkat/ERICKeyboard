@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Keyboard UI
 - **Keyboard Height (Android and iOS)** - A new slider in Settings, Appearance, sets the keyboard height from 75% to 150% in steps of 5%. The default, 100%, keeps the current size. The dials stay round, so in portrait on a phone, where they already fill the width, a taller keyboard adds space around them and does not make them larger.
 
+### Stability
+- **iOS Keyboard Opens Again** - The iOS keyboard crashed each time it opened, because the shared code read a value before it was set. Android was not affected.
+
 ## [v2.2.0] - Current
 
 ## What's New

@@ -32,16 +32,6 @@ class KeyboardStateMachine(
     var currentSuggestions: List<String> = emptyList()
         private set
 
-    init {
-        predictionProfilesByLanguage = PredictionProfileBundle.deserialize(delegate.loadPredictionProfile()).toMutableMap()
-        processor.activeLanguage = currentLanguage
-        predictor = WordPredictionEngine.createWithDefaultDictionary(currentLanguage)
-        predictor.setPredictionDomain(currentPredictionDomain)
-        predictor.importLearnedProfile(predictionProfilesByLanguage[currentLanguage].orEmpty())
-        // Show default suggestions when keyboard first opens
-        updateSuggestions()
-    }
-
     // Core state
     private var leftActiveDir = Direction.NONE
     private var rightActiveDir = Direction.NONE
@@ -88,6 +78,17 @@ class KeyboardStateMachine(
     // Accelerating backspace state
     private var backspaceRepeatJob: Job? = null
     private var backspaceHoldFired = false  // true if hold-repeat already deleted chars
+
+    // Below every property: Kotlin/Native sets them in order, and updateSuggestions() crashes on one that is still null
+    init {
+        predictionProfilesByLanguage = PredictionProfileBundle.deserialize(delegate.loadPredictionProfile()).toMutableMap()
+        processor.activeLanguage = currentLanguage
+        predictor = WordPredictionEngine.createWithDefaultDictionary(currentLanguage)
+        predictor.setPredictionDomain(currentPredictionDomain)
+        predictor.importLearnedProfile(predictionProfilesByLanguage[currentLanguage].orEmpty())
+        // Show default suggestions when keyboard first opens
+        updateSuggestions()
+    }
 
     // Receives touch updates from the native platform
     fun handleTouch(x: Float, y: Float, isLeft: Boolean, actionDownOrMove: Boolean, actionUp: Boolean) {
