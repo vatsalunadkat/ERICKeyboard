@@ -835,6 +835,17 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         }
     }
 
+    override fun replaceTextBeforeCursor(charsToDelete: Int, text: String) {
+        currentInputConnection?.run {
+            beginBatchEdit()
+            deleteSurroundingText(charsToDelete, 0)
+            commitText(text, 1)
+            endBatchEdit()
+        }
+        performHaptic(strong = true)
+        playClickSound(soft = false)
+    }
+
     private fun performHaptic(strong: Boolean) {
         if (!hapticEnabled) return
         if (isDispatchingControllerInput) {

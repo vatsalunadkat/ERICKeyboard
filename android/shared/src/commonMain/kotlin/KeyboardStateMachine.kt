@@ -2,10 +2,14 @@ package com.vatoo.erick.shared
 
 import kotlinx.coroutines.*
 import kotlin.math.hypot
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 class KeyboardStateMachine(
     private val delegate: KeyboardActionDelegate,
-    private val coroutineScope: CoroutineScope // Lifecycle-bound scope provided by Android/iOS
+    private val coroutineScope: CoroutineScope, // Lifecycle-bound scope provided by Android/iOS
+    private val timeSource: TimeSource = TimeSource.Monotonic
 ) {
     private val processor = KeyboardLogic()
     private var currentLanguage = KeyboardLanguage.ENGLISH
@@ -57,6 +61,9 @@ class KeyboardStateMachine(
     private var autoCapitalizationEnabled = true
     private var autoShiftActive = false
     private var autoShiftSuppressedContext: String? = null
+    private var doubleSpacePeriodEnabled = true
+    // The last committed text and when, for double-tap shortcuts; any other input clears it
+    private var lastCommit: TimedCommit? = null
     var currentLayoutType = LayoutType.LOGICAL
         private set
     var currentPaletteType = ColorPaletteType.DEFAULT
@@ -191,6 +198,10 @@ class KeyboardStateMachine(
         if (enabled) {
             refreshAutoCapitalization()
         }
+    }
+
+    fun setDoubleSpacePeriodEnabled(enabled: Boolean) {
+        doubleSpacePeriodEnabled = enabled
     }
 
     fun refreshAutoCapitalization() {
@@ -452,12 +463,14 @@ class KeyboardStateMachine(
     private fun fireChord(left: Direction, right: Direction) {
         if (left == Direction.NONE || right == Direction.NONE) return
         isChordExecuted = true
+        lastCommit = null
         val modeBeforeCommit = currentMode
 
         val text = processor.getChordResult(left, right, currentMode, currentLayoutType, activeCustomLayout)
         if (text.isNotEmpty()) {
             delegate.commitText(text) // Tell the delegate to commit text!
             onTextCommitted(text)
+            recordCommit(text)
         }
 
         // After typing in shifted mode, revert to base mode
@@ -483,11 +496,14 @@ class KeyboardStateMachine(
     private fun executeSingleSwipe(dir: Direction) {
         val customLayout = if (currentLayoutType == LayoutType.CUSTOM) activeCustomLayout else null
         val result = processor.getSingleSwipeResult(dir, currentMode, customLayout)
+        val previousCommit = lastCommit
+        lastCommit = null
         when (result) {
             is String -> {
                 val modeBeforeCommit = currentMode
                 delegate.commitText(result)
                 onTextCommitted(result)
+                recordCommit(result)
                 if (modeBeforeCommit == KeyboardMode.SHIFTED && autoShiftActive) {
                     currentMode = KeyboardMode.NORMAL
                     autoShiftActive = false
@@ -538,9 +554,14 @@ class KeyboardStateMachine(
                         refreshAutoCapitalization()
                     }
                     InputAction.SPACE, InputAction.ENTER -> {
+                        if (result == InputAction.SPACE && isDoubleSpace(previousCommit)) {
+                            replaceSpaceWithPeriod()
+                            return
+                        }
                         delegate.sendInputAction(result)
                         onWordBoundary()
                         updateAutoCapitalizationAfterBoundaryAction(result)
+                        if (result == InputAction.SPACE) recordCommit(" ")
                     }
                     else -> {
                         delegate.sendInputAction(result)
@@ -560,6 +581,30 @@ class KeyboardStateMachine(
     }
 
     // --- Accelerating Backspace Hold Logic ---
+
+    // --- Double-Space Period ---
+
+    private fun recordCommit(text: String) {
+        lastCommit = TimedCommit(text, timeSource.markNow())
+    }
+
+    /** True when this Space follows another within the window, right after a word or a closing mark. */
+    private fun isDoubleSpace(previousCommit: TimedCommit?): Boolean {
+        if (!doubleSpacePeriodEnabled || previousCommit?.text != " ") return false
+        if (previousCommit.mark.elapsedNow() > DOUBLE_SPACE_WINDOW_MS.milliseconds) return false
+
+        // The editor has the last word: the cursor or the field may have changed since the first space
+        val before = delegate.getTextBeforeCursor(2)
+        return before.length == 2 && before[1] == ' ' &&
+            (before[0].isLetterOrDigit() || before[0] in DOUBLE_SPACE_CLOSING_MARKS)
+    }
+
+    private fun replaceSpaceWithPeriod() {
+        val replacement = ". "
+        delegate.replaceTextBeforeCursor(charsToDelete = 1, text = replacement)
+        onTextCommitted(replacement)
+        updateAutoCapitalizationAfterTextCommit()
+    }
 
     private fun isBackspaceDirection(dir: Direction): Boolean {
         val customLayout = if (currentLayoutType == LayoutType.CUSTOM) activeCustomLayout else null
@@ -589,6 +634,7 @@ class KeyboardStateMachine(
             // Phase 1: Initial delay before repeating (300ms)
             delay(300L)
             backspaceHoldFired = true
+            lastCommit = null
             // Phase 2: Character deletion at 100ms intervals (until 1.5s total = 1200ms more)
             val charRepeatEnd = 1200L // 1.5s total - 300ms initial = 1200ms of char repeats
             var elapsed = 0L
@@ -705,6 +751,7 @@ class KeyboardStateMachine(
         val leadingText = if (charsToDelete == 0 && shouldPrependSpaceBeforeSuggestion(textBeforeCursor)) " " else ""
         val trailingText = if (charsToDelete > 0 && shouldAppendTrailingSpace(textAfterCursor)) " " else ""
 
+        lastCommit = null
         finalizeCommittedWord(suggestion, boost = 2)
         wordBuffer.clear()
         // After accepting, show next-word predictions for the accepted word
@@ -870,4 +917,8 @@ private data class ControllerStickInput(
     val isActive: Boolean
 )
 
+private data class TimedCommit(val text: String, val mark: TimeMark)
+
 private const val AUTO_CAPITALIZATION_CONTEXT_LIMIT = 128
+private const val DOUBLE_SPACE_WINDOW_MS = 300
+private const val DOUBLE_SPACE_CLOSING_MARKS = "\"'\u201d\u2019\u00bb)]}"
