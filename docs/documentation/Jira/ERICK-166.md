@@ -6,7 +6,7 @@
 | **Type** | Story |
 | **Priority** | Medium |
 | **Story Points** | 5 |
-| **Assignee** | Vatsal Unadkat |
+| **Assignee** | Samiksha Bisen |
 | **Sprint** | Backlog |
 | **Parent Epic** | ERICK-77 Kotlin Shared Core |
 | **Labels** | feature, typing-quality, shared, android, ios, settings |
