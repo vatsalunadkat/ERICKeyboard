@@ -117,7 +117,7 @@ One large wheel with labels takes the place of both dials. It has 6 directions i
 - **Touch.** Lifting the finger chooses. Lifting it in the center cancels.
 - **Controller.** The stick returns to the center between the two flicks. Buttons for Back, Enter and opening the mode are extras, if the first test below shows that they reach the keyboard.
 - **Sending.** The phrase goes into the text field, and Enter comes next. "Send at once" is an option, off by default. Today Enter is a key press on Android and a new line on iOS, so whether it sends a message depends on the game.
-- **In and out.** A button in the top bar opens the mode, and the same button or Close leaves it. With a controller alone, opening the mode needs a controller button. If none reaches the keyboard, the acceptance criterion "entered with a controller" needs another way in, for example both sticks held down for a second, or it has to change.
+- **In and out.** A button in the top bar opens the mode, and the same button or Close leaves it. With a controller alone, opening the mode needs a controller button. If none reaches the keyboard, the acceptance criterion "entered with a controller" needs another way in, or it has to change. Every hold of both sticks already types a letter, so such a gesture is not free.
 - **Existing modes** keep their layouts.
 
 What it costs:
