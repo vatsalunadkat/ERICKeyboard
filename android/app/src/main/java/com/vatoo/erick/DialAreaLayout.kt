@@ -12,7 +12,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * The area below the top bar that holds the dials or the emoji panel.
+ * The area below the top bar that holds the dials, the emoji panel or the number pad.
  * Its height is the height the dials ask for, changed by the keyboard height setting.
  */
 class DialAreaLayout @JvmOverloads constructor(
@@ -39,7 +39,7 @@ class DialAreaLayout @JvmOverloads constructor(
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        // Measure the dials even while the emoji panel hides them, so both get the same height.
+        // Measure the dials even while a panel hides them, so all of them get the same height.
         // No height limit here: Android measures again inside the window that this height made,
         // and a limit would apply the scale a second time.
         measureChildWithMargins(dialRow, widthMeasureSpec, 0, UNLIMITED_HEIGHT, 0)

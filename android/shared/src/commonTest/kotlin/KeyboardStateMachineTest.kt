@@ -805,6 +805,333 @@ class KeyboardStateMachineTest {
         assertTrue(profiles.getValue(KeyboardLanguage.ENGLISH).contains("a\t1\t0"))
     }
 
+    @Test
+    fun togglingNumpadStoresAndRestoresPreviousMode() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        rightSwipe(stateMachine, x = -100f, y = -100f)
+        assertEquals(KeyboardMode.CAPS_LOCKED, stateMachine.currentMode)
+
+        stateMachine.toggleNumpad()
+
+        assertEquals(KeyboardMode.NUMPAD, stateMachine.currentMode)
+        assertEquals(KeyboardMode.NUMPAD, delegate.modeChanges.last())
+        assertTrue(stateMachine.isPanelOpen())
+
+        pressNumpadKeys(stateMachine, "5")
+        stateMachine.toggleNumpad()
+
+        assertEquals(KeyboardMode.CAPS_LOCKED, stateMachine.currentMode)
+        assertTrue(!stateMachine.isPanelOpen())
+        assertEquals(DialSectionMode.EIGHT_SECTION, stateMachine.getDialSectionMode())
+    }
+
+    @Test
+    fun numpadReturnsToSixSectionSymbols() = runTest {
+        val stateMachine = KeyboardStateMachine(RecordingDelegate(), this)
+        stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+        rightSwipe(stateMachine, x = -100f, y = -173.20508f)
+        assertEquals(KeyboardMode.SYMBOLS, stateMachine.currentMode)
+
+        stateMachine.toggleNumpad()
+        pressNumpadKeys(stateMachine, "5")
+        stateMachine.toggleNumpad()
+
+        assertEquals(KeyboardMode.SYMBOLS, stateMachine.currentMode)
+        assertEquals(DialSectionMode.SIX_SECTION, stateMachine.getDialSectionMode())
+    }
+
+    @Test
+    fun switchingBetweenPanelsKeepsTheLastDialMode() = runTest {
+        val stateMachine = KeyboardStateMachine(RecordingDelegate(), this)
+        rightSwipe(stateMachine, x = -100f, y = -100f)
+        assertEquals(KeyboardMode.CAPS_LOCKED, stateMachine.currentMode)
+
+        stateMachine.toggleNumpad()
+        stateMachine.toggleEmojiPanel()
+        assertEquals(KeyboardMode.EMOJI, stateMachine.currentMode)
+        stateMachine.toggleNumpad()
+        assertEquals(KeyboardMode.NUMPAD, stateMachine.currentMode)
+        stateMachine.toggleEmojiPanel()
+        stateMachine.toggleEmojiPanel()
+
+        assertEquals(KeyboardMode.CAPS_LOCKED, stateMachine.currentMode)
+    }
+
+    @Test
+    fun switchingToEightSectionBehindAPanelExitsSymbolsMode() = runTest {
+        val toggles = listOf(KeyboardStateMachine::toggleNumpad, KeyboardStateMachine::toggleEmojiPanel)
+        for (toggle in toggles) {
+            val stateMachine = KeyboardStateMachine(RecordingDelegate(textBeforeCursor = "a"), this)
+            stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+            rightSwipe(stateMachine, x = -100f, y = -173.20508f)
+            assertEquals(KeyboardMode.SYMBOLS, stateMachine.currentMode)
+
+            toggle(stateMachine)
+            stateMachine.setDialSectionMode(DialSectionMode.EIGHT_SECTION)
+            assertTrue(stateMachine.isPanelOpen())
+            toggle(stateMachine)
+
+            assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
+        }
+    }
+
+    @Test
+    fun dialInputIsIgnoredInNumpadMode() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.toggleNumpad()
+
+        pressLeft(stateMachine, x = 0f, y = -100f)
+        rightSwipe(stateMachine, x = 0f, y = -100f)
+        releaseLeft(stateMachine)
+        stateMachine.handleControllerInput(0f, -1f, 0f, -1f)
+        stateMachine.handleControllerInput(0f, 0f, 0f, 0f)
+
+        assertEquals(KeyboardMode.NUMPAD, stateMachine.currentMode)
+        assertTrue(delegate.committedTexts.isEmpty())
+        assertTrue(delegate.inputActions.isEmpty())
+        assertTrue(stateMachine.areBothDialsAtHome())
+        assertEquals("", stateMachine.getPreviewText())
+        assertTrue(stateMachine.getCharactersForDirection(Direction.N).isEmpty())
+        assertTrue(stateMachine.getCharactersAtPosition(Direction.N).isEmpty())
+    }
+
+    @Test
+    fun numpadCommitsTextAndSpace() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.toggleNumpad()
+
+        pressNumpadKeys(stateMachine, "5", "+", ".")
+        stateMachine.commitNumpadKey(numpadSpace)
+
+        assertEquals(listOf("5", "+", "."), delegate.committedTexts)
+        assertEquals(listOf(InputAction.SPACE), delegate.inputActions)
+        assertEquals("5+. ", delegate.textBeforeCursor)
+        assertEquals(KeyboardMode.NUMPAD, stateMachine.currentMode)
+    }
+
+    @Test
+    fun numpadKeysDoNothingWhenThePadIsClosed() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "a")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+
+        pressNumpadKeys(stateMachine, "5")
+        stateMachine.pressNumpadBackspace()
+        stateMachine.releaseNumpadBackspace()
+        advanceTimeBy(1000)
+        runCurrent()
+
+        assertEquals("a", delegate.textBeforeCursor)
+    }
+
+    @Test
+    fun suggestionsPauseOnTheNumpadAndFollowItsText() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        pressLeft(stateMachine, x = 0f, y = -100f)
+        rightSwipe(stateMachine, x = 0f, y = -100f)
+        releaseLeft(stateMachine)
+        assertEquals("a", stateMachine.getCurrentWordBuffer())
+
+        stateMachine.toggleNumpad()
+        assertTrue(stateMachine.currentSuggestions.isEmpty())
+        assertEquals(emptyList(), delegate.suggestionsSnapshots.last())
+
+        pressNumpadKeys(stateMachine, "5")
+        assertEquals("a5", stateMachine.getCurrentWordBuffer())
+        pressNumpadKeys(stateMachine, ",")
+        assertEquals("", stateMachine.getCurrentWordBuffer())
+        assertTrue(stateMachine.currentSuggestions.isEmpty())
+
+        stateMachine.toggleNumpad()
+        assertTrue(stateMachine.isNextWordMode)
+        assertTrue(stateMachine.currentSuggestions.isNotEmpty())
+        assertEquals(stateMachine.currentSuggestions, delegate.suggestionsSnapshots.last())
+    }
+
+    @Test
+    fun numbersAreNotLearned() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.toggleNumpad()
+
+        pressNumpadKeys(stateMachine, "4", "0", "7", "1")
+        stateMachine.commitNumpadKey(numpadSpace)
+        pressNumpadKeys(stateMachine, "4", "0", "7", "1", ".")
+        stateMachine.toggleNumpad()
+
+        assertTrue("4071" !in delegate.serializedPredictionProfile)
+        assertTrue("4071" !in stateMachine.currentSuggestions)
+    }
+
+    @Test
+    fun numpadTextUpdatesAutoCapitalizationBehindThePad() = runTest {
+        // Text before the cursor, keys, and the mode of the dials after the pad closes
+        val cases = listOf(
+            Triple("", "5", KeyboardMode.NORMAL),
+            Triple("", "", KeyboardMode.SHIFTED),
+            Triple("Hi", ". ", KeyboardMode.SHIFTED),
+            Triple("Hi", ".", KeyboardMode.NORMAL),
+            Triple("Hi. ", "5", KeyboardMode.NORMAL),
+        )
+        for ((before, keys, expected) in cases) {
+            val delegate = RecordingDelegate(textBeforeCursor = before)
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.refreshAutoCapitalization()
+
+            stateMachine.toggleNumpad()
+            for (key in keys) {
+                if (key == ' ') stateMachine.commitNumpadKey(numpadSpace) else pressNumpadKeys(stateMachine, key.toString())
+            }
+            assertEquals(KeyboardMode.NUMPAD, stateMachine.currentMode)
+            stateMachine.toggleNumpad()
+
+            assertEquals(expected, stateMachine.currentMode, "\"$before\" then \"$keys\"")
+        }
+    }
+
+    @Test
+    fun manualShiftSurvivesTheNumpad() = runTest {
+        val stateMachine = KeyboardStateMachine(RecordingDelegate(textBeforeCursor = "Hi"), this)
+        rightSwipe(stateMachine, x = -100f, y = 100f)
+        assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode)
+
+        stateMachine.toggleNumpad()
+        pressNumpadKeys(stateMachine, "5")
+        stateMachine.toggleNumpad()
+
+        assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode)
+    }
+
+    @Test
+    fun turningAutoCapitalizationOffBehindTheNumpadRemovesItsShift() = runTest {
+        val stateMachine = KeyboardStateMachine(RecordingDelegate(), this)
+        stateMachine.refreshAutoCapitalization()
+        assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode)
+
+        stateMachine.toggleNumpad()
+        stateMachine.setAutoCapitalizationEnabled(false)
+        assertEquals(KeyboardMode.NUMPAD, stateMachine.currentMode)
+        stateMachine.toggleNumpad()
+
+        assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
+    }
+
+    @Test
+    fun quickSpacesOnTheNumpadStaySpaces() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "5")
+        val stateMachine = KeyboardStateMachine(delegate, this, TestTimeSource())
+        stateMachine.toggleNumpad()
+
+        stateMachine.commitNumpadKey(numpadSpace)
+        stateMachine.commitNumpadKey(numpadSpace)
+        assertEquals("5  ", delegate.textBeforeCursor)
+
+        // One space on the pad and one on the dials are not a double space either, in both orders
+        for (padFirst in listOf(true, false)) {
+            delegate.textBeforeCursor = "5"
+            if (padFirst) stateMachine.commitNumpadKey(numpadSpace)
+            stateMachine.toggleNumpad()
+            swipeSpace(stateMachine)
+            stateMachine.toggleNumpad()
+            if (!padFirst) stateMachine.commitNumpadKey(numpadSpace)
+            assertEquals("5  ", delegate.textBeforeCursor, "pad first: $padFirst")
+        }
+    }
+
+    @Test
+    fun shortTapOnNumpadBackspaceDeletesOneCharacter() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.toggleNumpad()
+        pressNumpadKeys(stateMachine, "5", "6")
+
+        stateMachine.pressNumpadBackspace()
+        advanceTimeBy(299)
+        runCurrent()
+        assertEquals(emptyList(), delegate.inputActions)
+        stateMachine.releaseNumpadBackspace()
+        advanceTimeBy(1000)
+        runCurrent()
+
+        assertEquals(listOf(InputAction.BACKSPACE), delegate.inputActions)
+        assertEquals("5", delegate.textBeforeCursor)
+        assertEquals("5", stateMachine.getCurrentWordBuffer())
+    }
+
+    @Test
+    fun heldNumpadBackspaceRepeatsLikeTheDials() = runTest {
+        val dialDelegate = RecordingDelegate(textBeforeCursor = "5".repeat(40))
+        val dials = KeyboardStateMachine(dialDelegate, this)
+        val padDelegate = RecordingDelegate(textBeforeCursor = "5".repeat(40))
+        val pad = KeyboardStateMachine(padDelegate, this)
+        pad.toggleNumpad()
+
+        dials.handleTouch(-100f, 0f, isLeft = false, actionDownOrMove = true, actionUp = false)
+        pad.pressNumpadBackspace()
+        for (step in 1..40) {
+            advanceTimeBy(100)
+            runCurrent()
+            assertEquals(dialDelegate.inputActions, padDelegate.inputActions, "after ${step * 100} ms")
+        }
+        assertTrue(InputAction.DELETE_WORD in padDelegate.inputActions)
+
+        dials.handleTouch(0f, 0f, isLeft = false, actionDownOrMove = false, actionUp = true)
+        pad.releaseNumpadBackspace()
+        val deletions = padDelegate.inputActions.size
+        advanceTimeBy(1000)
+        runCurrent()
+
+        // The release after a hold deletes nothing more
+        assertEquals(deletions, padDelegate.inputActions.size)
+        assertEquals(pad.getCurrentWordBuffer(), padDelegate.textBeforeCursor)
+    }
+
+    @Test
+    fun deletingEverythingOnTheNumpadShiftsTheNextLetter() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "5")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.toggleNumpad()
+
+        stateMachine.pressNumpadBackspace()
+        stateMachine.releaseNumpadBackspace()
+        stateMachine.toggleNumpad()
+
+        assertEquals("", delegate.textBeforeCursor)
+        assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode)
+    }
+
+    @Test
+    fun leavingTheNumpadStopsAHeldBackspace() = runTest {
+        val toggles = listOf(KeyboardStateMachine::toggleNumpad, KeyboardStateMachine::toggleEmojiPanel)
+        for (toggle in toggles) {
+            val delegate = RecordingDelegate(textBeforeCursor = "5".repeat(40))
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.toggleNumpad()
+            stateMachine.pressNumpadBackspace()
+            advanceTimeBy(500)
+            runCurrent()
+
+            toggle(stateMachine)
+            val deletions = delegate.inputActions.size
+            advanceTimeBy(1000)
+            runCurrent()
+            // The finger leaves the key only after the pad is gone
+            stateMachine.releaseNumpadBackspace()
+
+            assertTrue(deletions > 0)
+            assertEquals(deletions, delegate.inputActions.size)
+        }
+    }
+
+    private val numpadSpace = NumpadKey("Space", NumpadAction.SPACE)
+
+    private fun pressNumpadKeys(stateMachine: KeyboardStateMachine, vararg texts: String) {
+        texts.forEach { stateMachine.commitNumpadKey(NumpadKey(it)) }
+    }
+
     private fun pressLeft(stateMachine: KeyboardStateMachine, x: Float, y: Float) {
         stateMachine.handleTouch(x, y, isLeft = true, actionDownOrMove = true, actionUp = false)
     }

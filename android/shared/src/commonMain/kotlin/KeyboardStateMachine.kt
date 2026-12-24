@@ -76,7 +76,15 @@ class KeyboardStateMachine(
 
     // Symbols mode: remembers the mode before entering symbols
     private var preSymbolsMode = KeyboardMode.NORMAL
-    private var preEmojiMode = KeyboardMode.NORMAL
+
+    // The mode of the dials before a panel, the emoji panel or the number pad, took their place
+    private var lastDialMode = KeyboardMode.NORMAL
+    // The mode of the dials, also while a panel is open
+    private var dialMode: KeyboardMode
+        get() = if (isPanelOpen()) lastDialMode else currentMode
+        set(value) {
+            if (isPanelOpen()) lastDialMode = value else currentMode = value
+        }
 
     // Input mode
     var inputMode = InputMode.INSTANT
@@ -96,7 +104,7 @@ class KeyboardStateMachine(
 
     // Receives touch updates from the native platform
     fun handleTouch(x: Float, y: Float, isLeft: Boolean, actionDownOrMove: Boolean, actionUp: Boolean) {
-        if (currentMode == KeyboardMode.EMOJI) {
+        if (isPanelOpen()) {
             return
         }
 
@@ -125,7 +133,7 @@ class KeyboardStateMachine(
     }
 
     fun handleControllerInput(leftX: Float, leftY: Float, rightX: Float, rightY: Float) {
-        if (currentMode == KeyboardMode.EMOJI) {
+        if (isPanelOpen()) {
             return
         }
 
@@ -159,22 +167,74 @@ class KeyboardStateMachine(
         processor.dialSectionMode = mode
         // If switching from 6-section to 8-section while in symbols mode, exit symbols
         if (mode == DialSectionMode.EIGHT_SECTION &&
-            (currentMode == KeyboardMode.SYMBOLS || currentMode == KeyboardMode.SYMBOLS_SHIFTED)) {
-            currentMode = KeyboardMode.NORMAL
+            (dialMode == KeyboardMode.SYMBOLS || dialMode == KeyboardMode.SYMBOLS_SHIFTED)) {
+            dialMode = KeyboardMode.NORMAL
         }
     }
 
-    fun toggleEmojiPanel() {
-        if (currentMode == KeyboardMode.EMOJI) {
-            currentMode = preEmojiMode
+    fun toggleEmojiPanel() = togglePanel(KeyboardMode.EMOJI)
+
+    fun toggleNumpad() = togglePanel(KeyboardMode.NUMPAD)
+
+    /** Whether the emoji panel or the number pad is in the place of the dials. */
+    fun isPanelOpen(): Boolean = currentMode == KeyboardMode.EMOJI || currentMode == KeyboardMode.NUMPAD
+
+    private fun togglePanel(panel: KeyboardMode) {
+        // Only the number pad runs its backspace here, and it closes while the key may still be held
+        if (currentMode == KeyboardMode.NUMPAD && backspaceRepeatJob != null) {
+            cancelBackspaceRepeat()
+            refreshAutoCapitalization()
+        }
+        if (currentMode == panel) {
+            currentMode = lastDialMode
             updateSuggestions()
         } else {
-            preEmojiMode = currentMode
+            if (!isPanelOpen()) lastDialMode = currentMode
             clearTransientInputState()
-            currentMode = KeyboardMode.EMOJI
+            currentMode = panel
             suppressSuggestions()
         }
         delegate.onHapticFeedback(HapticType.MODE_CHANGES)
+    }
+
+    // --- Number Pad ---
+
+    /** Types a text key or Space. The panel itself handles its page key, and Backspace has a press and a release. */
+    fun commitNumpadKey(key: NumpadKey) {
+        if (currentMode != KeyboardMode.NUMPAD) return
+        // Not recorded as the last commit: two quick spaces on the pad stay two spaces
+        lastCommit = null
+        when (key.action) {
+            null -> {
+                delegate.commitText(key.label)
+                onTextCommitted(key.label)
+                updateAutoCapitalizationAfterTextCommit()
+            }
+            NumpadAction.SPACE -> {
+                delegate.sendInputAction(InputAction.SPACE)
+                onWordBoundary()
+                updateAutoCapitalizationAfterBoundaryAction(InputAction.SPACE)
+            }
+            NumpadAction.BACKSPACE, NumpadAction.CHANGE_PAGE -> { /* no text */ }
+        }
+    }
+
+    fun pressNumpadBackspace() {
+        if (currentMode != KeyboardMode.NUMPAD || backspaceRepeatJob != null) return
+        lastCommit = null
+        startBackspaceRepeat()
+    }
+
+    /** Deletes one character after a short tap. A hold has already deleted, so its release only stops it. */
+    fun releaseNumpadBackspace() {
+        if (currentMode != KeyboardMode.NUMPAD || backspaceRepeatJob == null) return
+        val wasHold = backspaceHoldFired
+        cancelBackspaceRepeat()
+        if (!wasHold) {
+            sendDeletion(InputAction.BACKSPACE, HapticType.UTILITY_KEYS)
+            onBackspace()
+        }
+        refreshAutoCapitalization()
     }
 
     fun getDialSectionMode(): DialSectionMode = processor.dialSectionMode
@@ -203,8 +263,8 @@ class KeyboardStateMachine(
     fun setAutoCapitalizationEnabled(enabled: Boolean) {
         autoCapitalizationEnabled = enabled
         autoShiftSuppressedContext = null
-        if (!enabled && autoShiftActive && currentMode == KeyboardMode.SHIFTED) {
-            currentMode = KeyboardMode.NORMAL
+        if (!enabled && autoShiftActive && dialMode == KeyboardMode.SHIFTED) {
+            dialMode = KeyboardMode.NORMAL
         }
         autoShiftActive = false
         if (enabled) {
@@ -246,7 +306,7 @@ class KeyboardStateMachine(
 
     // Returns the live preview character for UI rendering
     fun getPreviewText(): String {
-        if (currentMode == KeyboardMode.EMOJI) {
+        if (isPanelOpen()) {
             return ""
         }
 
@@ -261,7 +321,7 @@ class KeyboardStateMachine(
     }
 
     fun getCharactersForDirection(dir: Direction): List<String> {
-        if (currentMode == KeyboardMode.EMOJI) {
+        if (isPanelOpen()) {
             return emptyList()
         }
 
@@ -269,7 +329,7 @@ class KeyboardStateMachine(
     }
 
     fun getCharactersAtPosition(rightDir: Direction): List<Pair<Direction, String>> {
-        if (currentMode == KeyboardMode.EMOJI) {
+        if (isPanelOpen()) {
             return emptyList()
         }
 
@@ -492,7 +552,7 @@ class KeyboardStateMachine(
         when (modeBeforeCommit) {
             KeyboardMode.SHIFTED -> currentMode = KeyboardMode.NORMAL
             KeyboardMode.SYMBOLS_SHIFTED -> currentMode = KeyboardMode.SYMBOLS
-            KeyboardMode.EMOJI -> currentMode = preEmojiMode
+            KeyboardMode.EMOJI, KeyboardMode.NUMPAD -> currentMode = lastDialMode
             else -> { /* stay in current mode */ }
         }
         if (modeBeforeCommit == KeyboardMode.SHIFTED) {
@@ -535,7 +595,7 @@ class KeyboardStateMachine(
                             KeyboardMode.CAPS_LOCKED -> currentMode = KeyboardMode.NORMAL
                             KeyboardMode.SYMBOLS -> currentMode = KeyboardMode.SYMBOLS_SHIFTED
                             KeyboardMode.SYMBOLS_SHIFTED -> currentMode = KeyboardMode.SYMBOLS
-                            KeyboardMode.EMOJI -> currentMode = preEmojiMode
+                            KeyboardMode.EMOJI, KeyboardMode.NUMPAD -> currentMode = lastDialMode
                         }
                         if (wasAutoShiftActive && currentMode == KeyboardMode.NORMAL) {
                             autoShiftSuppressedContext = autoCapitalizationContextKey(
@@ -743,7 +803,7 @@ class KeyboardStateMachine(
     }
 
     private fun updateSuggestions() {
-        if (currentMode == KeyboardMode.EMOJI) {
+        if (isPanelOpen()) {
             return
         }
 
@@ -797,6 +857,11 @@ class KeyboardStateMachine(
     private fun finalizeCommittedWord(word: String, boost: Int = 1) {
         val normalizedWord = normalizeWord(word)
         if (normalizedWord.isBlank()) return
+        // A number can be a PIN or a card number: never store it or suggest it
+        if (normalizedWord.none { it.isLetter() }) {
+            lastCompletedWord = ""
+            return
+        }
 
         val isNewWord = !predictor.contains(normalizedWord)
         predictor.learnWord(normalizedWord, count = boost, userAdded = isNewWord)
@@ -852,11 +917,11 @@ class KeyboardStateMachine(
     }
 
     private fun updateAutoCapitalizationFromContext(textBeforeCursor: String, allowTerminalPunctuation: Boolean) {
-        if (!autoCapitalizationEnabled || currentMode in listOf(
+        // Text from the number pad moves the shift behind the pad, as text from the dials does
+        if (!autoCapitalizationEnabled || currentMode == KeyboardMode.EMOJI || dialMode in listOf(
                 KeyboardMode.CAPS_LOCKED,
                 KeyboardMode.SYMBOLS,
-                KeyboardMode.SYMBOLS_SHIFTED,
-                KeyboardMode.EMOJI
+                KeyboardMode.SYMBOLS_SHIFTED
             )) {
             autoShiftActive = false
             return
@@ -864,14 +929,14 @@ class KeyboardStateMachine(
 
         val contextKey = autoCapitalizationContextKey(textBeforeCursor)
         if (shouldAutoCapitalize(textBeforeCursor, allowTerminalPunctuation)) {
-            if (currentMode == KeyboardMode.NORMAL && autoShiftSuppressedContext != contextKey) {
-                currentMode = KeyboardMode.SHIFTED
+            if (dialMode == KeyboardMode.NORMAL && autoShiftSuppressedContext != contextKey) {
+                dialMode = KeyboardMode.SHIFTED
                 autoShiftActive = true
             }
         } else {
             if (autoShiftActive) {
-                if (currentMode == KeyboardMode.SHIFTED) {
-                    currentMode = KeyboardMode.NORMAL
+                if (dialMode == KeyboardMode.SHIFTED) {
+                    dialMode = KeyboardMode.NORMAL
                 }
                 autoShiftActive = false
             }

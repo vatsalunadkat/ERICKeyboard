@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | In Progress |
 | **Type** | Story |
 | **Priority** | Medium |
 | **Story Points** | 8 |
-| **Assignee** | Vatsal Unadkat |
+| **Assignee** | Samiksha Bisen |
 | **Sprint** | Backlog |
 | **Parent Epic** | ERICK-42 Keyboard UI & Visual Design |
 | **Labels** | feature, ui, shared, android, ios, accessibility, input-modes |
@@ -100,14 +100,26 @@ Multiple ways to enter number pad mode:
 
 - [ ] Numpad mode is accessible via a button in the keyboard top bar
 - [ ] Numpad displays digits 0-9 with large accessible touch targets
-- [ ] Backspace works with accelerating behavior matching dial backspace
+- [x] Backspace works with accelerating behavior matching dial backspace
 - [ ] Additional symbols (+, -, *, /, #, etc.) are accessible from numpad mode
-- [ ] Decimal point (`.`) and comma (`,`) available for numeric entry
+- [x] Decimal point (`.`) and comma (`,`) available for numeric entry
 - [ ] `ABC` button returns to the chord keyboard
 - [ ] Keyboard height does not change when entering numpad mode
 - [ ] Numpad respects active theme and color scheme
 - [ ] Works identically on Android and iOS
-- [ ] Works in both 8-section and 6-section base modes (numpad replaces either)
+- [x] Works in both 8-section and 6-section base modes (numpad replaces either)
+
+---
+
+## Implementation Notes
+
+- The pad is a mode of the shared state machine, `KeyboardMode.NUMPAD`, built like the emoji mode. Both panels return to the last mode of the dials, also when the user goes from one to the other.
+- The keys are in the shared `NumpadLayout.kt`. Page 1 has the digits, `.`, `,`, `+` and `-`. Page 2 has more symbols and Space. The `#+=` and `123` keys change the page.
+- The pad has no `ABC` key of its own. The `123` button in the top bar shows `ABC` while the pad is open.
+- **The keys can be lower than 48:** four rows share the dial area without dead space. On a phone that is 360 units wide, that gives about 47 for each row, and less at a keyboard height below 100%. A taller keyboard would break the rule that the height does not change.
+- Suggestions are hidden while the pad is open, as in the emoji mode.
+- A number is never learned as a word, from the pad or from the dials, because it can be a PIN or a card number.
+- The boxes above that are still open wait for the iOS build and a check by hand on both platforms.
 
 ---
 

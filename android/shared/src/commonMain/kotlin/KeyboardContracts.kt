@@ -7,7 +7,7 @@ enum class Direction {
 
 // 2. Mode definitions
 enum class KeyboardMode {
-    NORMAL, SHIFTED, CAPS_LOCKED, SYMBOLS, SYMBOLS_SHIFTED, EMOJI
+    NORMAL, SHIFTED, CAPS_LOCKED, SYMBOLS, SYMBOLS_SHIFTED, EMOJI, NUMPAD
 }
 
 // 2.1 Dial section count

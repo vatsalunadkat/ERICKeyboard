@@ -76,6 +76,14 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             self?.startEmojiBackspaceRepeat()
         } onEmojiBackspacePressEnded: { [weak self] in
             self?.stopEmojiBackspaceRepeat()
+        } onNumpadButtonTapped: { [weak self] in
+            self?.stateMachine.toggleNumpad()
+        } onNumpadKey: { [weak self] key in
+            self?.stateMachine.commitNumpadKey(key: key)
+        } onNumpadBackspacePressStarted: { [weak self] in
+            self?.stateMachine.pressNumpadBackspace()
+        } onNumpadBackspacePressEnded: { [weak self] in
+            self?.stateMachine.releaseNumpadBackspace()
         }
         
         // Use UIHostingController to wrap SwiftUI into a traditional UIKit View
@@ -118,6 +126,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         controllerBridgeTimer?.invalidate()
         controllerBridgeTimer = nil
         stopEmojiBackspaceRepeat()
+        stateMachine.releaseNumpadBackspace()
         stopControllerHaptics()
     }
     
@@ -400,13 +409,14 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     func onModeChanged(mode: KeyboardMode) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
-            if mode == .emoji || self.mirroredMode == .emoji {
+            let newMode = self.wheelMode(for: mode)
+            if newMode.isPanel || self.mirroredMode.isPanel {
                 self.mirroredLeftDirection = .none
                 self.mirroredRightDirection = .none
                 self.mirroredChordExecuted = false
                 self.stopEmojiBackspaceRepeat()
             }
-            self.mirroredMode = self.wheelMode(for: mode)
+            self.mirroredMode = newMode
             self.refreshViewState()
         }
     }
@@ -891,7 +901,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         viewModel.isEfficiency = isEfficiencyLayout
         viewModel.colorPaletteKey = currentColorPaletteKey
         viewModel.bothDialsAtHome = stateMachine.areBothDialsAtHome()
-        if !viewModel.bothDialsAtHome || mirroredMode == .emoji {
+        if !viewModel.bothDialsAtHome || mirroredMode.isPanel {
             dismissBlockPrompt()
         }
         viewModel.lockedLeftDirection = wheelDirection(for: stateMachine.lockedLeftDir)
@@ -1189,6 +1199,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         case .symbols: return .symbols
         case .symbolsShifted: return .symbolsShifted
         case .emoji: return .emoji
+        case .numpad: return .numpad
         }
     }
 
@@ -1200,6 +1211,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         case .symbols: return .symbols
         case .symbolsShifted: return .symbolsShifted
         case .emoji: return .emoji
+        case .numpad: return .numpad
         default: return .normal
         }
     }

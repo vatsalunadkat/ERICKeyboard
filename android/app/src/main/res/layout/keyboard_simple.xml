@@ -9,7 +9,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Top bar: emoji button (left) | preview/suggestions (center) | settings (right) -->
+        <!-- Top bar: emoji and number pad buttons (left) | preview/suggestions (center) | settings (right) -->
         <FrameLayout
             android:id="@+id/live_preview_container"
             android:layout_width="match_parent"
@@ -30,11 +30,27 @@
                 android:focusable="true"
                 android:importantForAccessibility="yes" />
 
+            <TextView
+                android:id="@+id/btn_numpad"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_gravity="start|center_vertical"
+                android:layout_marginStart="40dp"
+                android:gravity="center"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:maxLines="1"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <!-- The start margin centers the capsule between the buttons on both sides -->
             <LinearLayout
                 android:id="@+id/live_preview_capsule"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
+                android:layout_marginStart="18dp"
                 android:orientation="horizontal"
                 android:clipChildren="false"
                 android:clipToPadding="false"
@@ -52,8 +68,8 @@
                 android:orientation="horizontal"
                 android:gravity="center"
                 android:visibility="gone"
-                android:paddingStart="44dp"
-                android:paddingEnd="44dp">
+                android:layout_marginStart="80dp"
+                android:layout_marginEnd="44dp">
 
                 <TextView
                     android:id="@+id/suggestion_label"
@@ -122,8 +138,8 @@
                 android:orientation="horizontal"
                 android:gravity="center"
                 android:visibility="gone"
-                android:paddingStart="44dp"
-                android:paddingEnd="44dp">
+                android:layout_marginStart="80dp"
+                android:layout_marginEnd="44dp">
 
                 <TextView
                     android:id="@+id/block_prompt_text"

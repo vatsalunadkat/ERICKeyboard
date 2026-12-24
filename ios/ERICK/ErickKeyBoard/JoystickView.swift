@@ -56,6 +56,12 @@ enum WheelMode {
     case symbols
     case symbolsShifted
     case emoji
+    case numpad
+
+    /// A panel, the emoji panel or the number pad, takes the place of the dials.
+    var isPanel: Bool {
+        self == .emoji || self == .numpad
+    }
 
     var usesShiftedSymbols: Bool {
         self == .shifted || self == .capsLocked || self == .symbolsShifted
@@ -131,6 +137,7 @@ private enum LeftWheelSharedMapping {
         case .symbols: return .symbols
         case .symbolsShifted: return .symbolsShifted
         case .emoji: return .emoji
+        case .numpad: return .numpad
         }
     }
 }

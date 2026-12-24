@@ -1,4 +1,5 @@
 import SwiftUI
+import SharedKeyboard
 
 struct KeyboardContainerView: View {
     @AppStorage("keyboard_language", store: SettingsView.appGroupDefaults) private var keyboardLanguage: String = "english"
@@ -13,6 +14,10 @@ struct KeyboardContainerView: View {
     var onEmojiCommitText: (String) -> Void
     var onEmojiBackspacePressStarted: () -> Void
     var onEmojiBackspacePressEnded: () -> Void
+    var onNumpadButtonTapped: () -> Void
+    var onNumpadKey: (NumpadKey) -> Void
+    var onNumpadBackspacePressStarted: () -> Void
+    var onNumpadBackspacePressEnded: () -> Void
 
     @State private var showSettings = false
 
@@ -45,6 +50,18 @@ struct KeyboardContainerView: View {
                             onReturnToKeyboard: onEmojiButtonTapped,
                             onBackspacePressStarted: onEmojiBackspacePressStarted,
                             onBackspacePressEnded: onEmojiBackspacePressEnded
+                        )
+                        .frame(width: geometry.size.width - (horizontalPadding * 2), height: availableHeight)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                    } else if viewModel.keyboardMode == .numpad {
+                        NumpadPanelView(
+                            isDarkMode: viewModel.isDarkMode,
+                            isPureBlack: viewModel.isPureBlack,
+                            fontPreference: viewModel.fontPreference,
+                            languageKey: keyboardLanguage,
+                            onKey: onNumpadKey,
+                            onBackspacePressStarted: onNumpadBackspacePressStarted,
+                            onBackspacePressEnded: onNumpadBackspacePressEnded
                         )
                         .frame(width: geometry.size.width - (horizontalPadding * 2), height: availableHeight)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
@@ -98,34 +115,27 @@ struct KeyboardContainerView: View {
             .allowsHitTesting(!showSettings)
 
             HStack(spacing: 0) {
-                Button(action: onEmojiButtonTapped) {
-                    Text(viewModel.keyboardMode == .emoji ? "ABC" : "😀")
-                        .font(
-                            .system(
-                                size: viewModel.keyboardMode == .emoji ? 13 : 22,
-                                weight: .bold,
-                                design: .rounded
-                            )
-                        )
-                        .foregroundColor(viewModel.isDarkMode ? .white : Color(hex: "#1E1E1E"))
-                        .frame(width: 36, height: 32)
-                        .background(
-                            Capsule()
-                                .fill(viewModel.isPureBlack ? AmoledColors.raised : viewModel.isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
-                        )
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(
-                    erickText(
-                        viewModel.keyboardMode == .emoji ? "emoji_button_back_abc" : "emoji_button_open",
-                        languageKey: keyboardLanguage
-                    )
+                panelButton(
+                    for: .emoji,
+                    title: "😀",
+                    titleSize: 22,
+                    openLabel: "emoji_button_open",
+                    backLabel: "emoji_button_back_abc",
+                    action: onEmojiButtonTapped
                 )
-                .frame(width: 36, alignment: .center)
-                .animation(.easeInOut(duration: 0.15), value: viewModel.keyboardMode)
+
+                panelButton(
+                    for: .numpad,
+                    title: "123",
+                    titleSize: 13,
+                    openLabel: "Open number pad",
+                    backLabel: "Return to keyboard",
+                    action: onNumpadButtonTapped
+                )
+                .padding(.leading, 4)
 
                 ZStack {
-                    if viewModel.keyboardMode != .emoji && !viewModel.previewItems.isEmpty {
+                    if !viewModel.keyboardMode.isPanel && !viewModel.previewItems.isEmpty {
                         KeyboardPreviewBar(
                             items: viewModel.previewItems,
                             highlightedIndex: viewModel.highlightedPreviewIndex,
@@ -133,7 +143,7 @@ struct KeyboardContainerView: View {
                             isPureBlack: viewModel.isPureBlack,
                             fontPreference: viewModel.fontPreference
                         )
-                    } else if viewModel.keyboardMode != .emoji && viewModel.bothDialsAtHome, let blockPrompt = viewModel.blockPrompt {
+                    } else if !viewModel.keyboardMode.isPanel && viewModel.bothDialsAtHome, let blockPrompt = viewModel.blockPrompt {
                         KeyboardBlockPromptBar(
                             prompt: blockPrompt,
                             isDarkMode: viewModel.isDarkMode,
@@ -142,7 +152,7 @@ struct KeyboardContainerView: View {
                             onConfirm: onBlockConfirmed,
                             onCancel: onBlockCancelled
                         )
-                    } else if viewModel.keyboardMode != .emoji && viewModel.bothDialsAtHome && !viewModel.suggestions.isEmpty {
+                    } else if !viewModel.keyboardMode.isPanel && viewModel.bothDialsAtHome && !viewModel.suggestions.isEmpty {
                         KeyboardSuggestionBar(
                             suggestionContextLabel: viewModel.suggestionContextLabel,
                             suggestions: viewModel.suggestions,
@@ -203,6 +213,32 @@ struct KeyboardContainerView: View {
         }
     }
 
+    /// The button of a panel in the top bar. It shows `ABC` while its own panel is open.
+    private func panelButton(
+        for panel: WheelMode,
+        title: String,
+        titleSize: CGFloat,
+        openLabel: String,
+        backLabel: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        let isOpen = viewModel.keyboardMode == panel
+        return Button(action: action) {
+            Text(isOpen ? "ABC" : title)
+                .font(.system(size: isOpen ? 13 : titleSize, weight: .bold, design: .rounded))
+                .foregroundColor(viewModel.isDarkMode ? .white : Color(hex: "#1E1E1E"))
+                .frame(width: 36, height: 32)
+                .background(
+                    Capsule()
+                        .fill(viewModel.isPureBlack ? AmoledColors.raised : viewModel.isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(erickText(isOpen ? backLabel : openLabel, languageKey: keyboardLanguage))
+        .frame(width: 36, alignment: .center)
+        .animation(.easeInOut(duration: 0.15), value: viewModel.keyboardMode)
+    }
+
     private var floatingBadge: (text: String, color: Color)? {
         switch viewModel.keyboardMode {
         case .shifted:
@@ -213,7 +249,7 @@ struct KeyboardContainerView: View {
             return ("#", Color(hex: "#FF9800"))
         case .symbolsShifted:
             return ("#↑", Color(hex: "#FF9800"))
-        case .normal, .emoji:
+        case .normal, .emoji, .numpad:
             return nil
         }
     }
@@ -348,7 +384,7 @@ private struct KeyboardSuggestionBar: View {
                 .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
         )
         .frame(maxWidth: .infinity, alignment: .center)
-        .padding(.horizontal, 24)
+        .padding(.horizontal, 8)
     }
 }
 
