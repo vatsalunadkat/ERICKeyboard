@@ -41,9 +41,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -132,6 +129,7 @@ internal fun MainSettingsContent(
             when (themeMode) {
                 PreferencesManager.THEME_LIGHT -> t("Light")
                 PreferencesManager.THEME_DARK -> t("Dark")
+                PreferencesManager.THEME_AMOLED -> t("AMOLED Black")
                 else -> t("System theme")
             }
         )
@@ -346,22 +344,27 @@ internal fun MainSettingsContent(
                     modifier = Modifier.padding(bottom = 4.dp)
                 )
 
-                SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    val themeOptions = listOf(
-                        PreferencesManager.THEME_SYSTEM to t("System"),
-                        PreferencesManager.THEME_LIGHT to t("Light"),
-                        PreferencesManager.THEME_DARK to t("Dark")
-                    )
-                    themeOptions.forEachIndexed { index, (key, label) ->
-                        SegmentedButton(
+                // Radio rows: four labels do not fit a segmented control on a small phone
+                val themeOptions = listOf(
+                    PreferencesManager.THEME_SYSTEM to t("System"),
+                    PreferencesManager.THEME_LIGHT to t("Light"),
+                    PreferencesManager.THEME_DARK to t("Dark"),
+                    PreferencesManager.THEME_AMOLED to t("AMOLED Black")
+                )
+                themeOptions.forEach { (key, label) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { scope.launch { preferencesManager.setThemeMode(key) } }
+                            .padding(vertical = 6.dp, horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
                             selected = themeMode == key,
-                            onClick = { scope.launch { preferencesManager.setThemeMode(key) } },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = themeOptions.size)
-                        ) {
-                            Text(label)
-                        }
+                            onClick = { scope.launch { preferencesManager.setThemeMode(key) } }
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = label, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
 

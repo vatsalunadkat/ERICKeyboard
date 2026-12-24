@@ -49,6 +49,17 @@ class JoystickView @JvmOverloads constructor(
                 invalidate()
             }
         }
+    var isPureBlack: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                val baseColor = if (value) AmoledColors.BACKGROUND else DIAL_BASE_COLOR
+                basePaint.color = baseColor
+                segmentLinePaint.color = baseColor
+                innerHolePaint.color = if (value) AmoledColors.INNER_DIAL else DIAL_BASE_COLOR
+                invalidate()
+            }
+        }
     var customTypeface: Typeface? = null
         set(value) {
             if (field != value) {
@@ -97,7 +108,12 @@ class JoystickView @JvmOverloads constructor(
     }
 
     private val basePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#121212") // Dark background for the dial base
+        color = DIAL_BASE_COLOR // Dark background for the dial base
+        style = Paint.Style.FILL
+    }
+
+    private val innerHolePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DIAL_BASE_COLOR
         style = Paint.Style.FILL
     }
     
@@ -106,7 +122,7 @@ class JoystickView @JvmOverloads constructor(
     }
     
     private val segmentLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#121212") // Use base background for block seams
+        color = DIAL_BASE_COLOR // Use base background for block seams
         style = Paint.Style.STROKE
         strokeWidth = 6f
     }
@@ -353,6 +369,7 @@ class JoystickView @JvmOverloads constructor(
                 activeDirection = activeDirection,
                 colorPaletteType = colorPaletteType,
                 basePaint = basePaint,
+                innerHolePaint = innerHolePaint,
                 activeSegmentPaint = activeSegmentPaint,
                 segmentLinePaint = segmentLinePaint,
                 mainDirectionLinePaint = mainDirectionLinePaint,
@@ -404,6 +421,7 @@ class JoystickView @JvmOverloads constructor(
                 activeDirection = activeDirection,
                 colorPaletteType = colorPaletteType,
                 basePaint = basePaint,
+                innerHolePaint = innerHolePaint,
                 activeSegmentPaint = activeSegmentPaint,
                 segmentLinePaint = segmentLinePaint,
                 mainDirectionLinePaint = mainDirectionLinePaint,
@@ -533,5 +551,9 @@ class JoystickView @JvmOverloads constructor(
             previewText = text
             invalidate()
         }
+    }
+
+    private companion object {
+        val DIAL_BASE_COLOR = Color.parseColor("#121212")
     }
 }

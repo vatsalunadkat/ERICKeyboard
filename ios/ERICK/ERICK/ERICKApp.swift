@@ -18,7 +18,7 @@ struct ERICKApp: App {
         WindowGroup {
             ContentView()
                 .preferredColorScheme(
-                    themeMode == "dark" ? .dark :
+                    themeMode == "dark" || themeMode == "amoled" ? .dark :
                     themeMode == "light" ? .light : nil
                 )
                 .environment(\.erickLanguageKey, keyboardLanguage)

@@ -151,6 +151,7 @@ struct JoystickView: View {
     var customNormalSections: [[String]]? = nil
     var customShiftedSections: [[String]]? = nil
     var paletteRefreshToken: Int = 0
+    var isPureBlack: Bool = false
     var controllerStickNormalized: (x: Float, y: Float) = (0, 0)
     var onTouch: ((Float, Float, Bool, Bool) -> Void)?
 
@@ -171,7 +172,7 @@ struct JoystickView: View {
                 if isRightSide {
                     RightWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference)
                 } else {
-                    LeftWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, isEfficiency: isEfficiency, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference, customNormalSections: customNormalSections, customShiftedSections: customShiftedSections)
+                    LeftWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, isEfficiency: isEfficiency, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference, customNormalSections: customNormalSections, customShiftedSections: customShiftedSections, isPureBlack: isPureBlack)
                 }
 
                 ZStack {
@@ -228,6 +229,7 @@ private struct LeftWheelBackground: View {
     var fontPreference: String = "system"
     var customNormalSections: [[String]]? = nil
     var customShiftedSections: [[String]]? = nil
+    var isPureBlack: Bool = false
 
     private var outerColors: [String] {
         if sixSectionMode {
@@ -282,8 +284,8 @@ private struct LeftWheelBackground: View {
                             innerRadiusRatio: 0.12,
                             outerRadiusRatio: 0.985
                         )
-                        .fill(Color.black.opacity(isSelected ? 0.96 : 0.92))
-                        .opacity(dimmed ? 0.55 : 1)
+                        .fill(isPureBlack ? AmoledColors.background : Color.black.opacity(isSelected ? 0.96 : 0.92))
+                        .opacity(dimmed && !isPureBlack ? 0.55 : 1)
 
                         // Outer ring (3 blocks)
                         sectorRow(
@@ -354,8 +356,8 @@ private struct LeftWheelBackground: View {
                             innerRadiusRatio: 0.12,
                             outerRadiusRatio: 0.985
                         )
-                        .fill(Color.black.opacity(isSelected ? 0.96 : 0.92))
-                        .opacity(dimmed ? 0.55 : 1)
+                        .fill(isPureBlack ? AmoledColors.background : Color.black.opacity(isSelected ? 0.96 : 0.92))
+                        .opacity(dimmed && !isPureBlack ? 0.55 : 1)
 
                         sectorRow(
                             items: section.outer,
@@ -417,7 +419,7 @@ private struct LeftWheelBackground: View {
                     .stroke(Color.white, lineWidth: size * 0.024)
 
                 Circle()
-                    .fill(Color.black.opacity(0.92))
+                    .fill(isPureBlack ? AmoledColors.innerDial : Color.black.opacity(0.92))
                     .frame(width: size * 0.23, height: size * 0.23)
             }
             .frame(width: size, height: size)

@@ -86,8 +86,10 @@ struct SettingsView: View {
                     Text(erickText("System Default", languageKey: keyboardLanguage)).tag("system")
                     Text(erickText("Light", languageKey: keyboardLanguage)).tag("light")
                     Text(erickText("Dark", languageKey: keyboardLanguage)).tag("dark")
+                    Text(erickText("AMOLED Black", languageKey: keyboardLanguage)).tag("amoled")
                 }
-                .pickerStyle(.segmented)
+                // A menu: four labels do not fit a segmented control on a small phone
+                .pickerStyle(.menu)
             }
 
             Section(
@@ -260,10 +262,10 @@ struct SettingsView: View {
         }
         .onAppear {
             reloadCustomLayouts()
-            darkTheme = themeMode == "dark"
+            darkTheme = themeMode == "dark" || themeMode == "amoled"
         }
         .onChange(of: themeMode) { newValue in
-            darkTheme = newValue == "dark"
+            darkTheme = newValue == "dark" || newValue == "amoled"
         }
         .sheet(item: $infoSheet) { sheet in
             SettingsInfoSheetView(sheet: sheet, languageKey: keyboardLanguage)

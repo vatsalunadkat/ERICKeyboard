@@ -21,6 +21,7 @@ private struct EmojiActionButton: View {
     let title: String
     let accessibilityLabel: String
     let isDarkMode: Bool
+    let isPureBlack: Bool
     var action: () -> Void
 
     var body: some View {
@@ -32,7 +33,7 @@ private struct EmojiActionButton: View {
                 .padding(.horizontal, 10)
                 .background(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
+                        .fill(isPureBlack ? AmoledColors.raised : isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
                 )
         }
         .buttonStyle(.plain)
@@ -44,6 +45,7 @@ private struct HoldEmojiActionButton: View {
     let title: String
     let accessibilityLabel: String
     let isDarkMode: Bool
+    let isPureBlack: Bool
     var onPressStarted: () -> Void
     var onPressEnded: () -> Void
 
@@ -57,7 +59,7 @@ private struct HoldEmojiActionButton: View {
             .padding(.horizontal, 10)
             .background(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
+                    .fill(isPureBlack ? AmoledColors.raised : isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
             )
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .gesture(
@@ -84,6 +86,7 @@ private struct HoldEmojiActionButton: View {
 struct EmojiPanelView: View {
     let recentEmojis: [String]
     let isDarkMode: Bool
+    let isPureBlack: Bool
     let languageKey: String
     var onCommitText: (String) -> Void
     var onReturnToKeyboard: () -> Void
@@ -97,6 +100,7 @@ struct EmojiPanelView: View {
     init(
         recentEmojis: [String],
         isDarkMode: Bool,
+        isPureBlack: Bool,
         languageKey: String,
         onCommitText: @escaping (String) -> Void,
         onReturnToKeyboard: @escaping () -> Void,
@@ -105,6 +109,7 @@ struct EmojiPanelView: View {
     ) {
         self.recentEmojis = recentEmojis
         self.isDarkMode = isDarkMode
+        self.isPureBlack = isPureBlack
         self.languageKey = languageKey
         self.onCommitText = onCommitText
         self.onReturnToKeyboard = onReturnToKeyboard
@@ -137,6 +142,10 @@ struct EmojiPanelView: View {
                                             Capsule()
                                                 .fill(tabBackgroundColor(for: tabId))
                                         )
+                                        .overlay(
+                                            Capsule()
+                                                .strokeBorder(tabBorderColor(for: tabId), lineWidth: 1)
+                                        )
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -152,6 +161,7 @@ struct EmojiPanelView: View {
                                     accessibilityLabel: cell.accessibilityLabel,
                                     isEmoticon: cell.isEmoticon,
                                     isDarkMode: isDarkMode,
+                                    isPureBlack: isPureBlack,
                                     onTap: {
                                         activeTonePicker = nil
                                         onCommitText(cell.committedText)
@@ -170,6 +180,7 @@ struct EmojiPanelView: View {
                             title: "ABC",
                             accessibilityLabel: erickText("emoji_button_back_abc", languageKey: languageKey),
                             isDarkMode: isDarkMode,
+                            isPureBlack: isPureBlack,
                             action: onReturnToKeyboard
                         )
 
@@ -179,6 +190,7 @@ struct EmojiPanelView: View {
                             title: "⌫",
                             accessibilityLabel: erickText("Backspace", languageKey: languageKey),
                             isDarkMode: isDarkMode,
+                            isPureBlack: isPureBlack,
                             onPressStarted: onBackspacePressStarted,
                             onPressEnded: onBackspacePressEnded
                         )
@@ -263,6 +275,9 @@ struct EmojiPanelView: View {
 
     private func tabBackgroundColor(for tabId: String) -> Color {
         let isSelected = currentTabId == tabId
+        if isPureBlack {
+            return isSelected ? AmoledColors.raised : AmoledColors.background
+        }
         if isSelected && isDarkMode {
             return Color(hex: "#3C4043")
         }
@@ -272,9 +287,13 @@ struct EmojiPanelView: View {
         return isDarkMode ? Color(hex: "#242628") : Color(hex: "#DDE4E8")
     }
 
+    private func tabBorderColor(for tabId: String) -> Color {
+        isPureBlack && currentTabId == tabId ? AmoledColors.raisedBorder : .clear
+    }
+
     private func tabTextColor(for tabId: String) -> Color {
         let isSelected = currentTabId == tabId
-        if isSelected && isDarkMode {
+        if isPureBlack || (isSelected && isDarkMode) {
             return .white
         }
         if isSelected {
@@ -325,8 +344,12 @@ struct EmojiPanelView: View {
                 .padding(8)
                 .background(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(isDarkMode ? Color(hex: "#323232").opacity(0.98) : Color.white.opacity(0.98))
+                        .fill(isPureBlack ? AmoledColors.raised : isDarkMode ? Color(hex: "#323232").opacity(0.98) : Color.white.opacity(0.98))
                         .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(isPureBlack ? AmoledColors.raisedBorder : .clear, lineWidth: 1)
                 )
                 .offset(x: x, y: y)
             }

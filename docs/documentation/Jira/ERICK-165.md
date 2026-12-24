@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | In Progress |
 | **Type** | Story |
 | **Priority** | Low |
 | **Story Points** | 3 |
-| **Assignee** | Vatsal Unadkat |
+| **Assignee** | Samiksha Bisen |
 | **Sprint** | Backlog |
 | **Parent Epic** | ERICK-42 Keyboard UI & Visual Design |
 | **Labels** | feature, theme, android, ios, accessibility, ui |

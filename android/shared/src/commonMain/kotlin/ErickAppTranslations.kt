@@ -1171,6 +1171,7 @@ object ErickAppTranslations {
     )
 
     private val supplementalTranslations = mapOf(
+        "AMOLED Black" to all("Negro AMOLED", "Preto AMOLED", "Noir AMOLED", "AMOLED-Schwarz", "Nero AMOLED", "AMOLED-svart", "AMOLED-sort", "AMOLED-svart", "AMOLED-musta"),
         "6-section" to all("6 secciones", "6 secoes", "6 sections", "6 Bereiche", "6 sezioni", "6 seksjoner", "6 sektioner", "6 sektioner", "6 osiota"),
         "6-section dial" to all("dial de 6 secciones", "dial de 6 secoes", "cadran a 6 sections", "6-Bereiche-Rad", "dial a 6 sezioni", "6-seksjons hjul", "6-sektionshjul", "6-sektionshjul", "6 osion keha"),
         "6-Section Utility Wheel" to all("rueda util de 6 secciones", "roda util de 6 secoes", "roue utilitaire a 6 sections", "6-Bereiche-Werkzeugrad", "ruota utilita a 6 sezioni", "6-seksjons nytteshjul", "6-sektionsvaerktojshjul", "6-sektionsverktygshjul", "6 osion apupyora"),

@@ -9,6 +9,7 @@ import android.view.InputDevice
 import kotlin.math.abs
 import kotlin.math.max
 import android.text.InputType
+import kotlin.math.roundToInt
 import android.view.inputmethod.EditorInfo
 import com.vatoo.erick.shared.ColorEntry
 import com.vatoo.erick.shared.ColorPaletteType
@@ -41,6 +42,7 @@ import android.widget.TextView
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.animation.AccelerateDecelerateInterpolator
@@ -579,7 +581,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
     private fun isEffectiveDarkMode(): Boolean {
         return when (currentThemeMode) {
-            PreferencesManager.THEME_DARK -> true
+            PreferencesManager.THEME_DARK, PreferencesManager.THEME_AMOLED -> true
             PreferencesManager.THEME_LIGHT -> false
             else -> {
                 val nightMode = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
@@ -588,31 +590,50 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         }
     }
 
+    private fun isPureBlackTheme(): Boolean = currentThemeMode == PreferencesManager.THEME_AMOLED
+
     private fun applyKeyboardTheme() {
         val root = keyboardRootView ?: return
         val isDark = isEffectiveDarkMode()
+        val isPureBlack = isPureBlackTheme()
 
         // Keyboard background
-        root.setBackgroundColor(if (isDark) Color.parseColor("#1E1E1E") else Color.parseColor("#ECEFF1"))
+        root.setBackgroundColor(
+            when {
+                isPureBlack -> AmoledColors.BACKGROUND
+                isDark -> Color.parseColor("#1E1E1E")
+                else -> Color.parseColor("#ECEFF1")
+            },
+        )
 
         // Preview capsule background
         if (::previewCapsule.isInitialized) {
             previewCapsule.background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                 cornerRadius = 999f * resources.displayMetrics.density
-                setColor(if (isDark) Color.argb(245, 50, 50, 50) else Color.argb(245, 255, 255, 255))
+                setColor(
+                    when {
+                        isPureBlack -> AmoledColors.RAISED
+                        isDark -> Color.argb(245, 50, 50, 50)
+                        else -> Color.argb(245, 255, 255, 255)
+                    },
+                )
             }
             // Rebuild preview views so stroke color matches new theme
             previewCapsule.removeAllViews()
         }
 
+        applySuggestionBarSurface(isPureBlack)
+
         // Joystick views
         if (::leftJoystick.isInitialized) {
             leftJoystick.isDarkMode = isDark
+            leftJoystick.isPureBlack = isPureBlack
             leftJoystick.invalidate()
         }
         if (::rightJoystick.isInitialized) {
             rightJoystick.isDarkMode = isDark
+            rightJoystick.isPureBlack = isPureBlack
             rightJoystick.invalidate()
         }
 
@@ -622,11 +643,35 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
         if (::emojiPanel.isInitialized) {
             emojiPanel.setDarkMode(isDark)
+            emojiPanel.setPureBlack(isPureBlack)
         }
 
         // Re-apply shift indicator colors for the new theme
         if (::leftJoystick.isInitialized) {
             updateShiftIndicator(stateMachine.currentMode)
+        }
+    }
+
+    private fun applySuggestionBarSurface(isPureBlack: Boolean) {
+        if (!::suggestionBar.isInitialized) return
+
+        // The bar has a surface of its own only in AMOLED Black. The side insets equal the
+        // XML padding and leave the emoji and settings buttons uncovered.
+        suggestionBar.background = if (isPureBlack) {
+            val sideInset = (44 * resources.displayMetrics.density).roundToInt()
+            val surface = GradientDrawable().apply {
+                cornerRadius = 999f * resources.displayMetrics.density
+                setColor(AmoledColors.RAISED)
+            }
+            InsetDrawable(surface, sideInset, 0, sideInset, 0)
+        } else {
+            null
+        }
+
+        val dividerColor = if (isPureBlack) AmoledColors.RAISED_BORDER else getColor(R.color.suggestion_divider)
+        for (index in 0 until suggestionBar.childCount) {
+            val child = suggestionBar.getChildAt(index)
+            if (child !is TextView) child.setBackgroundColor(dividerColor)
         }
     }
 
@@ -1085,7 +1130,13 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         shiftIndicator.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = 999f * resources.displayMetrics.density
-            setColor(if (isDark) Color.parseColor("#2D2F31") else Color.WHITE)
+            setColor(
+                when {
+                    isPureBlackTheme() -> AmoledColors.RAISED
+                    isDark -> Color.parseColor("#2D2F31")
+                    else -> Color.WHITE
+                },
+            )
         }
         shiftIndicator.visibility = View.VISIBLE
         shiftIndicator.contentDescription = contentDescription

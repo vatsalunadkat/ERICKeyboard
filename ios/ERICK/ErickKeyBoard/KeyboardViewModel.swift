@@ -21,6 +21,7 @@ class KeyboardViewModel: ObservableObject {
     @Published var isLeftHanded: Bool = false
     @Published var sixSectionMode: Bool = false
     @Published var isDarkMode: Bool = false
+    @Published var isPureBlack: Bool = false
     @Published var fontPreference: String = "system"
     @Published var customNormalSections: [[String]]? = nil
     @Published var customShiftedSections: [[String]]? = nil
