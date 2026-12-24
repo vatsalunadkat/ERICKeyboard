@@ -23,6 +23,7 @@ struct SettingsView: View {
     @AppStorage("haptic_feedback", store: SettingsView.appGroupDefaults) private var hapticFeedback: Bool = false
     @AppStorage("typing_sounds", store: SettingsView.appGroupDefaults) private var typingSounds: Bool = false
     @AppStorage("auto_capitalization", store: SettingsView.appGroupDefaults) private var autoCapitalization: Bool = true
+    @AppStorage("double_space_period", store: SettingsView.appGroupDefaults) private var doubleSpacePeriod: Bool = true
     @AppStorage("input_mode", store: SettingsView.appGroupDefaults) private var inputMode: String = "instant"
     @AppStorage("prediction_domain", store: SettingsView.appGroupDefaults) private var predictionDomain: String = "general"
     @AppStorage("keyboard_language", store: SettingsView.appGroupDefaults) private var keyboardLanguage: String = "english"
@@ -107,6 +108,9 @@ struct SettingsView: View {
             onSettingsChanged?()
         }
         .onChange(of: autoCapitalization) { _ in
+            onSettingsChanged?()
+        }
+        .onChange(of: doubleSpacePeriod) { _ in
             onSettingsChanged?()
         }
         .onChange(of: inputMode) { _ in
@@ -417,6 +421,14 @@ struct SettingsView: View {
                         Toggle(t("Auto-Capitalize"), isOn: $autoCapitalization)
                             .padding(.horizontal, 12).padding(.vertical, 4)
                         Text(t("Automatically shift after sentence punctuation, Enter, and at the start of empty fields."))
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .padding(.horizontal, 12)
+                            .padding(.bottom, 4)
+
+                        Toggle(t("Double-Space for Period"), isOn: $doubleSpacePeriod)
+                            .padding(.horizontal, 12).padding(.vertical, 4)
+                        Text(t("Swipe Space twice quickly to type a period and a space."))
                             .font(.caption)
                             .foregroundColor(.secondary)
                             .padding(.horizontal, 12)

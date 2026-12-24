@@ -17,6 +17,7 @@ struct SettingsView: View {
     @AppStorage("keyboard_language", store: SettingsView.appGroupDefaults) private var keyboardLanguage: String = "english"
     @AppStorage("input_mode", store: SettingsView.appGroupDefaults) private var inputMode: String = "instant"
     @AppStorage("auto_capitalization", store: SettingsView.appGroupDefaults) private var autoCapitalization: Bool = true
+    @AppStorage("double_space_period", store: SettingsView.appGroupDefaults) private var doubleSpacePeriod: Bool = true
 
     @State private var customLayouts: [CustomLayout] = []
     @State private var infoSheet: SettingsInfoSheet?
@@ -179,6 +180,11 @@ struct SettingsView: View {
             ) {
                 Toggle(erickText("Auto-Capitalize", languageKey: keyboardLanguage), isOn: $autoCapitalization)
                 Text(erickText("Automatically shift after sentence punctuation, Enter, and at the start of empty fields.", languageKey: keyboardLanguage))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+
+                Toggle(erickText("Double-Space for Period", languageKey: keyboardLanguage), isOn: $doubleSpacePeriod)
+                Text(erickText("Swipe Space twice quickly to type a period and a space.", languageKey: keyboardLanguage))
                     .font(.caption)
                     .foregroundColor(.secondary)
 
