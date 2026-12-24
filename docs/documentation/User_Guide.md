@@ -280,6 +280,8 @@ ERICK includes three input modes. You can switch between them in **Settings → 
 
 The same settings section includes **Auto-Capitalize**, which is on by default. When enabled, ERICK automatically enters Shift after `.`, `!`, or `?` followed by a space, after Enter/newline, and when a new empty text field starts. If you manually turn Shift off at an auto-capitalization point, ERICK keeps it off for that sentence start.
 
+It also includes **Double-Space for Period**, which is on by default. Swipe Space twice quickly after a word, and ERICK replaces the first space with a period and a space. Two slower swipes still type two spaces.
+
 ### Quick Type (Default)
 
 The fastest mode. A character is typed as soon as **either dial is released** after forming a chord. Recommended for most users.
@@ -409,6 +411,7 @@ Settings are organized into collapsible sections with short summaries so you can
 
 - Quick Type, Steady Type, or One-Handed (see [Input Modes](#input-modes))
 - **Auto-Capitalize** - automatically shifts after sentence boundaries, Enter/newline, and new empty fields; enabled by default
+- **Double-Space for Period** - two quick Space swipes type a period and a space; enabled by default
 
 ### Controller
 

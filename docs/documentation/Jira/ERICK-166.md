@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | In Progress |
 | **Type** | Story |
 | **Priority** | Medium |
 | **Story Points** | 5 |
@@ -87,15 +87,26 @@ Both Android and iOS should exhibit identical timing behavior since the logic li
 
 ## Acceptance Criteria
 
-- [ ] Double-tapping space within 300ms replaces the first space with `. ` (period + space)
-- [ ] Auto-shift triggers after double-space period if auto-capitalize is enabled
-- [ ] Single space followed by a pause (>300ms) and another space produces two spaces normally
+- [x] Double-tapping space within 300ms replaces the first space with `. ` (period + space)
+- [x] Auto-shift triggers after double-space period if auto-capitalize is enabled
+- [x] Single space followed by a pause (>300ms) and another space produces two spaces normally
 - [ ] Double-space shortcut can be toggled off in settings
 - [ ] Default is ON for new installs
-- [ ] Works in both 8-section and 6-section modes
-- [ ] Works with all three input modes (Quick Type, Steady Type, One-Handed)
+- [x] Works in both 8-section and 6-section modes
+- [x] Works with all three input modes (Quick Type, Steady Type, One-Handed)
 - [ ] Works identically on Android and iOS
 - [ ] Does not interfere with accelerating backspace or other timing-sensitive features
+
+---
+
+## Implementation Notes
+
+- The rule lives in `KeyboardStateMachine` (`isDoubleSpace`, `replaceSpaceWithPeriod`). `lastCommit` is the "last action" record from section 2.
+- It applies only after a letter, a digit, a closing quote, or a closing bracket. Without this rule, `Hi. ` plus a space would give `Hi.. `.
+- A third quick space, or a space after any other input, is a normal space. Backspace deletes one character and does not undo the replacement.
+- Each platform makes the change in one call, `KeyboardActionDelegate.replaceTextBeforeCursor`.
+- `double_space_period` has no stored value for people who update, so the feature is on for them too.
+- Boxes still open above wait for the iOS build and a check by hand on both platforms.
 
 ---
 
