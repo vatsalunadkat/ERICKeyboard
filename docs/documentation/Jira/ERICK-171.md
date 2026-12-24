@@ -74,9 +74,72 @@ The result is a proposed layout with its reasons, the options that were dropped,
 
 ---
 
+## Research Result (2026-12-24)
+
+**State: waiting for the owner's sign-off. No code is written.**
+
+The research read the code and public sources. Nothing was tried on a device. "Read" marks a source that was opened. "Summary" marks one seen only as a search result, so check it before you rely on it.
+
+### What people type, and what matters
+
+- Chat during play is very short. In one study of a shooter's public chat, messages averaged 1.4 words, and more than half were reactions. It covers one league, from 2007. ([Herring et al.](https://homes.luddy.indiana.edu/herring/hicss.bzflag.pdf), read)
+- Players of a fast game seldom have time to type. Pings help, but teammates miss or misread them, so players still type the important things. ([League of Legends study](https://arxiv.org/html/2502.17935v1), read in part)
+- What matters most, from these two: few gestures, one glance, an easy cancel, and free typing when a ready-made phrase is not enough.
+- No source ranked single keys, and none covered emoji or player names.
+
+### What others offer
+
+- Steam's Big Picture keyboard uses the left stick to choose one of eight groups and a face button to choose one of four letters. ([Engadget](https://www.engadget.com/2012-09-11-steam-big-picture-beta-hands-on.html), read)
+- The Windows gamepad keyboard puts backspace and space on face buttons. ([Windows Insider blog](https://blogs.windows.com/windows-insider/2025/01/24/announcing-windows-11-insider-preview-build-22635-4805-beta-channel/), read)
+- Games offer quick-chat groups on the d-pad, or a wheel that opens while a button is held. ([Rocket League](https://www.rocketleague.com/news/we-re-expanding-your-quick-chat-options), [Overwatch](https://www.gamespot.com/articles/new-overwatch-patch-notes-anniversary-skins-new-ch/1100-6477515/), summary)
+- The Xbox accessibility guidelines advise against controls that need two buttons at the same time, and cover chat wheels as well as text entry. ([XAG 107](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/107), [XAG 119](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/119), read)
+
+### What is slow in ERICK today
+
+Counted in gestures, not timed.
+
+- Each character is one chord with both dials, so a short callout is 8 to 12 chords.
+- One-Handed mode locks the left direction, but it still uses both dials, and both sticks on a controller.
+- `?` needs an extra Shift or Symbols step.
+- Controller buttons do nothing: `handleControllerButton` in `KeyboardStateMachine.kt` is empty, and both platforms read only the sticks. A button to enter or leave the mode is new code.
+
+### Proposed layout: a one-dial phrase wheel
+
+- **Two flicks per message.** The first flick chooses one of 6 categories. The second chooses one of 6 phrases. Either dial or either stick works, so one hand is enough.
+- **Contents.** Callouts, counts and numbers, requests, reactions, social, and a few emoji. The user can edit them.
+- **Touch.** A large wheel with labels. Lifting the finger chooses, and the center cancels.
+- **Controller.** The stick returns to the center between the two flicks. A face button cancels.
+- **Sending.** The phrase goes into the text field, and Enter sends it. "Send at once" is an option, off by default.
+- **Letters.** One control switches to the normal dials and back, because a ready-made phrase is not always enough.
+- **In and out.** A top-bar button, and a controller button if the test below shows that the keyboard receives it.
+- **Existing modes** stay as they are. The wheel has 6 directions in both dial section modes.
+
+Its cost is a new two-step state in the shared module, two gestures per message, and short labels.
+
+### Options dropped
+
+| Option | Why it is not the proposal |
+|---|---|
+| Two-dial wheel: left for the category, right for the phrase | Fastest, and the smallest change, but it needs both hands and has more phrases to remember |
+| Normal dials plus a strip of phrase buttons | Least to learn, but little faster than today, it takes height, and a tap needs a look |
+| A new letter layout | Users would learn the letters again, and other layouts are out of scope |
+
+### Open before the build
+
+1. Does the keyboard receive controller input while a game has the focus, and does the game react to the same press? Test this on a device first: it decides whether controller use is possible.
+2. Which popular mobile games use the system keyboard for chat? A game that draws its own chat box cannot use ERICK.
+3. How much of a game do the dials cover in landscape?
+4. On iOS, does a controller button reach the keyboard extension?
+
+### Owner's sign-off
+
+- [ ] The proposed layout is accepted, or the changes to it are written here.
+
+---
+
 ## Acceptance Criteria
 
-- [ ] The research result is written into this ticket: the proposed layout, its reasons, and the options dropped.
+- [x] The research result is written into this ticket: the proposed layout, its reasons, and the options dropped.
 - [ ] The owner has signed off the layout before any code is written.
 - [ ] Gamer mode can be entered and left on Android and on iOS, by touch and with a controller.
 - [ ] The mode's mappings live in the shared module and have shared tests.
