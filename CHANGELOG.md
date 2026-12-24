@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Typing Quality
 - **Double-Space for Period (Android and iOS)** - Two quick Space swipes after a word now type a period and a space, and the next letter is a capital when Auto-Capitalize is on. The new toggle in Settings, Input Mode, is on by default, also for people who update.
+- **Block a Word (Android and iOS)** - Long-press a suggestion and choose Block, and ERICK never suggests that word again, in any language. You can still type it. The new Blocked Words screen in Settings, Prediction, adds words, unblocks them, or clears the list.
+- **Spelling Corrections With Few Matches** - When ERICK has fewer than three suggestions for what you typed, it now also shows the corrections it found. Before, it left them out unless they filled all three places.
 
 ### Keyboard UI
 - **Keyboard Height (Android and iOS)** - A new slider in Settings, Appearance, sets the keyboard height from 75% to 150% in steps of 5%. The default, 100%, keeps the current size. The dials stay round, so in portrait on a phone, where they already fill the width, a taller keyboard adds space around them and does not make them larger.

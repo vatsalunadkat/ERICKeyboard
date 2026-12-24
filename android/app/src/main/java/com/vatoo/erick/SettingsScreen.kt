@@ -39,6 +39,7 @@ fun SettingsScreen(
     val sixSectionDial by preferencesManager.sixSectionDial.collectAsState(initial = false)
     val controllerDeadZone by preferencesManager.controllerDeadZone.collectAsState(initial = PreferencesManager.DEFAULT_CONTROLLER_DEAD_ZONE)
     val controllerYAxisInverted by preferencesManager.controllerYAxisInverted.collectAsState(initial = false)
+    val blockedWords by preferencesManager.blockedWords.collectAsState(initial = emptySet())
 
     val scope = rememberCoroutineScope()
 
@@ -78,7 +79,8 @@ fun SettingsScreen(
             onClose = onClose,
             onManageCustomLayouts = { currentScreen = SettingsNav.CustomLayoutList },
             onEditCustomLayout = { layout -> currentScreen = SettingsNav.CustomLayoutEditor(layout) },
-            onEditCustomPalette = { currentScreen = SettingsNav.CustomPaletteEditor }
+            onEditCustomPalette = { currentScreen = SettingsNav.CustomPaletteEditor },
+            onManageBlockedWords = { currentScreen = SettingsNav.BlockedWords }
         )
         is SettingsNav.CustomLayoutList -> CustomLayoutListScreen(
             customLayoutManager = customLayoutManager,
@@ -106,6 +108,13 @@ fun SettingsScreen(
             },
             onBack = { currentScreen = SettingsNav.Main }
         )
+        is SettingsNav.BlockedWords -> BlockedWordsScreen(
+            blockedWords = blockedWords,
+            onBlock = { word -> scope.launch { preferencesManager.addBlockedWord(word) } },
+            onUnblock = { word -> scope.launch { preferencesManager.removeBlockedWord(word) } },
+            onClearAll = { scope.launch { preferencesManager.clearBlockedWords() } },
+            onBack = { currentScreen = SettingsNav.Main }
+        )
     }
 }
 
@@ -114,4 +123,5 @@ sealed class SettingsNav {
     data object CustomLayoutList : SettingsNav()
     data class CustomLayoutEditor(val layout: CustomLayout) : SettingsNav()
     data object CustomPaletteEditor : SettingsNav()
+    data object BlockedWords : SettingsNav()
 }

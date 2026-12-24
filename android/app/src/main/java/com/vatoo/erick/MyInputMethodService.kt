@@ -49,6 +49,7 @@ import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import com.vatoo.erick.shared.ColorPalettes
 import com.vatoo.erick.shared.Direction
 import com.vatoo.erick.shared.KeyboardMode
@@ -59,6 +60,9 @@ import kotlinx.coroutines.launch
 // Note: If this shows red, use Alt+Enter to import classes from the Shared module (InputAction, KeyboardStateMachine, etc.)
 
 class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
+    private companion object {
+        const val BLOCKED_MESSAGE_MS = 1_500L
+    }
 
     private lateinit var leftJoystick: JoystickView
     private lateinit var rightJoystick: JoystickView
@@ -74,6 +78,13 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     private lateinit var suggestion1: TextView
     private lateinit var suggestion2: TextView
     private lateinit var suggestion3: TextView
+    private lateinit var blockPrompt: LinearLayout
+    private lateinit var blockPromptText: TextView
+    private lateinit var blockPromptConfirm: TextView
+    private lateinit var blockPromptCancel: TextView
+    // The suggestion the bar asks about, and the timer that runs while the bar shows "Blocked"
+    private var wordToBlock: String? = null
+    private var blockedMessageJob: Job? = null
     private var lastHighlightedIndex: Int = -1
     private var pendingSuggestions: List<String> = emptyList()
     private var currentPredictionDomain: PredictionDomain = PredictionDomain.GENERAL
@@ -247,6 +258,9 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             doubleSpacePeriodPreference = enabled
             applyDoubleSpacePeriod()
         }.launchIn(serviceScope)
+        preferencesManager.blockedWords.onEach { words ->
+            stateMachine.setBlockedWords(words)
+        }.launchIn(serviceScope)
 
         // Monitor 6-section dial mode preference
         preferencesManager.sixSectionDial.onEach { enabled ->
@@ -287,7 +301,10 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                 else -> KeyboardLanguage.ENGLISH
             }
             stateMachine.setKeyboardLanguage(keyboardLanguage)
-            if (::suggestionBar.isInitialized) updateSuggestionBar()
+            if (::suggestionBar.isInitialized) {
+                updateBlockActionLabels()
+                updateSuggestionBar()
+            }
             if (::emojiPanel.isInitialized) {
                 emojiPanel.setLanguageKey(languageKey)
                 updateEmojiModeUi(stateMachine.currentMode)
@@ -374,6 +391,10 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         suggestion1 = view.findViewById(R.id.suggestion_1)
         suggestion2 = view.findViewById(R.id.suggestion_2)
         suggestion3 = view.findViewById(R.id.suggestion_3)
+        blockPrompt = view.findViewById(R.id.block_prompt)
+        blockPromptText = view.findViewById(R.id.block_prompt_text)
+        blockPromptConfirm = view.findViewById(R.id.block_prompt_confirm)
+        blockPromptCancel = view.findViewById(R.id.block_prompt_cancel)
 
         emojiPanel = EmojiPanelView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
@@ -413,6 +434,15 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         suggestion1.setOnClickListener { onSuggestionTapped(0) }
         suggestion2.setOnClickListener { onSuggestionTapped(1) }
         suggestion3.setOnClickListener { onSuggestionTapped(2) }
+        suggestion1.setOnLongClickListener { askToBlockSuggestion(0) }
+        suggestion2.setOnLongClickListener { askToBlockSuggestion(1) }
+        suggestion3.setOnLongClickListener { askToBlockSuggestion(2) }
+        updateBlockActionLabels()
+        blockPromptConfirm.setOnClickListener { blockWord() }
+        blockPromptCancel.setOnClickListener {
+            dismissBlockPrompt()
+            updateSuggestionBar()
+        }
 
         keyboardRootView = view
         applyKeyboardTheme()
@@ -709,6 +739,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         if (stateMachine.currentMode == KeyboardMode.EMOJI) {
             previewCapsule.visibility = View.GONE
             suggestionBar.visibility = View.GONE
+            dismissBlockPrompt()
             lastHighlightedIndex = -1
             return
         }
@@ -764,6 +795,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         previewCapsule.visibility = View.VISIBLE
         // Hide suggestions while preview is active
         if (::suggestionBar.isInitialized) suggestionBar.visibility = View.GONE
+        dismissBlockPrompt()
 
         // Rebuild capsule child views if count changed
         if (previewCapsule.childCount != previewChars.size) {
@@ -953,6 +985,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     }
 
     override fun onSuggestionsUpdated(suggestions: List<String>) {
+        // The question is about a suggestion on the bar; new suggestions make it out of date
+        if (wordToBlock != null && suggestions != pendingSuggestions) dismissBlockPrompt()
         pendingSuggestions = suggestions
         updateSuggestionBar()
     }
@@ -1005,6 +1039,12 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         if (!::suggestionBar.isInitialized) return
         if (stateMachine.currentMode == KeyboardMode.EMOJI) {
             suggestionBar.visibility = View.GONE
+            dismissBlockPrompt()
+            return
+        }
+        if (!stateMachine.areBothDialsAtHome()) dismissBlockPrompt()
+        if (wordToBlock != null || blockedMessageJob != null) {
+            showBlockPrompt()
             return
         }
         val showSuggestions = stateMachine.areBothDialsAtHome() && pendingSuggestions.isNotEmpty()
@@ -1034,6 +1074,64 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     }
 
     private fun suggestionContextLabel(): String = ""
+
+    // --- Block a suggested word (ERICK-164) ---
+
+    /** Asks before it blocks, so that a long-press by accident changes nothing. */
+    private fun askToBlockSuggestion(index: Int): Boolean {
+        val suggestion = pendingSuggestions.getOrNull(index) ?: return false
+        dismissBlockPrompt()
+        wordToBlock = suggestion
+        updateSuggestionBar()
+        return true
+    }
+
+    private fun blockWord() {
+        val word = wordToBlock ?: return
+        wordToBlock = null
+        serviceScope.launch { preferencesManager.addBlockedWord(word) }
+        blockedMessageJob = serviceScope.launch {
+            delay(BLOCKED_MESSAGE_MS)
+            dismissBlockPrompt()
+            updateSuggestionBar()
+        }
+        updateSuggestionBar()
+    }
+
+    private fun dismissBlockPrompt() {
+        wordToBlock = null
+        blockedMessageJob?.cancel()
+        blockedMessageJob = null
+        if (::blockPrompt.isInitialized) blockPrompt.visibility = View.GONE
+    }
+
+    /** Shows the question for [wordToBlock], or "Blocked" when the user has answered it. */
+    private fun showBlockPrompt() {
+        val word = wordToBlock
+        val textColor = if (isEffectiveDarkMode()) Color.WHITE else Color.parseColor("#333333")
+        blockPromptText.text = if (word != null) {
+            "${erickText(currentLanguageKey, "Block")} \"$word\"?"
+        } else {
+            erickText(currentLanguageKey, "Blocked")
+        }
+        blockPromptConfirm.text = erickText(currentLanguageKey, "Block")
+        blockPromptCancel.text = erickText(currentLanguageKey, "Cancel")
+        listOf(blockPromptText, blockPromptConfirm, blockPromptCancel).forEach { it.setTextColor(textColor) }
+        val buttonVisibility = if (word != null) View.VISIBLE else View.GONE
+        blockPromptConfirm.visibility = buttonVisibility
+        blockPromptCancel.visibility = buttonVisibility
+        previewCapsule.visibility = View.GONE
+        suggestionBar.visibility = View.GONE
+        blockPrompt.visibility = View.VISIBLE
+    }
+
+    /** Names the long-press for screen readers. */
+    private fun updateBlockActionLabels() {
+        val label = erickText(currentLanguageKey, "Block this word")
+        listOf(suggestion1, suggestion2, suggestion3).forEach { view ->
+            ViewCompat.replaceAccessibilityAction(view, AccessibilityActionCompat.ACTION_LONG_CLICK, label, null)
+        }
+    }
 
     private fun updateShiftIndicator(mode: KeyboardMode) {
         if (!::shiftIndicator.isInitialized) return
@@ -1185,6 +1283,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         super.onStartInputView(info, restarting)
         if (::stateMachine.isInitialized) {
             stateMachine.refreshAutoCapitalization()
+            dismissBlockPrompt()
             updateLivePreview()
         }
     }

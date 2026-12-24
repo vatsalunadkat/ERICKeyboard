@@ -16,6 +16,7 @@ class KeyboardStateMachine(
     private var currentPredictionDomain = PredictionDomain.GENERAL
     private var predictionProfilesByLanguage = mutableMapOf<KeyboardLanguage, String>()
     private var predictor = WordPredictionEngine.createWithDefaultDictionary(currentLanguage)
+    private var blockedWords = emptySet<String>()
     private val DEADZONE_RADIUS = 40f
     private var controllerDeadZone = 0.25f
     private var controllerYAxisMultiplier = 1f
@@ -192,6 +193,13 @@ class KeyboardStateMachine(
         updateSuggestions()
     }
 
+    /** Words that no suggestion shows, in any language. The platform stores the list and passes it here. */
+    fun setBlockedWords(words: Set<String>) {
+        blockedWords = words
+        predictor.setBlockedWords(words)
+        updateSuggestions()
+    }
+
     fun setAutoCapitalizationEnabled(enabled: Boolean) {
         autoCapitalizationEnabled = enabled
         autoShiftSuppressedContext = null
@@ -222,6 +230,7 @@ class KeyboardStateMachine(
         currentLanguage = language
         processor.activeLanguage = language
         predictor = WordPredictionEngine.createWithDefaultDictionary(language)
+        predictor.setBlockedWords(blockedWords)
         predictor.setPredictionDomain(currentPredictionDomain)
         predictor.importLearnedProfile(predictionProfilesByLanguage[language].orEmpty())
         lastCompletedWord = ""

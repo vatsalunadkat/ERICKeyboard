@@ -9,6 +9,12 @@ struct KeyboardPreviewItem: Identifiable {
     let color: Color
 }
 
+/// Takes the place of the suggestion bar while a word is being blocked.
+enum BlockPrompt: Equatable {
+    case confirm(word: String)
+    case blocked
+}
+
 class KeyboardViewModel: ObservableObject {
     @Published var previewText: String = ""
     @Published var previewItems: [KeyboardPreviewItem] = []
@@ -27,6 +33,7 @@ class KeyboardViewModel: ObservableObject {
     @Published var customShiftedSections: [[String]]? = nil
     @Published var suggestions: [String] = []
     @Published var suggestionContextLabel: String = ""
+    @Published var blockPrompt: BlockPrompt?
     @Published var bothDialsAtHome: Bool = true
     @Published var lockedLeftDirection: WheelDirection = .none
     @Published var paletteRefreshToken: Int = 0

@@ -329,6 +329,14 @@ A **suggestion bar** displays up to 3 word suggestions above the dials. Suggesti
 - Learned words and learned bigrams are stored separately per keyboard language.
 - All predictions run fully offline with zero data collection.
 
+### Blocking a Word
+
+- **Long-press a suggestion**, then tap **Block** to never see that word as a suggestion again, or **Cancel** to keep it. The bar shows "Blocked" for a moment.
+- With a screen reader, the action on a suggestion is named **Block this word**.
+- A blocked word stays blocked in every language, in upper and lower case. You can still type it.
+- To unblock a word, to add words yourself, or to clear the list, open **Settings → Prediction → Blocked Words**.
+- On iOS, add words in the ERICK app. The keyboard's own settings can unblock words and clear the list.
+
 ---
 
 ## Custom Layout Creator
@@ -431,6 +439,10 @@ An iPhone cannot make a pulse longer, so there each type has its own kind of tap
 - **Auto-Capitalize** - automatically shifts after sentence boundaries, Enter/newline, and new empty fields; enabled by default
 - **Double-Space for Period** - two quick Space swipes type a period and a space; enabled by default
 
+### Prediction
+
+- **Blocked Words** - the words ERICK never suggests; add, unblock, or clear them (see [Blocking a Word](#blocking-a-word))
+
 ### Controller
 
 - **Android**: Adjust controller dead zone, invert the Y-axis if needed, and open **Controller Diagnostics** for live stick feedback. The diagnostics screen also includes a local **Confusion Drill** that records only aggregate expected-versus-resolved direction buckets for the current session, with no typed text or raw stick traces stored. When **Haptic Feedback** is enabled, supported controllers can also rumble on controller-typed input.
@@ -508,6 +520,7 @@ Your typed text stays on your device.
 - Suggestions appear while typing letters. They do not activate for symbols or numbers.
 - Predictions show in the suggestion bar when both dials are at rest.
 - Suggestions pause while the emoji keyboard is open. Tap `ABC` to return to the dial keyboard.
+- If one word is missing, check **Settings → Prediction → Blocked Words**.
 
 ### Controller input is not working
 

@@ -243,6 +243,12 @@ struct SettingsView: View {
                 }
             }
 
+            Section(header: Text(erickText("Prediction", languageKey: keyboardLanguage))) {
+                NavigationLink(erickText("Blocked Words", languageKey: keyboardLanguage)) {
+                    BlockedWordsView()
+                }
+            }
+
             Section(header: Text(erickText("Privacy & Security", languageKey: keyboardLanguage))) {
                 Button {
                     infoSheet = .privacy
