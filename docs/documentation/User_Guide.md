@@ -403,8 +403,8 @@ The file is JSON in UTF-8, and you can edit it with a text editor:
 | `format` | Always `erick-learned-words` |
 | `version` | Always `1` |
 | `language` | `ENGLISH`, `SPANISH`, `PORTUGUESE`, `FRENCH`, `GERMAN`, `ITALIAN`, `NORWEGIAN_BOKMAL`, `DANISH`, `SWEDISH`, or `FINNISH` |
-| `words` | The learned words. `word` is one word without spaces or hyphens. `count` is how often you typed it, a whole number from 1; a number above 1000000 counts as 1000000. `added` puts the word higher in the suggestions; without it, ERICK uses `false`. ERICK also sets it for a typed word that is not in its dictionary. |
-| `pairs` | Two words that you typed one after the other, with their `count`. ERICK uses them to suggest the next word. |
+| `words` | The learned words. `word` is one word of up to 64 characters, without spaces or hyphens. `count` is how often you typed it, a whole number from 1; a number above 1000000 counts as 1000000. `added` puts the word higher in the suggestions; without it, ERICK uses `false`. ERICK also sets it for a typed word that is not in its dictionary. |
+| `pairs` | Two words that you typed one after the other, with their `count`. Both must be in `words`; ERICK skips a pair with another word. ERICK uses the pairs to suggest the next word. |
 
 The order of the fields does not matter, and ERICK ignores fields that it does not know. It skips an entry that is not valid. The file can be up to 5 MB.
 

@@ -11,7 +11,7 @@ object LearnedWords {
     /** A platform refuses a larger file before it reads it. */
     const val MAX_FILE_BYTES = 5 * 1024 * 1024
 
-    /** Returns the learned words of [language] in alphabetical order. */
+    /** Returns the learned words of [language] in the order of the file. A platform sorts them for the language. */
     fun words(bundle: String, language: KeyboardLanguage): List<LearnedWord> = profile(bundle, language).sortedWords()
 
     /** Returns the [words] that contain [query], in upper or lower case. An empty query returns all words. */

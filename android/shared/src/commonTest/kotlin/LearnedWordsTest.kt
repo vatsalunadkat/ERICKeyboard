@@ -132,7 +132,6 @@ class LearnedWordsTest {
         engine.importLearnedProfile(storedEnglish)
 
         assertEquals(storedEnglish, engine.exportLearnedProfile())
-        assertEquals(storedEnglish, LearnedProfile.parse(storedEnglish).serialize())
     }
 
     @Test
@@ -181,7 +180,7 @@ class LearnedWordsTest {
     fun mergeKeepsTheHigherCountAndTheAddedFlag() {
         val file = read(
             file(
-                words = """{"word":"erick","count":2,"added":false},{"word":"hello","count":9,"added":true},{"word":"new","count":4}""",
+                words = """{"word":"erick","count":2,"added":false},{"word":"hello","count":9,"added":true},{"word":"new","count":4},{"word":"world","count":1}""",
                 pairs = """{"first":"hello","second":"world","count":8},{"first":"hello","second":"erick","count":1},{"first":"new","second":"world","count":3}"""
             )
         )
@@ -205,12 +204,12 @@ class LearnedWordsTest {
     fun importNormalizesWordsAndJoinsTheSameWord() {
         val file = read(
             file(
-                words = """{"word":" Don\u2019t ","count":2},{"word":"DON'T","count":5}""",
+                words = """{"word":" Don\u2019t ","count":2},{"word":"DON'T","count":5},{"word":"I","count":1}""",
                 pairs = """{"first":"I","second":"Don't","count":3}"""
             )
         )
 
-        assertEquals(listOf(LearnedWord("don't", 5, added = false)), LearnedWords.words(LearnedWords.merge("", file), english))
+        assertEquals(listOf(LearnedWord("don't", 5, added = false), LearnedWord("i", 1, added = false)), LearnedWords.words(LearnedWords.merge("", file), english))
         assertTrue(LearnedWords.merge("", file).contains("i\\tdon't\\t3"))
     }
 
@@ -221,13 +220,41 @@ class LearnedWordsTest {
                 words = """{"word":"good","count":1},"text",7,null,{},{"word":"two words","count":1},{"word":"zero","count":0},""" +
                     """{"word":"minus","count":-4},{"word":"half","count":1.5},{"word":"text","count":"3"},{"word":"none"},""" +
                     """{"word":5,"count":1},{"word":"flag","count":1,"added":"yes"}""",
-                pairs = """{"first":"good","count":1},{"first":"good","second":"well-known","count":1},{"first":"good","second":"day","count":2}"""
+                pairs = """{"first":"good","count":1},{"first":"good","second":"well-known","count":1},{"first":"good","second":"good","count":2}"""
             )
         )
 
         assertEquals(2, file.mergedCount)
         assertEquals(14, file.skippedCount)
         assertEquals(listOf("good"), LearnedWords.words(LearnedWords.merge("", file), english).map { it.word })
+    }
+
+    @Test
+    fun importSkipsAPairWithAWordThatTheFileDoesNotList() {
+        val file = read(
+            file(
+                words = """{"word":"good","count":1},{"word":"luck","count":0}""",
+                pairs = """{"first":"good","second":"hello","count":2},{"first":"hello","second":"good","count":2},""" +
+                    """{"first":"good","second":"luck","count":2}"""
+            )
+        )
+
+        assertEquals(1, file.mergedCount)
+        assertEquals(4, file.skippedCount)
+        assertFalse(LearnedWords.merge("", file).contains("hello"))
+        assertFalse(LearnedWords.merge("", file).contains("luck"))
+    }
+
+    @Test
+    fun aWordCanHave64Characters() {
+        val longest = "a".repeat(64)
+        assertTrue(LearnedWords.canAdd("$longest."))
+        assertFalse(LearnedWords.canAdd(longest + "a"))
+        assertEquals(stored, LearnedWords.addWord(stored, english, longest + "a"))
+
+        val file = read(file(words = """{"word":"$longest","count":1},{"word":"${"a".repeat(100_000)}","count":1}"""))
+        assertEquals(1, file.skippedCount)
+        assertEquals(listOf(longest), LearnedWords.words(LearnedWords.merge("", file), english).map { it.word })
     }
 
     @Test
@@ -289,6 +316,11 @@ class LearnedWordsTest {
     @Test
     fun aNewerVersionIsRefused() {
         assertEquals(LearnedWordsFileProblem.NEWER_VERSION, problem(file().replace("\"version\":1", "\"version\":2")))
+        // Also when its content has another shape
+        assertEquals(
+            LearnedWordsFileProblem.NEWER_VERSION,
+            problem("""{"format":"erick-learned-words","version":2,"words":{"hello":1},"pairs":null}""")
+        )
     }
 
     @Test

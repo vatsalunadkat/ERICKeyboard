@@ -55,12 +55,12 @@ sealed class LearnedWordsFile {
 
             val fields = JsonText.parseObject(json)
             val version = wholeNumber(fields["version"])
+            if (string(fields["format"]) != FORMAT || version == null) return Refused(LearnedWordsFileProblem.WRONG_FORMAT)
+            // Before the rest, because a newer version may have another shape
+            if (version > VERSION) return Refused(LearnedWordsFileProblem.NEWER_VERSION)
             val words = fields["words"] ?: "[]"
             val pairs = fields["pairs"] ?: "[]"
-            if (string(fields["format"]) != FORMAT || version == null || !words.startsWith("[") || !pairs.startsWith("[")) {
-                return Refused(LearnedWordsFileProblem.WRONG_FORMAT)
-            }
-            if (version > VERSION) return Refused(LearnedWordsFileProblem.NEWER_VERSION)
+            if (!words.startsWith("[") || !pairs.startsWith("[")) return Refused(LearnedWordsFileProblem.WRONG_FORMAT)
             val language = KeyboardLanguage.entries.firstOrNull { it.name == string(fields["language"]) }
                 ?: return Refused(LearnedWordsFileProblem.UNKNOWN_LANGUAGE)
 
@@ -79,9 +79,11 @@ sealed class LearnedWordsFile {
             return true
         }
 
+        /** Call this after the words: a pair with a word that the file does not list is not valid. */
         private fun mergePair(profile: LearnedProfile, entry: Map<String, String>): Boolean {
             val first = word(entry["first"]) ?: return false
             val second = word(entry["second"]) ?: return false
+            if (first !in profile.wordCounts || second !in profile.wordCounts) return false
             val count = wholeNumber(entry["count"]) ?: return false
             profile.mergePair(first, second, count)
             return true

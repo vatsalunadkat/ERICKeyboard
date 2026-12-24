@@ -4,6 +4,8 @@ import SharedKeyboard
 
 struct LearnedWordsView: View {
     @AppStorage("keyboard_language", store: SettingsView.appGroupDefaults) private var keyboardLanguage: String = "english"
+    // Only to notice a change, also one by the keyboard. Every change starts from the text in the store.
+    @AppStorage(LearnedWordsStore.key, store: SettingsView.appGroupDefaults) private var storedProfiles: String = ""
     @Environment(\.scenePhase) private var scenePhase
 
     // The keyboard language, until the user chooses another one here
@@ -49,19 +51,21 @@ struct LearnedWordsView: View {
     }
 
     private func reloadWords() {
+        let locale = Locale(identifier: erickLocaleIdentifier(for: languageKey))
         words = LearnedWords.shared.words(bundle: store.load(), language: language)
+            .map { (learned: $0, word: $0.word) }
+            .sorted { $0.word.compare($1.word, locale: locale) == .orderedAscending }
+            .map(\.learned)
     }
 
     private func addWord() {
         guard canAdd else { return }
         store.save(LearnedWords.shared.addWord(bundle: store.load(), language: language, word: newWord))
         newWord = ""
-        reloadWords()
     }
 
     private func deleteWord(_ word: String) {
         store.save(LearnedWords.shared.deleteWord(bundle: store.load(), language: language, word: word))
-        reloadWords()
     }
 
     private func exportWords() {
@@ -80,7 +84,6 @@ struct LearnedWordsView: View {
         if let read = file as? LearnedWordsFile.Read {
             store.save(LearnedWords.shared.merge(bundle: store.load(), file: read))
             chosenLanguageKey = Self.languageKeys.first { sharedKeyboardLanguage(for: $0) == read.language }
-            reloadWords()
             message = Message(title: t("Import finished"), text: [
                 bilingualSettingsLanguageDisplayName(for: languageKey),
                 "\(t("Merged words and word pairs")): \(read.mergedCount)",
@@ -137,8 +140,11 @@ struct LearnedWordsView: View {
             LearnedWordsFiles.deleteExports()
             reloadWords()
         }
+        .onChange(of: storedProfiles) {
+            reloadWords()
+        }
         .onChange(of: scenePhase) {
-            // The keyboard may have learned a word while another app was open
+            // The app may get no notice of a change while it sleeps
             reloadWords()
         }
         .onChange(of: languageKey) {
@@ -147,7 +153,6 @@ struct LearnedWordsView: View {
         .alert(t("Clear All Learned Words"), isPresented: $showClearAlert) {
             Button(t("Clear All"), role: .destructive) {
                 store.save(LearnedWords.shared.clearWords(bundle: store.load(), language: language))
-                reloadWords()
             }
             Button(t("Cancel"), role: .cancel) {}
         } message: {

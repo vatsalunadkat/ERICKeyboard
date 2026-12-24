@@ -6,9 +6,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.vatoo.erick.shared.CustomLayout
 import com.vatoo.erick.shared.CustomLayoutManager
+import com.vatoo.erick.shared.CustomLayoutSerializer
 import com.vatoo.erick.shared.KeyboardHeightScale
 import kotlinx.coroutines.launch
 
@@ -48,7 +51,7 @@ fun SettingsScreen(
     }
     var customLayouts by remember { mutableStateOf(customLayoutManager.getAll()) }
 
-    var currentScreen by remember { mutableStateOf<SettingsNav>(SettingsNav.Main) }
+    var currentScreen by rememberSaveable(stateSaver = settingsNavSaver) { mutableStateOf<SettingsNav>(SettingsNav.Main) }
 
     when (val nav = currentScreen) {
         is SettingsNav.Main -> MainSettingsContent(
@@ -128,3 +131,14 @@ sealed class SettingsNav {
     data object BlockedWords : SettingsNav()
     data object LearnedWords : SettingsNav()
 }
+
+/** Keeps the open screen when the phone rotates: a custom layout as JSON, any other screen by its name. */
+private val settingsNavSaver = Saver<SettingsNav, String>(
+    save = { if (it is SettingsNav.CustomLayoutEditor) CustomLayoutSerializer.serializeAll(listOf(it.layout)) else it.toString() },
+    restore = { saved ->
+        listOf(SettingsNav.CustomLayoutList, SettingsNav.CustomPaletteEditor, SettingsNav.BlockedWords, SettingsNav.LearnedWords)
+            .firstOrNull { it.toString() == saved }
+            ?: CustomLayoutSerializer.deserializeAll(saved).firstOrNull()?.let { SettingsNav.CustomLayoutEditor(it) }
+            ?: SettingsNav.Main
+    }
+)

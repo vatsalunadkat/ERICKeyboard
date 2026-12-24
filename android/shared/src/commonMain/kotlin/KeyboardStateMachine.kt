@@ -272,7 +272,16 @@ class KeyboardStateMachine(
      * The platform calls this when the keyboard opens.
      */
     fun refreshPredictionProfile() {
-        if (reloadChangedPredictionProfiles()) updateSuggestions()
+        val typedWord = normalizeWord(wordBuffer.toString())
+        val wasLearned = predictor.hasLearned(typedWord)
+        if (!reloadChangedPredictionProfiles()) return
+
+        if (wasLearned && !predictor.hasLearned(typedWord)) {
+            // The user deleted the word that is still in the buffer, so the next space must not learn it again
+            wordBuffer.clear()
+            lastCompletedWord = ""
+        }
+        updateSuggestions()
     }
 
     fun setAutoCapitalizationEnabled(enabled: Boolean) {
@@ -883,7 +892,13 @@ class KeyboardStateMachine(
         if (normalizedWord.isBlank()) return
 
         // Before learning, so that saving this word does not write a deleted one back
+        val wasLearned = predictor.hasLearned(normalizedWord)
         reloadChangedPredictionProfiles()
+        if (wasLearned && !predictor.hasLearned(normalizedWord)) {
+            // The user deleted this word after typing it
+            lastCompletedWord = ""
+            return
+        }
         val isNewWord = !predictor.contains(normalizedWord)
         predictor.learnWord(normalizedWord, count = boost, userAdded = isNewWord)
         if (lastCompletedWord.isNotBlank()) {

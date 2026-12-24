@@ -1412,6 +1412,71 @@ class KeyboardStateMachineTest {
         assertEquals(updates, delegate.suggestionsSnapshots.size)
     }
 
+    @Test
+    fun wordDeletedWhileTheKeyboardHoldsItIsNotLearnedAtTheNextSpace() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setAutoCapitalizationEnabled(false)
+        typeA(stateMachine)
+        swipeSpace(stateMachine)
+        typeA(stateMachine)
+        delegate.deleteWord("a")
+
+        swipeSpace(stateMachine)
+        assertEquals("[words]\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+
+        // The next word makes no pair with it, and typing the word again learns it as usual
+        typeA(stateMachine)
+        swipeSpace(stateMachine)
+        assertEquals("[words]\na\t1\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+    }
+
+    @Test
+    fun refreshForgetsADeletedWordThatTheKeyboardStillHolds() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setAutoCapitalizationEnabled(false)
+        typeA(stateMachine)
+        swipeSpace(stateMachine)
+        typeA(stateMachine)
+        delegate.deleteWord("a")
+
+        stateMachine.refreshPredictionProfile()
+        assertEquals("", stateMachine.getCurrentWordBuffer())
+        swipeSpace(stateMachine)
+        assertEquals("[words]\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+
+        typeA(stateMachine)
+        swipeSpace(stateMachine)
+        assertEquals("[words]\na\t1\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+    }
+
+    @Test
+    fun refreshKeepsTheTypedTextWhenAnotherWordIsDeleted() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setAutoCapitalizationEnabled(false)
+        stateMachine.acceptSuggestion("erick")
+        typeA(stateMachine)
+        delegate.deleteWord("erick")
+
+        stateMachine.refreshPredictionProfile()
+
+        assertEquals("a", stateMachine.getCurrentWordBuffer())
+        swipeSpace(stateMachine)
+        assertEquals("[words]\na\t1\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+    }
+
+    private fun typeA(stateMachine: KeyboardStateMachine) {
+        pressLeft(stateMachine, x = 0f, y = -100f)
+        rightSwipe(stateMachine, x = 0f, y = -100f)
+        releaseLeft(stateMachine)
+    }
+
+    private fun RecordingDelegate.deleteWord(word: String) {
+        serializedPredictionProfile = LearnedWords.deleteWord(serializedPredictionProfile, KeyboardLanguage.ENGLISH, word)
+    }
+
     private fun RecordingDelegate.storeProfiles(vararg profiles: Pair<KeyboardLanguage, String>) {
         serializedPredictionProfile = PredictionProfileBundle.serialize(mapOf(*profiles))
     }

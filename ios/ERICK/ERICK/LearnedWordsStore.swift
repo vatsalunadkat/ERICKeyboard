@@ -4,15 +4,15 @@ import SharedKeyboard
 /// The stored text with the learned words of all languages, shared by the app and the keyboard through the App Group.
 /// The keyboard changes it too, so every change starts from the stored text.
 final class LearnedWordsStore {
-    private let defaults = UserDefaults(suiteName: "group.com.vatoo.erick") ?? .standard
-    private let key = "prediction_profile"
+    static let key = "prediction_profile"
+    private let defaults = SettingsView.appGroupDefaults
 
     func load() -> String {
-        defaults.string(forKey: key) ?? ""
+        defaults.string(forKey: Self.key) ?? ""
     }
 
     func save(_ profiles: String) {
-        defaults.set(profiles, forKey: key)
+        defaults.set(profiles, forKey: Self.key)
     }
 }
 

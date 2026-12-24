@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,9 +53,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.vatoo.erick.shared.KeyboardLanguage
+import com.vatoo.erick.shared.KeyboardLanguageProfiles
 import com.vatoo.erick.shared.LearnedWords
 import com.vatoo.erick.shared.LearnedWordsFile
 import java.io.IOException
+import java.text.Collator
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -70,12 +74,15 @@ fun LearnedWordsScreen(onBack: () -> Unit) {
     val files = remember { LearnedWordsFiles(context) }
 
     val profiles by store.changes.collectAsState(initial = remember { store.load() })
-    var language by remember { mutableStateOf(appLanguage.toKeyboardLanguage()) }
-    var query by remember { mutableStateOf("") }
-    val words = remember(profiles, language) { LearnedWords.words(profiles, language) }
+    var language by rememberSaveable { mutableStateOf(appLanguage.toKeyboardLanguage()) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val words = remember(profiles, language) {
+        val collator = Collator.getInstance(Locale.forLanguageTag(KeyboardLanguageProfiles.localeTag(language)))
+        LearnedWords.words(profiles, language).sortedWith(compareBy(collator) { it.word })
+    }
     val shownWords = remember(words, query) { LearnedWords.search(words, query) }
 
-    var newWord by remember { mutableStateOf("") }
+    var newWord by rememberSaveable { mutableStateOf("") }
     val canAdd = LearnedWords.canAdd(newWord)
     var showClearDialog by remember { mutableStateOf(false) }
     // Title and text
@@ -85,8 +92,13 @@ fun LearnedWordsScreen(onBack: () -> Unit) {
     fun languageLabel(of: KeyboardLanguage): String = languageOptions.first { it.value.toKeyboardLanguage() == of }.label
 
     BackHandler(onBack = onBack)
+    // Not again after a rotation: another app may be reading the file
+    var deletedOldExports by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) { files.deleteExports() }
+        if (!deletedOldExports) {
+            withContext(Dispatchers.IO) { files.deleteExports() }
+            deletedOldExports = true
+        }
     }
 
     fun addWord() {
