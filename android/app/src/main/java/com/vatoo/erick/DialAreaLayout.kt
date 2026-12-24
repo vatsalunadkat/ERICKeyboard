@@ -1,10 +1,14 @@
 package com.vatoo.erick
 
 import android.content.Context
+import android.os.Build
 import android.util.AttributeSet
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowManager
 import android.widget.FrameLayout
 import com.vatoo.erick.shared.KeyboardHeightScale
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -41,11 +45,22 @@ class DialAreaLayout @JvmOverloads constructor(
         measureChildWithMargins(dialRow, widthMeasureSpec, 0, UNLIMITED_HEIGHT, 0)
         val topBarHeight = resources.getDimensionPixelSize(R.dimen.keyboard_top_bar_height)
         val keyboardHeight = KeyboardHeightScale.targetHeight(
-            defaultHeight = (dialRow.measuredHeight + topBarHeight).toFloat(),
+            defaultHeight = min(dialRow.measuredHeight + topBarHeight, availableHeight()).toFloat(),
             scale = heightScale,
             screenHeight = resources.displayMetrics.heightPixels.toFloat(),
         ).roundToInt()
         val height = resolveSize(keyboardHeight - topBarHeight, heightMeasureSpec)
         super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
+    }
+
+    /**
+     * The height the keyboard can get on this screen. In landscape the dials ask for more than that,
+     * and a scale of the height they ask for would change nothing that the user can see.
+     */
+    private fun availableHeight(): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return resources.displayMetrics.heightPixels
+        val metrics = context.getSystemService(WindowManager::class.java).currentWindowMetrics
+        val bars = metrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars())
+        return metrics.bounds.height() - bars.top - bars.bottom
     }
 }
