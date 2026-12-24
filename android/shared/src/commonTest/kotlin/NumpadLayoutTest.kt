@@ -32,6 +32,7 @@ class NumpadLayoutTest {
             contentOf(NumpadLayout.pages[1]),
         )
         assertEquals(2, NumpadLayout.pages.size)
+        assertTrue(NumpadLayout.pages.flatten().all { it.size == NumpadLayout.COLUMNS })
     }
 
     @Test
@@ -50,8 +51,6 @@ class NumpadLayoutTest {
         val actionNames = keys.filter { it.action != null }.map { it.spokenName }.toSet()
         for (name in actionNames + "Open number pad" + "Return to keyboard") {
             for (language in KeyboardLanguage.entries - KeyboardLanguage.ENGLISH) {
-                // "backspace" is the Portuguese and the Italian word too
-                if (name == "Backspace") continue
                 assertNotEquals(name, ErickAppTranslations.text(language, name), "$name in $language")
             }
         }

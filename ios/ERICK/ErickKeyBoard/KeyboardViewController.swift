@@ -84,6 +84,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             self?.stateMachine.pressNumpadBackspace()
         } onNumpadBackspacePressEnded: { [weak self] in
             self?.stateMachine.releaseNumpadBackspace()
+        } onNumpadBackspacePressCancelled: { [weak self] in
+            self?.stateMachine.cancelNumpadBackspace()
         }
         
         // Use UIHostingController to wrap SwiftUI into a traditional UIKit View
@@ -126,7 +128,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         controllerBridgeTimer?.invalidate()
         controllerBridgeTimer = nil
         stopEmojiBackspaceRepeat()
-        stateMachine.releaseNumpadBackspace()
+        stateMachine.cancelNumpadBackspace()
         stopControllerHaptics()
     }
     

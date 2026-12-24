@@ -18,6 +18,7 @@ struct KeyboardContainerView: View {
     var onNumpadKey: (NumpadKey) -> Void
     var onNumpadBackspacePressStarted: () -> Void
     var onNumpadBackspacePressEnded: () -> Void
+    var onNumpadBackspacePressCancelled: () -> Void
 
     @State private var showSettings = false
 
@@ -61,7 +62,8 @@ struct KeyboardContainerView: View {
                             languageKey: keyboardLanguage,
                             onKey: onNumpadKey,
                             onBackspacePressStarted: onNumpadBackspacePressStarted,
-                            onBackspacePressEnded: onNumpadBackspacePressEnded
+                            onBackspacePressEnded: onNumpadBackspacePressEnded,
+                            onBackspacePressCancelled: onNumpadBackspacePressCancelled
                         )
                         .frame(width: geometry.size.width - (horizontalPadding * 2), height: availableHeight)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)

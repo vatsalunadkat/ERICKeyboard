@@ -10,6 +10,7 @@ struct NumpadPanelView: View {
     var onKey: (NumpadKey) -> Void
     var onBackspacePressStarted: () -> Void
     var onBackspacePressEnded: () -> Void
+    var onBackspacePressCancelled: () -> Void
 
     // The container makes a new view each time the pad opens, so the pad opens on the first page
     @State private var pageIndex = 0
@@ -30,9 +31,10 @@ struct NumpadPanelView: View {
         }
         // Digits keep their order when the phone uses a right-to-left language
         .environment(\.layoutDirection, .leftToRight)
-        // The system can cancel a touch without onEnded; the backspace must not keep deleting then
+        // The system can cancel a touch without onEnded; the backspace must not keep deleting then.
+        // The cancel waits for the next turn of the run loop, so that onEnded of a normal tap comes first.
         .onChange(of: isBackspaceTouched) { _, isTouched in
-            if !isTouched { onBackspacePressEnded() }
+            if !isTouched { DispatchQueue.main.async(execute: onBackspacePressCancelled) }
         }
     }
 

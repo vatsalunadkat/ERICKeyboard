@@ -28,6 +28,7 @@ class NumpadPanelView @JvmOverloads constructor(
         fun onKey(key: NumpadKey)
         fun onBackspacePressStarted()
         fun onBackspacePressEnded()
+        fun onBackspacePressCancelled()
     }
 
     private var listener: Listener? = null
@@ -42,7 +43,6 @@ class NumpadPanelView @JvmOverloads constructor(
         orientation = VERTICAL
         // Digits keep their order when the phone uses a right-to-left language
         layoutDirection = LAYOUT_DIRECTION_LTR
-        setPadding(dp(6), dp(2), dp(6), dp(2))
         rebuildKeys()
     }
 
@@ -80,10 +80,12 @@ class NumpadPanelView @JvmOverloads constructor(
         keyViews.clear()
         NumpadLayout.pages[pageIndex].forEach { row ->
             val rowView = LinearLayout(context)
-            row.forEach { key ->
+            row.forEachIndexed { column, key ->
                 val keyView = createKeyView(key)
                 keyViews += key to keyView
-                rowView.addView(keyView, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+                // The outer keys get the space at the edge too, so every touch on the pad belongs to a key
+                val edgeWidth = if (column == 0 || column == row.lastIndex) dp(EDGE_DP) else 0
+                rowView.addView(keyView, LayoutParams(edgeWidth, LayoutParams.MATCH_PARENT, 1f))
             }
             addView(rowView, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
         }
@@ -100,6 +102,8 @@ class NumpadPanelView @JvmOverloads constructor(
             this, MIN_TEXT_SP, MAX_TEXT_SP, 1, TypedValue.COMPLEX_UNIT_SP,
         )
         isFocusable = true
+        // The keyboard has its own sound setting, so the system's click must not play too
+        isSoundEffectsEnabled = false
         when (key.action) {
             NumpadAction.BACKSPACE -> setUpBackspace(this)
             NumpadAction.CHANGE_PAGE -> setOnClickListener { showPage((pageIndex + 1) % NumpadLayout.pages.size) }
@@ -117,7 +121,8 @@ class NumpadPanelView @JvmOverloads constructor(
         view.setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> listener?.onBackspacePressStarted()
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> listener?.onBackspacePressEnded()
+                MotionEvent.ACTION_UP -> listener?.onBackspacePressEnded()
+                MotionEvent.ACTION_CANCEL -> listener?.onBackspacePressCancelled()
             }
             true
         }
@@ -145,7 +150,7 @@ class NumpadPanelView @JvmOverloads constructor(
             else -> Color.WHITE
         }
         val textColor = if (isDarkMode) Color.WHITE else Color.parseColor("#1E1E1E")
-        keyViews.forEach { (_, view) ->
+        keyViews.forEachIndexed { index, (_, view) ->
             view.setTextColor(textColor)
             view.typeface = currentTypeface ?: Typeface.DEFAULT_BOLD
             val surface = GradientDrawable().apply {
@@ -153,7 +158,10 @@ class NumpadPanelView @JvmOverloads constructor(
                 setColor(keyColor)
             }
             // The space between two keys belongs to the keys, so a touch there still counts
-            view.background = InsetDrawable(surface, dp(3), dp(2), dp(3), dp(2))
+            val column = index % NumpadLayout.COLUMNS
+            val left = if (column == 0) dp(3) + dp(EDGE_DP) else dp(3)
+            val right = if (column == NumpadLayout.COLUMNS - 1) dp(3) + dp(EDGE_DP) else dp(3)
+            view.background = InsetDrawable(surface, left, dp(2), right, dp(2))
         }
     }
 
@@ -163,5 +171,6 @@ class NumpadPanelView @JvmOverloads constructor(
     private companion object {
         const val MIN_TEXT_SP = 10
         const val MAX_TEXT_SP = 22
+        const val EDGE_DP = 6
     }
 }

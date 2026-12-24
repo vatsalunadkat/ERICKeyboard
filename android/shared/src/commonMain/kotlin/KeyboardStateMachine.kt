@@ -23,6 +23,10 @@ class KeyboardStateMachine(
 
     // Word buffer: tracks the current word being typed
     private val wordBuffer = StringBuilder()
+    // True while the word buffer has text from the number pad. It can be a PIN, so the word is never learned.
+    private var wordHasNumpadText = false
+    // The editor does not say where its text comes from; once the pad has typed, digits in it can be the pad's
+    private var numpadHasTypedDigits = false
     // Tracks the last completed word for next-word prediction
     private var lastCompletedWord = ""
     // Whether current suggestions are next-word predictions (buffer empty)
@@ -180,11 +184,8 @@ class KeyboardStateMachine(
     fun isPanelOpen(): Boolean = currentMode == KeyboardMode.EMOJI || currentMode == KeyboardMode.NUMPAD
 
     private fun togglePanel(panel: KeyboardMode) {
-        // Only the number pad runs its backspace here, and it closes while the key may still be held
-        if (currentMode == KeyboardMode.NUMPAD && backspaceRepeatJob != null) {
-            cancelBackspaceRepeat()
-            refreshAutoCapitalization()
-        }
+        // The number pad can close while its backspace is still held
+        cancelNumpadBackspace()
         if (currentMode == panel) {
             currentMode = lastDialMode
             updateSuggestions()
@@ -206,6 +207,10 @@ class KeyboardStateMachine(
         lastCommit = null
         when (key.action) {
             null -> {
+                if (key.label.any { isWordCharacter(it) }) {
+                    wordHasNumpadText = true
+                    numpadHasTypedDigits = true
+                }
                 delegate.commitText(key.label)
                 onTextCommitted(key.label)
                 updateAutoCapitalizationAfterTextCommit()
@@ -223,6 +228,13 @@ class KeyboardStateMachine(
         if (currentMode != KeyboardMode.NUMPAD || backspaceRepeatJob != null) return
         lastCommit = null
         startBackspaceRepeat()
+    }
+
+    /** Stops the repeat and deletes nothing more: for a touch that the system cancels, or a pad that closes. */
+    fun cancelNumpadBackspace() {
+        if (currentMode != KeyboardMode.NUMPAD || backspaceRepeatJob == null) return
+        cancelBackspaceRepeat()
+        refreshAutoCapitalization()
     }
 
     /** Deletes one character after a short tap. A hold has already deleted, so its release only stops it. */
@@ -761,26 +773,35 @@ class KeyboardStateMachine(
                 wordBuffer.append(ch)
             } else {
                 // Non-letter character (punctuation, etc.) — treat as word boundary
-                if (wordBuffer.isNotEmpty()) {
-                    finalizeCommittedWord(wordBuffer.toString())
-                }
-                wordBuffer.clear()
+                finishBufferedWord()
             }
         }
         updateSuggestions()
     }
 
     private fun onWordBoundary() {
-        if (wordBuffer.isNotEmpty()) {
+        finishBufferedWord()
+        updateSuggestions()
+    }
+
+    private fun finishBufferedWord() {
+        if (wordHasNumpadText) {
+            lastCompletedWord = ""
+        } else if (wordBuffer.isNotEmpty()) {
             finalizeCommittedWord(wordBuffer.toString())
         }
+        clearWordBuffer()
+    }
+
+    private fun clearWordBuffer() {
         wordBuffer.clear()
-        updateSuggestions()
+        wordHasNumpadText = false
     }
 
     private fun onBackspace() {
         if (wordBuffer.isNotEmpty()) {
             wordBuffer.deleteAt(wordBuffer.length - 1)
+            if (wordBuffer.isEmpty()) wordHasNumpadText = false
         } else {
             // Buffer was empty — ask the platform what word is before cursor now
             syncWordBufferFromEditor()
@@ -793,6 +814,8 @@ class KeyboardStateMachine(
         val prefix = delegate.getCurrentWordPrefix()
         wordBuffer.clear()
         wordBuffer.append(prefix)
+        wordHasNumpadText = prefix.isNotEmpty() &&
+            (wordHasNumpadText || (numpadHasTypedDigits && prefix.any { it.isDigit() }))
         updateSuggestions()
     }
 
@@ -837,7 +860,7 @@ class KeyboardStateMachine(
 
         lastCommit = null
         finalizeCommittedWord(suggestion, boost = 2)
-        wordBuffer.clear()
+        clearWordBuffer()
         // After accepting, show next-word predictions for the accepted word
         isNextWordMode = true
         currentSuggestions = predictor.getNextWordSuggestions(suggestion, limit = 3)
@@ -857,11 +880,6 @@ class KeyboardStateMachine(
     private fun finalizeCommittedWord(word: String, boost: Int = 1) {
         val normalizedWord = normalizeWord(word)
         if (normalizedWord.isBlank()) return
-        // A number can be a PIN or a card number: never store it or suggest it
-        if (normalizedWord.none { it.isLetter() }) {
-            lastCompletedWord = ""
-            return
-        }
 
         val isNewWord = !predictor.contains(normalizedWord)
         predictor.learnWord(normalizedWord, count = boost, userAdded = isNewWord)

@@ -39,6 +39,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
@@ -439,6 +440,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                 override fun onBackspacePressStarted() = stateMachine.pressNumpadBackspace()
 
                 override fun onBackspacePressEnded() = stateMachine.releaseNumpadBackspace()
+
+                override fun onBackspacePressCancelled() = stateMachine.cancelNumpadBackspace()
             })
         }
         keyboardContentContainer.addView(numpadPanel)
@@ -819,18 +822,18 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         if (::suggestionBar.isInitialized) suggestionBar.visibility = View.GONE
         dismissBlockPrompt()
 
+        val fitScale = previewFitScale(previewChars.map { it.text }, highlightIndex)
+
         // Rebuild capsule child views if count changed
         if (previewCapsule.childCount != previewChars.size) {
             previewCapsule.removeAllViews()
-            val spacingPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 8f, resources.displayMetrics).toInt()
             val isDark = isEffectiveDarkMode()
             for (i in previewChars.indices) {
                 val tv = OutlinedTextView(this).apply {
-                    textSize = 17f
+                    textSize = PREVIEW_TEXT_SP
                     val baseTf = resolveTypeface() ?: Typeface.DEFAULT
                     typeface = Typeface.create(baseTf, Typeface.BOLD)
                     gravity = Gravity.CENTER
-                    minWidth = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 20f, resources.displayMetrics).toInt()
                     includeFontPadding = true
                     strokeColor = if (isDark) Color.WHITE else Color.BLACK
                     strokeWidthPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1.2f, resources.displayMetrics)
@@ -838,9 +841,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                 val lp = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    if (i > 0) marginStart = spacingPx
-                }
+                )
                 previewCapsule.addView(tv, lp)
             }
         }
@@ -851,9 +852,16 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             val pc = previewChars[i]
             tv.text = pc.text
             tv.setTextColor(Color.parseColor(pc.colorHex))
+            tv.minWidth = dpToPx(PREVIEW_CELL_DP * fitScale).toInt()
+            val spacingPx = if (i > 0) dpToPx(PREVIEW_SPACING_DP * fitScale).toInt() else 0
+            val cellParams = tv.layoutParams as LinearLayout.LayoutParams
+            if (cellParams.marginStart != spacingPx) {
+                cellParams.marginStart = spacingPx
+                tv.layoutParams = cellParams
+            }
 
             val isHighlighted = (i == highlightIndex)
-            val targetSize = if (isHighlighted) 21f else 17f
+            val targetSize = (if (isHighlighted) PREVIEW_HIGHLIGHT_SP else PREVIEW_TEXT_SP) * fitScale
             val targetScale = if (isHighlighted) 1.08f else 1.0f
             val targetTypeface = if (isHighlighted) {
                 val baseTf = resolveTypeface() ?: Typeface.DEFAULT
@@ -882,6 +890,28 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
         lastHighlightedIndex = highlightIndex
     }
+
+    /** 1 when the preview fits between the top bar buttons, and less when its cells and spaces must shrink. */
+    private fun previewFitScale(texts: List<String>, highlightIndex: Int): Float {
+        val buttonsWidth = dpToPx(PREVIEW_START_LIMIT_DP + PREVIEW_END_LIMIT_DP)
+        val capsulePadding = previewCapsule.paddingLeft + previewCapsule.paddingRight
+        val available = previewContainer.width - buttonsWidth - capsulePadding
+        if (available <= 0f) return 1f // no layout yet
+
+        val paint = Paint().apply { typeface = Typeface.create(resolveTypeface() ?: Typeface.DEFAULT, Typeface.BOLD) }
+        val cellWidths = texts.mapIndexed { index, text ->
+            val textSp = if (index == highlightIndex) PREVIEW_HIGHLIGHT_SP else PREVIEW_TEXT_SP
+            paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, textSp, resources.displayMetrics)
+            maxOf(dpToPx(PREVIEW_CELL_DP), paint.measureText(text))
+        }
+        val needed = cellWidths.sum() + dpToPx(PREVIEW_SPACING_DP) * (texts.size - 1)
+        if (needed <= available) return 1f
+        // A text view rounds its width up, by less than one pixel for each cell
+        return (available - texts.size).coerceAtLeast(1f) / needed
+    }
+
+    private fun dpToPx(dp: Float): Float =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, resources.displayMetrics)
 
     private fun getLetterJoystick(): JoystickView {
         return if (stateMachine.leftHandedMode) rightJoystick else leftJoystick
@@ -1328,6 +1358,14 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
     private companion object {
         const val BLOCKED_MESSAGE_MS = 1_500L
+
+        // The live preview between the top bar buttons; the limits are where the buttons in the XML end
+        const val PREVIEW_CELL_DP = 20f
+        const val PREVIEW_SPACING_DP = 8f
+        const val PREVIEW_TEXT_SP = 17f
+        const val PREVIEW_HIGHLIGHT_SP = 21f
+        const val PREVIEW_START_LIMIT_DP = 76f
+        const val PREVIEW_END_LIMIT_DP = 40f
 
         val LITERAL_TEXT_VARIATIONS = setOf(
             InputType.TYPE_TEXT_VARIATION_PASSWORD,

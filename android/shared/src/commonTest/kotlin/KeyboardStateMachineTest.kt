@@ -952,18 +952,134 @@ class KeyboardStateMachineTest {
     }
 
     @Test
-    fun numbersAreNotLearned() = runTest {
+    fun wordsWithNumpadTextAreNotLearned() = runTest {
+        val boundaries = mapOf<String, (KeyboardStateMachine) -> Unit>(
+            "pad space" to { it.commitNumpadKey(numpadSpace) },
+            "pad period" to { pressNumpadKeys(it, ".") },
+            "dial space" to { it.toggleNumpad(); swipeSpace(it) },
+        )
+        for ((name, finishWord) in boundaries) {
+            for (textInOtherField in listOf("", "hello")) {
+                val delegate = RecordingDelegate()
+                val stateMachine = KeyboardStateMachine(delegate, this)
+                stateMachine.setAutoCapitalizationEnabled(false)
+                if (textInOtherField.isNotEmpty()) typeHello(stateMachine)
+                assertEquals(textInOtherField, delegate.textBeforeCursor)
+
+                // The user goes to a PIN field, and the word buffer still has the text of the other field
+                delegate.textBeforeCursor = ""
+                stateMachine.toggleNumpad()
+                pressNumpadKeys(stateMachine, "4", "0", "7", "1")
+                finishWord(stateMachine)
+
+                assertEquals("", stateMachine.getCurrentWordBuffer())
+                assertEquals(emptyList(), learnedWords(delegate), "$textInOtherField, $name")
+            }
+        }
+    }
+
+    @Test
+    fun shortenedNumpadWordIsNotLearned() = runTest {
+        for (holdMillis in listOf(0L, 350L)) {
+            val delegate = RecordingDelegate()
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.toggleNumpad()
+            pressNumpadKeys(stateMachine, "4", "0", "7", "1")
+
+            stateMachine.pressNumpadBackspace()
+            advanceTimeBy(holdMillis)
+            runCurrent()
+            stateMachine.releaseNumpadBackspace()
+            assertEquals("407", stateMachine.getCurrentWordBuffer())
+            stateMachine.commitNumpadKey(numpadSpace)
+
+            assertEquals(emptyList(), learnedWords(delegate), "held for $holdMillis ms")
+        }
+    }
+
+    @Test
+    fun numpadWordIsNotLearnedWhenBackspaceReturnsToIt() = runTest {
+        for (withDials in listOf(false, true)) {
+            val delegate = RecordingDelegate()
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.toggleNumpad()
+            pressNumpadKeys(stateMachine, "4", "0", "7", "1")
+            stateMachine.commitNumpadKey(numpadSpace)
+
+            if (withDials) {
+                stateMachine.toggleNumpad()
+                rightSwipe(stateMachine, x = -100f, y = 0f)
+                assertEquals("4071", stateMachine.getCurrentWordBuffer())
+                swipeSpace(stateMachine)
+            } else {
+                tapNumpadBackspace(stateMachine)
+                tapNumpadBackspace(stateMachine)
+                assertEquals("407", stateMachine.getCurrentWordBuffer())
+                stateMachine.commitNumpadKey(numpadSpace)
+            }
+
+            assertEquals(emptyList(), learnedWords(delegate), "with dials: $withDials")
+        }
+    }
+
+    @Test
+    fun wordsFromTheDialsAreStillLearnedAroundTheNumpad() = runTest {
         val delegate = RecordingDelegate()
         val stateMachine = KeyboardStateMachine(delegate, this)
-        stateMachine.toggleNumpad()
+        stateMachine.setAutoCapitalizationEnabled(false)
 
-        pressNumpadKeys(stateMachine, "4", "0", "7", "1")
-        stateMachine.commitNumpadKey(numpadSpace)
-        pressNumpadKeys(stateMachine, "4", "0", "7", "1", ".")
+        // The comma from the pad ends the word, but it is not a part of it
+        typeHello(stateMachine)
         stateMachine.toggleNumpad()
+        pressNumpadKeys(stateMachine, ",")
+        assertEquals(listOf("hello"), learnedWords(delegate))
 
-        assertTrue("4071" !in delegate.serializedPredictionProfile)
-        assertTrue("4071" !in stateMachine.currentSuggestions)
+        // The pad's only digit is deleted again, so nothing of the pad is left
+        pressNumpadKeys(stateMachine, "4")
+        tapNumpadBackspace(stateMachine)
+        stateMachine.toggleNumpad()
+        pressLeft(stateMachine, x = 0f, y = -100f)
+        rightSwipe(stateMachine, x = 0f, y = -100f)
+        releaseLeft(stateMachine)
+        swipeSpace(stateMachine)
+        assertEquals(setOf("hello", "a"), learnedWords(delegate).toSet())
+    }
+
+    @Test
+    fun wordsWithDigitsAreLearnedWithoutTheNumpad() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "mp3 ")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+
+        rightSwipe(stateMachine, x = -100f, y = 0f)
+        assertEquals("mp3", stateMachine.getCurrentWordBuffer())
+        swipeSpace(stateMachine)
+
+        assertEquals(listOf("mp3"), learnedWords(delegate))
+    }
+
+    @Test
+    fun cancelledNumpadBackspaceOnlyStopsTheRepeat() = runTest {
+        for (heldMillis in listOf(100L, 500L)) {
+            val delegate = RecordingDelegate(textBeforeCursor = "5".repeat(40))
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.toggleNumpad()
+
+            stateMachine.pressNumpadBackspace()
+            advanceTimeBy(heldMillis)
+            runCurrent()
+            val deletions = delegate.inputActions.size
+            assertEquals(heldMillis >= 300, deletions > 0)
+            stateMachine.cancelNumpadBackspace()
+            // The platform may still report the end of the touch
+            stateMachine.releaseNumpadBackspace()
+            advanceTimeBy(1000)
+            runCurrent()
+
+            assertEquals(deletions, delegate.inputActions.size, "held for $heldMillis ms")
+            assertEquals(delegate.textBeforeCursor, stateMachine.getCurrentWordBuffer())
+            tapNumpadBackspace(stateMachine)
+            assertEquals(deletions + 1, delegate.inputActions.size)
+        }
     }
 
     @Test
@@ -1127,6 +1243,30 @@ class KeyboardStateMachineTest {
     }
 
     private val numpadSpace = NumpadKey("Space", NumpadAction.SPACE)
+
+    private fun tapNumpadBackspace(stateMachine: KeyboardStateMachine) {
+        stateMachine.pressNumpadBackspace()
+        stateMachine.releaseNumpadBackspace()
+    }
+
+    private fun typeHello(stateMachine: KeyboardStateMachine) {
+        val h = (100f to -100f) to (100f to 0f)
+        val e = (0f to -100f) to (0f to 100f)
+        val l = (100f to 0f) to (100f to -100f)
+        val o = (100f to 0f) to (0f to 100f)
+        for ((left, right) in listOf(h, e, l, l, o)) {
+            pressLeft(stateMachine, x = left.first, y = left.second)
+            rightSwipe(stateMachine, x = right.first, y = right.second)
+            releaseLeft(stateMachine)
+        }
+    }
+
+    private fun learnedWords(delegate: RecordingDelegate): List<String> {
+        val profile = PredictionProfileBundle.deserialize(delegate.serializedPredictionProfile)[KeyboardLanguage.ENGLISH].orEmpty()
+        return profile.substringAfter("[words]").substringBefore("[bigrams]").lines()
+            .filter { it.isNotBlank() }
+            .map { it.substringBefore('\t') }
+    }
 
     private fun pressNumpadKeys(stateMachine: KeyboardStateMachine, vararg texts: String) {
         texts.forEach { stateMachine.commitNumpadKey(NumpadKey(it)) }

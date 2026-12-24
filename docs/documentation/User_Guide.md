@@ -204,6 +204,7 @@ Use the number pad for phone numbers, PINs, and other text with many digits.
 - `#+=` opens the page with symbols, and `123` in the bottom row goes back to the numbers. The number pad always opens on the numbers.
 - Tap `⌫` to delete one character. Hold it to delete faster, with the same timing as the dial backspace action.
 - Two quick taps on Space type two spaces. They do not type a period.
+- ERICK never learns a word or a number with digits from the number pad, so it does not suggest your PIN or card number later.
 - A game controller does not work on the number pad. Tap `ABC` first.
 
 ---

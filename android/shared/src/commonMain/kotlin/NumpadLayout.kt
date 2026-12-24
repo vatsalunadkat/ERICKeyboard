@@ -16,6 +16,8 @@ data class NumpadKey(
 
 /** The pages of the number pad, as rows of keys. Both platforms draw the pad from this list. */
 object NumpadLayout {
+    const val COLUMNS = 4
+
     private val backspace = NumpadKey("⌫", NumpadAction.BACKSPACE, "Backspace")
 
     val pages: List<List<List<NumpadKey>>> = listOf(

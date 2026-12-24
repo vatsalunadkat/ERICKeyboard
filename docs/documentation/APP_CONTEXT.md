@@ -849,8 +849,8 @@ The `123` button in the top bar opens a number pad in the place of the dials (`K
 - **The keys**: `NumpadLayout.kt` in the shared module owns the two pages as rows of `NumpadKey`. `NumpadPanelView` on each platform only draws them, keeps the current page, and starts on the first page each time the pad opens.
 - **Panels and dials**: the emoji panel and the pad use one `togglePanel` in `KeyboardStateMachine`. It remembers the last mode of the dials (`lastDialMode`), also when the user goes from one panel to the other. `isPanelOpen()` is the check that ignores the dials and the controller, and hides the suggestions.
 - **Typing**: `commitNumpadKey` commits the text, so the word buffer stays correct while the suggestions are hidden. Auto-capitalization moves the shift behind the pad (`dialMode`), so the dials come back in the right mode. A space on the pad is not recorded for the double-space period.
-- **Backspace**: `pressNumpadBackspace` and `releaseNumpadBackspace` use the repeat of the dials (`startBackspaceRepeat`). A short tap deletes one character on release. Closing the pad stops a held backspace.
-- **Numbers are not learned**: `finalizeCommittedWord` skips a word without a letter, from the pad and from the dials, because it can be a PIN or a card number.
+- **Backspace**: `pressNumpadBackspace` and `releaseNumpadBackspace` use the repeat of the dials (`startBackspaceRepeat`). A short tap deletes one character on release. `cancelNumpadBackspace` only stops the repeat: when the system cancels the touch, or when the pad closes.
+- **Pad text is not learned**: a word that contains text from the pad can be a PIN or a card number, so `finishBufferedWord` does not learn it (`wordHasNumpadText`). The mark stays until the word buffer is empty. Once the pad has typed a digit, a word with a digit that the buffer reads back from the editor gets the mark too, because the editor does not say where its text comes from. Words from the dials are learned as before.
 - **Tests**: `NumpadLayoutTest.kt` and `KeyboardStateMachineTest.kt`.
 
 ## Configuration and Preferences
