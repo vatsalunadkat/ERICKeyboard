@@ -419,6 +419,7 @@ struct SettingsView: View {
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                                 .padding(.horizontal, 12)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             HapticSettingsView(languageKey: keyboardLanguage)
                         }
 
