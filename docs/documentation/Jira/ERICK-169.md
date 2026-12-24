@@ -105,13 +105,13 @@ Feedback
 
 ## Acceptance Criteria
 
-- [ ] At least 5 distinct haptic categories can be independently configured
+- [x] At least 5 distinct haptic categories can be independently configured
 - [x] Each category supports Off / Light / Medium / Strong intensity
 - [ ] Different categories produce distinguishably different tactile patterns
-- [ ] Global haptic toggle still works as a master on/off switch
+- [x] Global haptic toggle still works as a master on/off switch
 - [ ] Controller rumble respects per-category settings where hardware supports it
-- [ ] Settings persist across keyboard restarts
-- [ ] "Reset to Defaults" restores the factory haptic configuration
+- [x] Settings persist across keyboard restarts
+- [x] "Reset to Defaults" restores the factory haptic configuration
 - [ ] Works on Android (API 26+ with graceful fallback) and iOS
 - [ ] Error/invalid chord feedback is distinguishable from successful commit feedback by feel alone
 
