@@ -8,7 +8,7 @@
 
 @class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutSerializer, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardKeyboardLanguage, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardSuggestionAcceptance, SharedKeyboardPredictionDomain, SharedKeyboardPredictionProfileBundle, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
 
-@protocol SharedKeyboardPlatform, SharedKeyboardKotlinx_coroutines_coreFlow, SharedKeyboardKotlinComparable, SharedKeyboardCustomLayoutStorage, SharedKeyboardKeyboardActionDelegate, SharedKeyboardKotlinx_coroutines_coreCoroutineScope, SharedKeyboardKotlinx_coroutines_coreFlowCollector, SharedKeyboardKotlinIterator, SharedKeyboardKotlinCoroutineContext, SharedKeyboardKotlinCoroutineContextElement, SharedKeyboardKotlinCoroutineContextKey;
+@protocol SharedKeyboardPlatform, SharedKeyboardKotlinx_coroutines_coreFlow, SharedKeyboardKotlinComparable, SharedKeyboardCustomLayoutStorage, SharedKeyboardKeyboardActionDelegate, SharedKeyboardKotlinx_coroutines_coreCoroutineScope, SharedKeyboardKotlinTimeSource, SharedKeyboardKotlinx_coroutines_coreFlowCollector, SharedKeyboardKotlinIterator, SharedKeyboardKotlinCoroutineContext, SharedKeyboardKotlinTimeMark, SharedKeyboardKotlinCoroutineContextElement, SharedKeyboardKotlinCoroutineContextKey;
 
 NS_ASSUME_NONNULL_BEGIN
 #pragma clang diagnostic push
@@ -518,6 +518,7 @@ __attribute__((swift_name("KeyboardActionDelegate")))
 - (NSString *)loadPredictionProfile __attribute__((swift_name("loadPredictionProfile()")));
 - (void)onModeChangedMode:(SharedKeyboardKeyboardMode *)mode __attribute__((swift_name("onModeChanged(mode:)")));
 - (void)onSuggestionsUpdatedSuggestions:(NSArray<NSString *> *)suggestions __attribute__((swift_name("onSuggestionsUpdated(suggestions:)")));
+- (void)replaceTextBeforeCursorCharsToDelete:(int32_t)charsToDelete text:(NSString *)text __attribute__((swift_name("replaceTextBeforeCursor(charsToDelete:text:)")));
 - (void)savePredictionProfileSerializedProfile:(NSString *)serializedProfile __attribute__((swift_name("savePredictionProfile(serializedProfile:)")));
 - (void)sendInputActionAction:(SharedKeyboardInputAction *)action __attribute__((swift_name("sendInputAction(action:)")));
 @end
@@ -633,7 +634,7 @@ __attribute__((swift_name("KeyboardMode")))
 __attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("KeyboardStateMachine")))
 @interface SharedKeyboardKeyboardStateMachine : SharedKeyboardBase
-- (instancetype)initWithDelegate:(id<SharedKeyboardKeyboardActionDelegate>)delegate coroutineScope:(id<SharedKeyboardKotlinx_coroutines_coreCoroutineScope>)coroutineScope __attribute__((swift_name("init(delegate:coroutineScope:)"))) __attribute__((objc_designated_initializer));
+- (instancetype)initWithDelegate:(id<SharedKeyboardKeyboardActionDelegate>)delegate coroutineScope:(id<SharedKeyboardKotlinx_coroutines_coreCoroutineScope>)coroutineScope timeSource:(id<SharedKeyboardKotlinTimeSource>)timeSource __attribute__((swift_name("init(delegate:coroutineScope:timeSource:)"))) __attribute__((objc_designated_initializer));
 - (SharedKeyboardSuggestionAcceptance *)acceptSuggestionSuggestion:(NSString *)suggestion textBeforeCursor:(NSString *)textBeforeCursor textAfterCursor:(NSString *)textAfterCursor __attribute__((swift_name("acceptSuggestion(suggestion:textBeforeCursor:textAfterCursor:)")));
 - (BOOL)areBothDialsAtHome __attribute__((swift_name("areBothDialsAtHome()")));
 - (SharedKeyboardKeyboardStateMachine *)createKeyboardStateMachineForIOSDelegate:(id<SharedKeyboardKeyboardActionDelegate>)delegate __attribute__((swift_name("createKeyboardStateMachineForIOS(delegate:)")));
@@ -656,6 +657,7 @@ __attribute__((swift_name("KeyboardStateMachine")))
 - (void)setControllerDeadZoneDeadZone:(float)deadZone __attribute__((swift_name("setControllerDeadZone(deadZone:)")));
 - (void)setControllerYAxisInvertedInverted:(BOOL)inverted __attribute__((swift_name("setControllerYAxisInverted(inverted:)")));
 - (void)setDialSectionModeMode:(SharedKeyboardDialSectionMode *)mode __attribute__((swift_name("setDialSectionMode(mode:)")));
+- (void)setDoubleSpacePeriodEnabledEnabled:(BOOL)enabled __attribute__((swift_name("setDoubleSpacePeriodEnabled(enabled:)")));
 - (void)setInputModeMode:(SharedKeyboardInputMode *)mode __attribute__((swift_name("setInputMode(mode:)")));
 - (void)setKeyboardLanguageLanguage:(SharedKeyboardKeyboardLanguage *)language __attribute__((swift_name("setKeyboardLanguage(language:)")));
 - (void)setLayoutTypeLayout:(SharedKeyboardLayoutType *)layout __attribute__((swift_name("setLayoutType(layout:)")));
@@ -852,6 +854,17 @@ __attribute__((swift_name("Kotlinx_coroutines_coreCoroutineScope")))
 @property (readonly) id<SharedKeyboardKotlinCoroutineContext> coroutineContext __attribute__((swift_name("coroutineContext")));
 @end
 
+
+/**
+ * @note annotations
+ *   kotlin.SinceKotlin(version="1.9")
+*/
+__attribute__((swift_name("KotlinTimeSource")))
+@protocol SharedKeyboardKotlinTimeSource
+@required
+- (id<SharedKeyboardKotlinTimeMark>)markNow __attribute__((swift_name("markNow()")));
+@end
+
 __attribute__((swift_name("KotlinThrowable")))
 @interface SharedKeyboardKotlinThrowable : SharedKeyboardBase
 - (instancetype)init __attribute__((swift_name("init()"))) __attribute__((objc_designated_initializer));
@@ -943,6 +956,21 @@ __attribute__((swift_name("KotlinCoroutineContext")))
 - (id<SharedKeyboardKotlinCoroutineContextElement> _Nullable)getKey:(id<SharedKeyboardKotlinCoroutineContextKey>)key __attribute__((swift_name("get(key:)")));
 - (id<SharedKeyboardKotlinCoroutineContext>)minusKeyKey:(id<SharedKeyboardKotlinCoroutineContextKey>)key __attribute__((swift_name("minusKey(key:)")));
 - (id<SharedKeyboardKotlinCoroutineContext>)plusContext:(id<SharedKeyboardKotlinCoroutineContext>)context __attribute__((swift_name("plus(context:)")));
+@end
+
+
+/**
+ * @note annotations
+ *   kotlin.SinceKotlin(version="1.9")
+*/
+__attribute__((swift_name("KotlinTimeMark")))
+@protocol SharedKeyboardKotlinTimeMark
+@required
+- (int64_t)elapsedNow __attribute__((swift_name("elapsedNow()")));
+- (BOOL)hasNotPassedNow __attribute__((swift_name("hasNotPassedNow()")));
+- (BOOL)hasPassedNow __attribute__((swift_name("hasPassedNow()")));
+- (id<SharedKeyboardKotlinTimeMark>)minusDuration:(int64_t)duration __attribute__((swift_name("minus(duration:)")));
+- (id<SharedKeyboardKotlinTimeMark>)plusDuration:(int64_t)duration __attribute__((swift_name("plus(duration:)")));
 @end
 
 __attribute__((swift_name("KotlinCoroutineContextElement")))
