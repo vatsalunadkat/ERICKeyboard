@@ -601,13 +601,14 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
         // Apply theme mode
         let themeMode = Self.appGroupDefaults.string(forKey: "theme_mode") ?? "system"
         switch themeMode {
-        case "dark":
+        case "dark", "amoled":
             viewModel.isDarkMode = true
         case "light":
             viewModel.isDarkMode = false
         default:
             viewModel.isDarkMode = self.traitCollection.userInterfaceStyle == .dark
         }
+        viewModel.isPureBlack = themeMode == "amoled"
 
         // Apply font preference
         viewModel.fontPreference = Self.appGroupDefaults.string(forKey: "font_preference") ?? "system"

@@ -52,6 +52,7 @@ class PreferencesManager(private val context: Context) {
         const val THEME_SYSTEM = "system"
         const val THEME_LIGHT = "light"
         const val THEME_DARK = "dark"
+        const val THEME_AMOLED = "amoled"
 
         const val FONT_SYSTEM = "system"
         const val FONT_VERDANA = "verdana"

@@ -15,7 +15,7 @@ struct KeyboardContainerView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            (viewModel.isDarkMode ? Color(hex: "#1E1E1E") : Color(hex: "#ECEFF1"))
+            (viewModel.isPureBlack ? AmoledColors.background : viewModel.isDarkMode ? Color(hex: "#1E1E1E") : Color(hex: "#ECEFF1"))
                 .ignoresSafeArea()
 
             GeometryReader { geometry in
@@ -34,6 +34,7 @@ struct KeyboardContainerView: View {
                         EmojiPanelView(
                             recentEmojis: viewModel.recentEmojis,
                             isDarkMode: viewModel.isDarkMode,
+                            isPureBlack: viewModel.isPureBlack,
                             languageKey: keyboardLanguage,
                             onCommitText: onEmojiCommitText,
                             onReturnToKeyboard: onEmojiButtonTapped,
@@ -55,6 +56,7 @@ struct KeyboardContainerView: View {
                                 customNormalSections: viewModel.customNormalSections,
                                 customShiftedSections: viewModel.customShiftedSections,
                                 paletteRefreshToken: viewModel.paletteRefreshToken,
+                                isPureBlack: viewModel.isPureBlack,
                                 controllerStickNormalized: viewModel.leftControllerStickNormalized
                             ) { dx, dy, isDownOrMove, isUp in
                                 onTouch(dx, dy, true, isDownOrMove, isUp)
@@ -72,6 +74,7 @@ struct KeyboardContainerView: View {
                                 customNormalSections: viewModel.customNormalSections,
                                 customShiftedSections: viewModel.customShiftedSections,
                                 paletteRefreshToken: viewModel.paletteRefreshToken,
+                                isPureBlack: viewModel.isPureBlack,
                                 controllerStickNormalized: viewModel.rightControllerStickNormalized
                             ) { dx, dy, isDownOrMove, isUp in
                                 onTouch(dx, dy, false, isDownOrMove, isUp)
@@ -103,7 +106,7 @@ struct KeyboardContainerView: View {
                         .frame(width: 36, height: 32)
                         .background(
                             Capsule()
-                                .fill(viewModel.isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
+                                .fill(viewModel.isPureBlack ? AmoledColors.raised : viewModel.isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
                         )
                 }
                 .buttonStyle(.plain)
@@ -122,6 +125,7 @@ struct KeyboardContainerView: View {
                             items: viewModel.previewItems,
                             highlightedIndex: viewModel.highlightedPreviewIndex,
                             isDarkMode: viewModel.isDarkMode,
+                            isPureBlack: viewModel.isPureBlack,
                             fontPreference: viewModel.fontPreference
                         )
                     } else if viewModel.keyboardMode != .emoji && viewModel.bothDialsAtHome && !viewModel.suggestions.isEmpty {
@@ -129,6 +133,7 @@ struct KeyboardContainerView: View {
                             suggestionContextLabel: viewModel.suggestionContextLabel,
                             suggestions: viewModel.suggestions,
                             isDarkMode: viewModel.isDarkMode,
+                            isPureBlack: viewModel.isPureBlack,
                             onTap: onSuggestionTapped
                         )
                     }
@@ -142,7 +147,7 @@ struct KeyboardContainerView: View {
                 }) {
                     Image(systemName: "gear")
                         .font(.system(size: 20))
-                        .foregroundColor(.gray)
+                        .foregroundColor(viewModel.isPureBlack ? .white : .gray)
                 }
                 .frame(width: 36)
             }
@@ -157,7 +162,7 @@ struct KeyboardContainerView: View {
                     .frame(height: 28)
                     .background(
                         Capsule()
-                            .fill(viewModel.isDarkMode ? Color(hex: "#323232").opacity(0.98) : Color.white.opacity(0.98))
+                            .fill(viewModel.isPureBlack ? AmoledColors.raised : viewModel.isDarkMode ? Color(hex: "#323232").opacity(0.98) : Color.white.opacity(0.98))
                             .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
                     )
                     .padding(.top, 44)
@@ -172,6 +177,10 @@ struct KeyboardContainerView: View {
                 }, onSettingsChanged: {
                     onSettingsChanged()
                 })
+                // The overlay has no background of its own: without one the dials show through
+                .background(viewModel.isPureBlack ? AmoledColors.background : Color.clear)
+                // Its text and surfaces follow the keyboard's theme, not the phone's
+                .environment(\.colorScheme, viewModel.isDarkMode ? .dark : .light)
                 .transition(.move(edge: .bottom))
                 .zIndex(1)
             }
@@ -198,6 +207,7 @@ private struct KeyboardPreviewBar: View {
     let items: [KeyboardPreviewItem]
     let highlightedIndex: Int?
     var isDarkMode: Bool = false
+    var isPureBlack: Bool = false
     var fontPreference: String = "system"
 
     private func resolvedPreviewFont(size: CGFloat, weight: Font.Weight) -> Font {
@@ -244,7 +254,7 @@ private struct KeyboardPreviewBar: View {
         .padding(.vertical, 4)
         .background(
             Capsule()
-                .fill(isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
+                .fill(isPureBlack ? AmoledColors.raised : isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
                 .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
         )
         .frame(maxWidth: .infinity, alignment: .center)
@@ -264,7 +274,22 @@ private struct KeyboardSuggestionBar: View {
     let suggestionContextLabel: String
     let suggestions: [String]
     var isDarkMode: Bool = false
+    var isPureBlack: Bool = false
     var onTap: (Int) -> Void
+
+    @ViewBuilder
+    private var separator: some View {
+        if isPureBlack {
+            // A Divider would draw the system separator color over this one
+            Rectangle()
+                .fill(AmoledColors.raisedBorder)
+                .frame(width: 1, height: 24)
+        } else {
+            Divider()
+                .frame(height: 24)
+                .background(isDarkMode ? Color.gray.opacity(0.5) : Color.gray.opacity(0.3))
+        }
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -276,15 +301,11 @@ private struct KeyboardSuggestionBar: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
 
-                Divider()
-                    .frame(height: 24)
-                    .background(isDarkMode ? Color.gray.opacity(0.5) : Color.gray.opacity(0.3))
+                separator
             }
             ForEach(Array(suggestions.enumerated()), id: \.offset) { index, word in
                 if index > 0 {
-                    Divider()
-                        .frame(height: 24)
-                        .background(isDarkMode ? Color.gray.opacity(0.5) : Color.gray.opacity(0.3))
+                    separator
                 }
                 Button(action: { onTap(index) }) {
                     Text(word)
@@ -300,7 +321,7 @@ private struct KeyboardSuggestionBar: View {
         .padding(.horizontal, 12)
         .background(
             Capsule()
-                .fill(isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
+                .fill(isPureBlack ? AmoledColors.raised : isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
                 .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
         )
         .frame(maxWidth: .infinity, alignment: .center)

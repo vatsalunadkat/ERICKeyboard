@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -41,14 +42,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -132,6 +132,7 @@ internal fun MainSettingsContent(
             when (themeMode) {
                 PreferencesManager.THEME_LIGHT -> t("Light")
                 PreferencesManager.THEME_DARK -> t("Dark")
+                PreferencesManager.THEME_AMOLED -> t("AMOLED Black")
                 else -> t("System theme")
             }
         )
@@ -346,23 +347,21 @@ internal fun MainSettingsContent(
                     modifier = Modifier.padding(bottom = 4.dp)
                 )
 
-                SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    val themeOptions = listOf(
-                        PreferencesManager.THEME_SYSTEM to t("System"),
-                        PreferencesManager.THEME_LIGHT to t("Light"),
-                        PreferencesManager.THEME_DARK to t("Dark")
+                // Radio rows: four labels do not fit a segmented control on a small phone
+                val themeOptions = listOf(
+                    PreferencesManager.THEME_SYSTEM to t("System"),
+                    PreferencesManager.THEME_LIGHT to t("Light"),
+                    PreferencesManager.THEME_DARK to t("Dark"),
+                    PreferencesManager.THEME_AMOLED to t("AMOLED Black")
+                )
+                themeOptions.forEach { (key, label) ->
+                    LayoutRadioOption(
+                        title = label,
+                        subtitle = null,
+                        selected = themeMode == key,
+                        enabled = true,
+                        onClick = { scope.launch { preferencesManager.setThemeMode(key) } }
                     )
-                    themeOptions.forEachIndexed { index, (key, label) ->
-                        SegmentedButton(
-                            selected = themeMode == key,
-                            onClick = { scope.launch { preferencesManager.setThemeMode(key) } },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = themeOptions.size)
-                        ) {
-                            Text(label)
-                        }
-                    }
                 }
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -1171,7 +1170,7 @@ internal fun LayoutRadioOption(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled) { onClick() }
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .padding(vertical = 12.dp)
             .then(
                 if (!enabled) {
@@ -1183,10 +1182,12 @@ internal fun LayoutRadioOption(
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // The row takes the click, so TalkBack reads the label and the selected state together
         RadioButton(
             selected = selected,
-            onClick = onClick,
-            enabled = enabled
+            onClick = null,
+            enabled = enabled,
+            modifier = Modifier.minimumInteractiveComponentSize()
         )
         Spacer(modifier = Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {

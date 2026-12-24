@@ -384,7 +384,8 @@ Settings are organized into collapsible sections with short summaries so you can
 
 ### Appearance
 
-- **Theme**: System Default, Light Mode, Dark Mode
+- **Theme**: System Default, Light Mode, Dark Mode, AMOLED Black
+  - AMOLED Black makes the keyboard pure black, which saves power on OLED screens. The text, icons and direction colors are those of Dark Mode, and the app's own screens use the normal dark theme
 - **Font**: System Default, OpenDyslexic, Verdana, Georgia, Atkinson Hyperlegible (iOS only)
 
 ### Accessibility

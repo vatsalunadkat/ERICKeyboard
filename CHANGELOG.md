@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Appearance
+- **AMOLED Black theme (Android and iOS)** - A fourth Theme choice with a pure black keyboard for OLED screens. It uses the dark theme's text and icons, keeps the direction colors, and leaves the app's own screens in the normal dark theme.
+
 ### Typing Quality
 - **Double-Space for Period (Android and iOS)** - Two quick Space swipes after a word now type a period and a space, and the next letter is a capital when Auto-Capitalize is on. The new toggle in Settings, Input Mode, is on by default, also for people who update.
 

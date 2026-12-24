@@ -22,6 +22,7 @@ internal fun drawSixSectionLeftDial(
     activeDirection: Direction,
     colorPaletteType: ColorPaletteType,
     basePaint: Paint,
+    innerHolePaint: Paint,
     activeSegmentPaint: Paint,
     segmentLinePaint: Paint,
     mainDirectionLinePaint: Paint,
@@ -63,7 +64,7 @@ internal fun drawSixSectionLeftDial(
         useSixSectionPalette = true
     )
 
-    canvas.drawCircle(centerX, centerY, innerHoleRadius, basePaint)
+    canvas.drawCircle(centerX, centerY, innerHoleRadius, innerHolePaint)
     segmentLinePaint.alpha = 255
     canvas.drawCircle(centerX, centerY, splitRadius, segmentLinePaint)
 
@@ -107,6 +108,7 @@ internal fun drawEightSectionLeftDial(
     activeDirection: Direction,
     colorPaletteType: ColorPaletteType,
     basePaint: Paint,
+    innerHolePaint: Paint,
     activeSegmentPaint: Paint,
     segmentLinePaint: Paint,
     mainDirectionLinePaint: Paint,
@@ -164,7 +166,7 @@ internal fun drawEightSectionLeftDial(
         useSixSectionPalette = false
     )
 
-    canvas.drawCircle(centerX, centerY, innerHoleRadius, basePaint)
+    canvas.drawCircle(centerX, centerY, innerHoleRadius, innerHolePaint)
     canvas.drawCircle(centerX, centerY, middleRingOuterRadius, segmentLinePaint)
     canvas.drawCircle(centerX, centerY, innerRingOuterRadius, segmentLinePaint)
 

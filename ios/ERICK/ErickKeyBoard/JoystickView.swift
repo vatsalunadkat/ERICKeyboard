@@ -151,6 +151,7 @@ struct JoystickView: View {
     var customNormalSections: [[String]]? = nil
     var customShiftedSections: [[String]]? = nil
     var paletteRefreshToken: Int = 0
+    var isPureBlack: Bool = false
     var controllerStickNormalized: (x: Float, y: Float) = (0, 0)
     var onTouch: ((Float, Float, Bool, Bool) -> Void)?
 
@@ -169,9 +170,9 @@ struct JoystickView: View {
 
             ZStack {
                 if isRightSide {
-                    RightWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference)
+                    RightWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference, isPureBlack: isPureBlack)
                 } else {
-                    LeftWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, isEfficiency: isEfficiency, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference, customNormalSections: customNormalSections, customShiftedSections: customShiftedSections)
+                    LeftWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, isEfficiency: isEfficiency, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference, customNormalSections: customNormalSections, customShiftedSections: customShiftedSections, isPureBlack: isPureBlack)
                 }
 
                 ZStack {
@@ -228,6 +229,7 @@ private struct LeftWheelBackground: View {
     var fontPreference: String = "system"
     var customNormalSections: [[String]]? = nil
     var customShiftedSections: [[String]]? = nil
+    var isPureBlack: Bool = false
 
     private var outerColors: [String] {
         if sixSectionMode {
@@ -282,8 +284,8 @@ private struct LeftWheelBackground: View {
                             innerRadiusRatio: 0.12,
                             outerRadiusRatio: 0.985
                         )
-                        .fill(Color.black.opacity(isSelected ? 0.96 : 0.92))
-                        .opacity(dimmed ? 0.55 : 1)
+                        .fill(isPureBlack ? AmoledColors.background : Color.black.opacity(isSelected ? 0.96 : 0.92))
+                        .opacity(dimmed && !isPureBlack ? 0.55 : 1)
 
                         // Outer ring (3 blocks)
                         sectorRow(
@@ -354,8 +356,8 @@ private struct LeftWheelBackground: View {
                             innerRadiusRatio: 0.12,
                             outerRadiusRatio: 0.985
                         )
-                        .fill(Color.black.opacity(isSelected ? 0.96 : 0.92))
-                        .opacity(dimmed ? 0.55 : 1)
+                        .fill(isPureBlack ? AmoledColors.background : Color.black.opacity(isSelected ? 0.96 : 0.92))
+                        .opacity(dimmed && !isPureBlack ? 0.55 : 1)
 
                         sectorRow(
                             items: section.outer,
@@ -417,7 +419,7 @@ private struct LeftWheelBackground: View {
                     .stroke(Color.white, lineWidth: size * 0.024)
 
                 Circle()
-                    .fill(Color.black.opacity(0.92))
+                    .fill(isPureBlack ? AmoledColors.innerDial : Color.black.opacity(0.92))
                     .frame(width: size * 0.23, height: size * 0.23)
             }
             .frame(width: size, height: size)
@@ -555,6 +557,7 @@ private struct RightWheelBackground: View {
     var sixSectionMode: Bool = false
     var colorPaletteKey: String = "default"
     var fontPreference: String = "system"
+    var isPureBlack: Bool = false
 
     private var palette: [ColorPaletteEntry] {
         sixSectionMode
@@ -604,15 +607,20 @@ private struct RightWheelBackground: View {
                     let center = sixSectionMode ? direction.centerAngleDegrees6 : direction.centerAngleDegrees
                     let labelPoint = point(in: size, radiusRatio: 0.67, angleDegrees: center)
 
-                    SectorSlice(
+                    let slice = SectorSlice(
                         startAngle: center - halfAngle + sectorGap,
                         endAngle: center + halfAngle - sectorGap,
                         innerRadiusRatio: 0.14,
                         outerRadiusRatio: 0.985
                     )
-                    .fill(sectorColors[direction] ?? .gray)
-                    .brightness(selected ? 0.08 : 0)
-                    .opacity(dimmed ? 0.55 : 1)
+                    if isPureBlack {
+                        // A dimmed sector darkens toward black, not toward the white disc behind it
+                        slice.fill(AmoledColors.background)
+                    }
+                    slice
+                        .fill(sectorColors[direction] ?? .gray)
+                        .brightness(selected ? 0.08 : 0)
+                        .opacity(dimmed ? 0.55 : 1)
 
                     let contrastColor = ColorPaletteDefinitions.contrastTextColor(hex: sectorHexes[direction] ?? "#000000", paletteKey: colorPaletteKey)
                     RightActionLabel(action: action, size: size * (sixSectionMode ? 0.20 : 0.17), textColor: contrastColor)

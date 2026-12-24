@@ -116,6 +116,7 @@ class EmojiPanelView @JvmOverloads constructor(
     private var listener: Listener? = null
     private var currentLanguageKey: String = PreferencesManager.LANGUAGE_ENGLISH
     private var isDarkMode: Boolean = false
+    private var isPureBlack: Boolean = false
     private var currentTypeface: Typeface? = null
     private var currentTabId: String = defaultTabId(emptyList())
     private var recentEmojis: List<String> = emptyList()
@@ -168,6 +169,14 @@ class EmojiPanelView @JvmOverloads constructor(
             return
         }
         this.isDarkMode = isDarkMode
+        applyVisualStyle()
+    }
+
+    fun setPureBlack(isPureBlack: Boolean) {
+        if (this.isPureBlack == isPureBlack) {
+            return
+        }
+        this.isPureBlack = isPureBlack
         applyVisualStyle()
     }
 
@@ -236,6 +245,8 @@ class EmojiPanelView @JvmOverloads constructor(
                 cornerRadius = dp(16).toFloat()
                 setColor(
                     when {
+                        isSelected && isPureBlack -> AmoledColors.RAISED
+                        isPureBlack -> AmoledColors.BACKGROUND
                         isSelected && isDarkMode -> Color.parseColor("#3C4043")
                         isSelected -> Color.WHITE
                         isDarkMode -> Color.parseColor("#242628")
@@ -243,9 +254,12 @@ class EmojiPanelView @JvmOverloads constructor(
                     },
                 )
             }
+            if (isSelected && isPureBlack) {
+                (tabView.background as GradientDrawable).setStroke(dp(1), AmoledColors.RAISED_BORDER)
+            }
             tabView.setTextColor(
                 when {
-                    isSelected && isDarkMode -> Color.WHITE
+                    isPureBlack || (isSelected && isDarkMode) -> Color.WHITE
                     isSelected -> Color.parseColor("#1E1E1E")
                     isDarkMode -> Color.parseColor("#D6D9DC")
                     else -> Color.parseColor("#3A3D40")
@@ -319,7 +333,14 @@ class EmojiPanelView @JvmOverloads constructor(
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = dp(20).toFloat()
-                setColor(if (isDarkMode) Color.parseColor("#2C2F33") else Color.WHITE)
+                setColor(
+                    when {
+                        isPureBlack -> AmoledColors.RAISED
+                        isDarkMode -> Color.parseColor("#2C2F33")
+                        else -> Color.WHITE
+                    },
+                )
+                if (isPureBlack) setStroke(dp(1), AmoledColors.RAISED_BORDER)
             }
             elevation = dp(8).toFloat()
         }
@@ -407,7 +428,11 @@ class EmojiPanelView @JvmOverloads constructor(
     }
 
     private fun applyVisualStyle() {
-        val panelSurfaceColor = if (isDarkMode) Color.parseColor("#1C1E20") else Color.parseColor("#EEF2F4")
+        val panelSurfaceColor = when {
+            isPureBlack -> AmoledColors.BACKGROUND
+            isDarkMode -> Color.parseColor("#1C1E20")
+            else -> Color.parseColor("#EEF2F4")
+        }
         setBackgroundColor(panelSurfaceColor)
         gridAdapter.isDarkMode = isDarkMode
 
@@ -417,14 +442,26 @@ class EmojiPanelView @JvmOverloads constructor(
         bottomBar.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(18).toFloat()
-            setColor(if (isDarkMode) Color.parseColor("#26282B") else Color.parseColor("#F5F7F8"))
+            setColor(
+                when {
+                    isPureBlack -> AmoledColors.BACKGROUND
+                    isDarkMode -> Color.parseColor("#26282B")
+                    else -> Color.parseColor("#F5F7F8")
+                },
+            )
         }
 
         val buttonTextColor = if (isDarkMode) Color.WHITE else Color.parseColor("#1E1E1E")
         val buttonBackground = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(16).toFloat()
-            setColor(if (isDarkMode) Color.parseColor("#3A3D40") else Color.WHITE)
+            setColor(
+                when {
+                    isPureBlack -> AmoledColors.RAISED
+                    isDarkMode -> Color.parseColor("#3A3D40")
+                    else -> Color.WHITE
+                },
+            )
         }
 
         listOf(abcButton, backspaceButton).forEach { button ->

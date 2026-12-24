@@ -5,6 +5,7 @@ struct EmojiCellView: View {
     let accessibilityLabel: String
     let isEmoticon: Bool
     let isDarkMode: Bool
+    let isPureBlack: Bool
     var onTap: () -> Void
     var onLongPress: ((CGRect) -> Void)?
 
@@ -12,7 +13,7 @@ struct EmojiCellView: View {
         GeometryReader { proxy in
             ZStack {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(isDarkMode ? Color.white.opacity(0.06) : Color.black.opacity(0.04))
+                    .fill(isPureBlack ? Color.clear : isDarkMode ? Color.white.opacity(0.06) : Color.black.opacity(0.04))
 
                 Text(displayText)
                     .font(resolvedFont)

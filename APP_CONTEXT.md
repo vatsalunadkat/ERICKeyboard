@@ -628,7 +628,7 @@ Located in `android/app/src/main/java/com/vatoo/erick/`
 
 **Settings Available**:
 - **Layout Mode**: Logical (A–Z), Efficiency, Custom
-- **Theme**: System Default, Light, Dark (segmented control)
+- **Theme**: System Default, Light, Dark, AMOLED Black (radio buttons). The AMOLED Black surface colors are in `AmoledColors.kt` and, on iOS, `AmoledColors.swift`; the app's own screens treat it as dark
 - **Font**: System, Verdana, Georgia, OpenDyslexic
 - **Custom Colors**: Pastel palette, Create Your Own (full color editor with HSV/hex/RGB)
 - **Accessibility**:
@@ -693,7 +693,7 @@ Located in `ios/ERICK/`
 **Purpose**: In-app and keyboard extension settings UI.
 
 **Settings Available** (mirrors Android):
-- Layout mode, theme (segmented control), font, colorblind palette, custom color palette, input mode, haptic feedback, typing sounds, left-handed mode, custom layout
+- Layout mode, theme, font, colorblind palette, custom color palette, input mode, haptic feedback, typing sounds, left-handed mode, custom layout
 - Keyboard extension uses accordion-style collapsible sections (matching Android), with animated chevron and compact radio rows
 - Host app uses standard SwiftUI Form with Section
 - Persisted via App Group UserDefaults (shared between host app and keyboard extension)
@@ -803,7 +803,7 @@ Keys and defaults as defined in `PreferencesManager.kt`:
 | Key | Type | Default |
 |---|---|---|
 | `layout_type` | string | `logical` |
-| `theme_mode` | string | `system` |
+| `theme_mode` | string | `system` (also `light`, `dark`, `amoled`) |
 | `dark_theme` | boolean | `false` |
 | `colorblind_mode` | boolean | `false` |
 | `color_palette` | string | `okabe_ito` |

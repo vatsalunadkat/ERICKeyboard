@@ -36,6 +36,7 @@ struct SettingsView: View {
     @State private var showCustomLayoutList = false
     @State private var showCustomPaletteEditor = false
     @State private var showSetupWizard = false
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(spacing: 0) {
@@ -76,6 +77,7 @@ struct SettingsView: View {
                     showSetupWizard = false
                 }
             )
+            .preferredColorScheme(colorScheme)
         }
         .onChange(of: layoutType) { _ in
             onSettingsChanged?()
@@ -255,13 +257,11 @@ struct SettingsView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 12).padding(.bottom, 4)
 
-                        Picker(t("Theme"), selection: $themeMode) {
-                            Text(t("System Default")).tag("system")
-                            Text(t("Light")).tag("light")
-                            Text(t("Dark")).tag("dark")
-                        }
-                        .pickerStyle(.segmented)
-                        .padding(.horizontal, 12).padding(.vertical, 4)
+                        // Radio rows: four labels do not fit a segmented control on a small phone
+                        settingsRadioRow(label: t("System Default"), selected: themeMode == "system") { themeMode = "system" }
+                        settingsRadioRow(label: t("Light"), selected: themeMode == "light") { themeMode = "light" }
+                        settingsRadioRow(label: t("Dark"), selected: themeMode == "dark") { themeMode = "dark" }
+                        settingsRadioRow(label: t("AMOLED Black"), selected: themeMode == "amoled") { themeMode = "amoled" }
 
                         Divider().padding(.vertical, 4)
 

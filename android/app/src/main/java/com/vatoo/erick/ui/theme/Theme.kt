@@ -43,7 +43,7 @@ fun ERICKTheme(
 ) {
     val effectiveDarkTheme = when (themeMode) {
         "light" -> false
-        "dark" -> true
+        "dark", "amoled" -> true
         else -> darkTheme // system default
     }
 
