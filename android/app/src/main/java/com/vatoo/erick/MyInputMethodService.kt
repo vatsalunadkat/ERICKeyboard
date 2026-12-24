@@ -496,9 +496,12 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             startActivity(intent)
         }
 
-        // Add bottom padding for 3-button navigation bar overlap
+        // Keep the keyboard above the navigation bar and above the hide and switch buttons that Android draws there
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
-            val navBarInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            // Android reports the bar with those two buttons as a caption bar
+            val navBarInsets = insets.getInsets(
+                WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.captionBar()
+            )
             v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, navBarInsets.bottom)
             insets
         }
