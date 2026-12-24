@@ -614,10 +614,13 @@ class KeyboardStateMachineTest {
 
         doubleSpace(stateMachine, clock)
         assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode)
+        assertEquals(emptyList(), delegate.hapticReports, "automatic capital")
+
         pressLeft(stateMachine, x = 0f, y = -100f)
         rightSwipe(stateMachine, x = 0f, y = -100f)
         releaseLeft(stateMachine)
         assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
+        assertEquals(emptyList(), delegate.hapticReports, "return to lower case")
 
         // A setting that ends the symbols mode is not an action on the keyboard
         stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
@@ -625,8 +628,7 @@ class KeyboardStateMachineTest {
         delegate.hapticReports.clear()
         stateMachine.setDialSectionMode(DialSectionMode.EIGHT_SECTION)
         assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
-
-        assertTrue(delegate.hapticReports.isEmpty())
+        assertEquals(emptyList(), delegate.hapticReports, "end of the symbols mode")
     }
 
     @Test

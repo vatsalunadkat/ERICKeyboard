@@ -6,7 +6,7 @@ import AudioToolbox
 import SharedKeyboard // Import the KMP shared module
 
 // 3. iOS input method core controller
-class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
+class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIGestureRecognizerDelegate {
 
     var stateMachine: KeyboardStateMachine!
     var viewModel = KeyboardViewModel()
@@ -20,6 +20,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
     private var controllerHapticEngine: CHHapticEngine?
     private var controllerHapticPlayer: CHHapticPatternPlayer?
     private let hapticPlayer = HapticPlayer()
+    private var activeControllerSticks = 0
     private var localControllerTimer: Timer?
     private var prevLocalLeftActive = false
     private var prevLocalRightActive = false
@@ -75,6 +76,10 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
         self.addChild(hostingController)
         self.view.addSubview(hostingController.view)
         hostingController.didMove(toParent: self)
+
+        let touchObserver = UIGestureRecognizer()
+        touchObserver.delegate = self
+        self.view.addGestureRecognizer(touchObserver)
         
         // Set up iOS Auto Layout constraints (fill the screen, height from the keyboard height setting)
         let heightConstraint = self.view.heightAnchor.constraint(equalToConstant: Self.defaultKeyboardHeight)
@@ -108,8 +113,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
     
     // MARK: - GameController (DualShock 4, etc.)
     private static let controllerDeadZone: Float = 0.25
-    /// Seconds. The pulse of a utility key, which was a transient event before the patterns too.
-    private static let longestTransientPulse: TimeInterval = 0.025
+    /// Milliseconds, the pulse of a letter. A longer pulse is a continuous event, because a transient one has no length.
+    private static let longestTransientPulse: Int64 = 18
     
     private func setupControllerInput() {
         if !hasRegisteredControllerObservers {
@@ -212,6 +217,12 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
     }
 
     private func dispatchControllerInput(leftX: Float, leftY: Float, rightX: Float, rightY: Float) {
+        let activeSticks = [hypot(leftX, leftY), hypot(rightX, rightY)].filter { $0 > Self.controllerDeadZone }.count
+        if activeSticks > activeControllerSticks {
+            prepareHaptics()
+        }
+        activeControllerSticks = activeSticks
+
         isDispatchingControllerInput = true
         defer { isDispatchingControllerInput = false }
         stateMachine.handleControllerInput(leftX: leftX, leftY: leftY, rightX: rightX, rightY: rightY)
@@ -236,24 +247,16 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
         }
         guard let engine = controllerHapticEngine else { return }
 
-        let intensity: Float
-        let sharpness: Float
-        switch level {
-        case .light: (intensity, sharpness) = (0.45, 0.3)
-        case .medium: (intensity, sharpness) = (0.85, 0.55)
-        default: (intensity, sharpness) = (1, 0.8)
-        }
         let parameters = [
-            CHHapticEventParameter(parameterID: CHHapticEvent.ParameterID.hapticIntensity, value: intensity),
-            CHHapticEventParameter(parameterID: CHHapticEvent.ParameterID.hapticSharpness, value: sharpness)
+            CHHapticEventParameter(parameterID: CHHapticEvent.ParameterID.hapticIntensity, value: controllerIntensity(for: level)),
+            CHHapticEventParameter(parameterID: CHHapticEvent.ParameterID.hapticSharpness, value: controllerSharpness(for: type))
         ]
         var start: TimeInterval = 0
         let events = pulses.map { pulse -> CHHapticEvent in
             start += TimeInterval(pulse.pauseMillis) / 1000
             let length = TimeInterval(pulse.lengthMillis) / 1000
             defer { start += length }
-            // A transient event has no length, so a pulse that must feel long is a continuous one
-            return length > Self.longestTransientPulse
+            return pulse.lengthMillis > Self.longestTransientPulse
                 ? CHHapticEvent(eventType: .hapticContinuous, parameters: parameters, relativeTime: start, duration: length)
                 : CHHapticEvent(eventType: .hapticTransient, parameters: parameters, relativeTime: start)
         }
@@ -267,6 +270,23 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
             controllerHapticPlayer = player
         } catch {
             stopControllerHaptics()
+        }
+    }
+
+    private func controllerIntensity(for level: HapticLevel) -> Float {
+        switch level {
+        case .light: return 0.45
+        case .medium: return 0.85
+        default: return 1
+        }
+    }
+
+    private func controllerSharpness(for type: HapticType) -> Float {
+        switch type {
+        case .utilityKeys, .modeChanges: return 0.55
+        case .errors: return 0.8
+        case .heldDelete: return 1
+        default: return 0.3
         }
     }
 
@@ -329,12 +349,15 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
         prevBridgeRightActive = rightActive
     }
     
+    /// Asked at the start of every touch on the keyboard: the dials, the suggestions and the emoji panel.
+    /// The recognizer never takes the touch.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        prepareHaptics()
+        return false
+    }
+
     // --- Core dispatch: feed iOS touch data to the Kotlin state machine ---
     func handleTouch(dx: Float, dy: Float, isLeft: Bool, isDown: Bool, isUp: Bool) {
-        // The generators go back to sleep after a pause in typing: wake them when a dial is touched
-        if isDown && mirroredLeftDirection == .none && mirroredRightDirection == .none && isHapticFeedbackEnabled {
-            hapticPlayer.prepare()
-        }
         syncVisualState(dx: dx, dy: dy, isLeft: isLeft, isDown: isDown, isUp: isUp)
         stateMachine.handleTouch(x: dx, y: dy, isLeft: isLeft, actionDownOrMove: isDown, actionUp: isUp)
         
@@ -437,6 +460,12 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate {
 
     private var isHapticFeedbackEnabled: Bool {
         return Self.appGroupDefaults.bool(forKey: "haptic_feedback")
+    }
+
+    /// Wakes the generators before an action can play a pattern, because they go back to sleep after a pause in typing.
+    private func prepareHaptics() {
+        guard isHapticFeedbackEnabled else { return }
+        hapticPlayer.prepare()
     }
 
     private func performHaptic(_ type: HapticType) {

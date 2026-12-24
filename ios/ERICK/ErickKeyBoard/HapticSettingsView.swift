@@ -25,6 +25,10 @@ struct HapticSettingsView: View {
                 .foregroundColor(.primary)
         }
         .padding(.horizontal, 12).padding(.vertical, 4)
+        .onChange(of: isExpanded) { _, expanded in
+            // Before the first preview, which would start late otherwise
+            if expanded { player.prepare() }
+        }
     }
 
     private func reset() {
