@@ -85,51 +85,64 @@ The research read the code and public sources. Nothing was tried on a device. "R
 - Chat during play is very short. In one study of a shooter's public chat, messages averaged 1.4 words, and more than half were reactions. It covers one league, from 2007. ([Herring et al.](https://homes.luddy.indiana.edu/herring/hicss.bzflag.pdf), read)
 - Players of a fast game seldom have time to type. Pings help, but teammates miss or misread them, so players still type the important things. ([League of Legends study](https://arxiv.org/html/2502.17935v1), read in part)
 - What matters most, from these two: few gestures, one glance, an easy cancel, and free typing when a ready-made phrase is not enough.
-- No source ranked single keys, and none covered emoji or player names.
+- No source ranked single keys, and none covered emoji, player names or how people type numbers.
+- Both sources are about play on a computer. How people chat in phone games is still open, see below.
 
 ### What others offer
 
-- Steam's Big Picture keyboard uses the left stick to choose one of eight groups and a face button to choose one of four letters. ([Engadget](https://www.engadget.com/2012-09-11-steam-big-picture-beta-hands-on.html), read)
+- In 2012, the keyboard of Steam's Big Picture used the left stick to choose one of eight groups and a face button to choose one of four letters. Whether it still does was not checked. ([Engadget](https://www.engadget.com/2012-09-11-steam-big-picture-beta-hands-on.html), read)
 - The Windows gamepad keyboard puts backspace and space on face buttons. ([Windows Insider blog](https://blogs.windows.com/windows-insider/2025/01/24/announcing-windows-11-insider-preview-build-22635-4805-beta-channel/), read)
 - Games offer quick-chat groups on the d-pad, or a wheel that opens while a button is held. ([Rocket League](https://www.rocketleague.com/news/we-re-expanding-your-quick-chat-options), [Overwatch](https://www.gamespot.com/articles/new-overwatch-patch-notes-anniversary-skins-new-ch/1100-6477515/), summary)
+- No keyboard made for games on a phone was looked at. This is still open, see below.
 - The Xbox accessibility guidelines advise against controls that need two buttons at the same time, and cover chat wheels as well as text entry. ([XAG 107](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/107), [XAG 119](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/119), read)
 
 ### What is slow in ERICK today
 
 Counted in gestures, not timed.
 
-- Each character is one chord with both dials, so a short callout is 8 to 12 chords.
+- Each letter is one chord with both dials. Space and Backspace are one swipe. In Quick Type, the default, a held left dial also serves the next letter of the same group. "need backup" is 10 chords and a swipe at most.
+- A suggestion can end a word early, and the Gaming choice of the prediction domain moves some words from games up, such as "heal" and "raid". Both already help. But the suggestion bar needs a tap and a look, and a controller cannot choose from it.
 - One-Handed mode locks the left direction, but it still uses both dials, and both sticks on a controller.
 - `?` needs an extra Shift or Symbols step.
 - Controller buttons do nothing: `handleControllerButton` in `KeyboardStateMachine.kt` is empty, and both platforms read only the sticks. A button to enter or leave the mode is new code.
 
 ### Proposed layout: a one-dial phrase wheel
 
-- **Two flicks per message.** The first flick chooses one of 6 categories. The second chooses one of 6 phrases. Either dial or either stick works, so one hand is enough.
-- **Contents.** Callouts, counts and numbers, requests, reactions, social, and a few emoji. The user can edit them.
-- **Touch.** A large wheel with labels. Lifting the finger chooses, and the center cancels.
-- **Controller.** The stick returns to the center between the two flicks. A face button cancels.
-- **Sending.** The phrase goes into the text field, and Enter sends it. "Send at once" is an option, off by default.
-- **Letters.** One control switches to the normal dials and back, because a ready-made phrase is not always enough.
-- **In and out.** A top-bar button, and a controller button if the test below shows that the keyboard receives it.
-- **Existing modes** stay as they are. The wheel has 6 directions in both dial section modes.
+One large wheel with labels takes the place of both dials. It has 6 directions in both dial section modes.
 
-Its cost is a new two-step state in the shared module, two gestures per message, and short labels.
+- **Two flicks per message.** The first flick chooses a group, the second chooses a phrase. Any finger or either stick works, so one hand is enough.
+- **Five groups of phrases:** callouts, counts, requests, reactions, and social with a few emoji. Each group has 5 phrases, and its sixth place is **Back**. That is 25 phrases, and the user can edit them.
+- **The sixth group is Keys:** Enter, Backspace, Letters, Numbers, and Close, with Back in the sixth place. So everything works with one stick or one finger, also when no controller button reaches the keyboard.
+- **Letters and Numbers.** Letters switches to the normal dials, because a ready-made phrase is not always enough. Numbers opens the number pad (ERICK-168), which is for touch only: with a controller, digits stay on the normal dials. The button in the top bar goes back to the wheel.
+- **Touch.** Lifting the finger chooses. Lifting it in the center cancels.
+- **Controller.** The stick returns to the center between the two flicks. Buttons for Back, Enter and opening the mode are extras, if the first test below shows that they reach the keyboard.
+- **Sending.** The phrase goes into the text field, and Enter comes next. "Send at once" is an option, off by default. Today Enter is a key press on Android and a new line on iOS, so whether it sends a message depends on the game.
+- **In and out.** A button in the top bar opens the mode, and the same button or Close leaves it.
+- **Existing modes** keep their layouts.
+
+What it costs:
+
+- a new state with two steps in the shared module, and the wheel on both platforms
+- storage and an editor for the phrases on both platforms
+- 25 default phrases in ten languages, short enough for the wheel
+- the wheel in the preview and in the practice flow
 
 ### Options dropped
 
 | Option | Why it is not the proposal |
 |---|---|
-| Two-dial wheel: left for the category, right for the phrase | Fastest, and the smallest change, but it needs both hands and has more phrases to remember |
-| Normal dials plus a strip of phrase buttons | Least to learn, but little faster than today, it takes height, and a tap needs a look |
-| A new letter layout | Users would learn the letters again, and other layouts are out of scope |
+| Two-dial wheel: left for the group, right for the phrase | One chord per message, and the smallest change, but it needs both hands. It would hold about as many phrases |
+| Normal dials plus a strip of phrase buttons | One tap per message and the least to learn. But a few buttons fit, a tap needs a look, and a controller cannot tap |
+| A new letter layout | Users would learn the letters again, for messages that are mostly a few fixed phrases. Changing the layouts of today's modes is out of scope |
 
 ### Open before the build
 
 1. Does the keyboard receive controller input while a game has the focus, and does the game react to the same press? Test this on a device first: it decides whether controller use is possible.
-2. Which popular mobile games use the system keyboard for chat? A game that draws its own chat box cannot use ERICK.
+2. Which popular mobile games use the system keyboard for chat? A game that draws its own keyboard cannot use ERICK.
 3. How much of a game do the dials cover in landscape?
 4. On iOS, does a controller button reach the keyboard extension?
+5. Does Enter send the message in those games, on Android and on iOS?
+6. What do keyboards made for phone games offer, and what do people type in phone games? The research found no source for either.
 
 ### Owner's sign-off
 
