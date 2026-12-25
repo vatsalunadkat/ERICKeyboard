@@ -1,5 +1,6 @@
 package com.vatoo.erick
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -121,6 +122,8 @@ fun CustomLayoutEditorScreen(
         singleSwipeNormalMap = singleSwipeNormal.toMap(),
         singleSwipeShiftedMap = singleSwipeShifted.toMap()
     )
+
+    BackHandler(onBack = onBack)
 
     Scaffold(
         topBar = {

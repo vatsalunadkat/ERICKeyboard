@@ -85,4 +85,19 @@ class ErickAppTranslationsTest {
             assertTrue(translation.all { it.code < 128 }, "Accent in the $language text: $translation")
         }
     }
+
+    @Test
+    fun autoCapitalizeTextsAreTranslatedInEveryLanguage() {
+        val texts = listOf(
+            "Auto-Capitalize",
+            "Automatically shift after sentence punctuation, Enter, and at the start of empty fields.",
+            "Auto-cap on",
+            "Auto-cap off",
+        )
+        for (language in KeyboardLanguage.entries - KeyboardLanguage.ENGLISH) for (text in texts) {
+            val translation = ErickAppTranslations.text(language, text)
+            assertNotEquals(text, translation, "Missing translation for $language")
+            assertTrue(translation.all { it.code < 128 }, "Accent in the $language text: $translation")
+        }
+    }
 }
