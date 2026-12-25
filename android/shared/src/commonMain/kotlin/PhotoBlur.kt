@@ -10,7 +10,7 @@ private const val OPAQUE = 0xFF shl 24
  * Blurs opaque ARGB pixels in place. Three box blurs in a row look like a Gaussian blur with this [sigma],
  * and unlike RenderEffect they work on every Android version. The pixels at the edges repeat outward.
  *
- * Only Android uses it: iOS blurs with Core Image. It is here because CI runs the tests of this module only.
+ * Only Android uses it: iOS blurs with Core Image.
  */
 fun blurPhoto(pixels: IntArray, width: Int, height: Int, sigma: Float) {
     val radii = boxRadii(sigma).filter { it > 0 }

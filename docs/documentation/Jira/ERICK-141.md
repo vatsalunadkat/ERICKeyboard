@@ -85,6 +85,13 @@ Part 2, the same day:
 - Every project skill and agent name starts with `erick-`. Claude Code lets a personal skill win over a project skill of the same name, and a project agent win over a personal agent, so a shared name such as `pair-review` or `implementer` would mix a contributor's own setup with this repository's.
 - Not added: a code-style gate. The repo has no ktlint, detekt or SwiftLint setup, and turning one on would reformat most files in one go; that is a decision of its own.
 
+## 2026-12-25 Follow-up
+
+- `.github/workflows/ci.yml` now also runs the unit tests of the Android app. They existed, but no workflow ran them.
+- Added `.github/workflows/ios.yml`: a pull request that changes `ios/` or `android/shared/` runs the shared tests on the iOS simulator and builds the `ERICK` scheme. It uses the checked-in `SharedKeyboard.xcframework`, so it does not notice a framework that is older than the shared code.
+- The first run showed that the settings of the iOS keyboard compiled with Xcode 27 only. They now compile with Xcode 26 too.
+- `AGENTS.md`, `CONTRIBUTING.md`, the `erick-run-tests` skill and the pull request template name the new checks.
+
 ---
 
 ## Phase 0: Immediate Hardening

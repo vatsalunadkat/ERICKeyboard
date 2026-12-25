@@ -7,7 +7,7 @@ description: >-
 
 # Run tests
 
-`.github/workflows/ci.yml` runs these on every pull request, and `.github/workflows/ios.yml` runs the iOS row when `ios/` or `android/shared/` changed.
+`.github/workflows/ci.yml` runs these on every pull request, and `.github/workflows/ios.yml` runs the shared tests on the iOS simulator and builds the `ERICK` scheme when `ios/` or `android/shared/` changed. It does not rebuild the framework.
 Run the ones your change can break, narrowest first, and report the runner's own summary line.
 
 | You changed | Run from | Command |

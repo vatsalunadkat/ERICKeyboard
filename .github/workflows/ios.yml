@@ -1,15 +1,19 @@
 name: iOS
 
-# In its own file, because only a workflow can be skipped by path: a change to the docs needs no Mac.
+# In its own file, because only a whole workflow can be skipped by path: a change to the docs needs no Mac.
 on:
   pull_request:
     paths: &paths
       - 'ios/**'
       - 'android/shared/**'
+      # Gradle reads these also when it runs only the shared tests
+      - 'android/app/build.gradle.kts'
       - 'android/gradle/**'
+      - 'android/gradlew'
       - 'android/*.gradle.kts'
       - 'android/gradle.properties'
       - '.github/workflows/ios.yml'
+      - '!**/*.md'
   push:
     branches: [main]
     paths: *paths

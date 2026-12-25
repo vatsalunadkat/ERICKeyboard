@@ -24,6 +24,7 @@
 - [ ] `./gradlew :app:testDebugUnitTest`
 - [ ] `./gradlew assembleDebug`
 - [ ] `python3 scripts/check_ai_docs.py --check`
+- [ ] Mac only: `./gradlew :shared:iosSimulatorArm64Test`
 - [ ] iOS: the `ERICK` project builds in Xcode after `SharedKeyboard.xcframework` was refreshed, or the reason it was not built
 
 ## Docs
