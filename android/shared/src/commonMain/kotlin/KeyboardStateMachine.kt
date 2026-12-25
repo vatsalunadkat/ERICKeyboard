@@ -39,13 +39,6 @@ class KeyboardStateMachine(
     var currentSuggestions: List<String> = emptyList()
         private set
 
-    init {
-        processor.activeLanguage = currentLanguage
-        loadPredictionProfiles(delegate.loadPredictionProfile())
-        // Show default suggestions when keyboard first opens
-        updateSuggestions()
-    }
-
     // Core state
     private var leftActiveDir = Direction.NONE
     private var rightActiveDir = Direction.NONE
@@ -104,6 +97,14 @@ class KeyboardStateMachine(
     /** True while a controller stick, and not a touch, holds the backspace that is deleting now. */
     val isBackspaceHeldByController: Boolean
         get() = backspaceHoldFired && rightActiveSource == InputSource.CONTROLLER
+
+    // Below every property: Kotlin/Native sets them in order, and updateSuggestions() crashes on one that is still null
+    init {
+        processor.activeLanguage = currentLanguage
+        loadPredictionProfiles(delegate.loadPredictionProfile())
+        // Show default suggestions when keyboard first opens
+        updateSuggestions()
+    }
 
     // Receives touch updates from the native platform
     fun handleTouch(x: Float, y: Float, isLeft: Boolean, actionDownOrMove: Boolean, actionUp: Boolean) {
