@@ -8,7 +8,6 @@ import android.view.View
 import android.view.InputDevice
 import kotlin.math.abs
 import android.text.InputType
-import kotlin.math.roundToInt
 import android.view.inputmethod.EditorInfo
 import com.vatoo.erick.shared.ColorEntry
 import com.vatoo.erick.shared.ColorPaletteType
@@ -40,9 +39,9 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.InsetDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.animation.AccelerateDecelerateInterpolator
@@ -53,6 +52,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.Accessibilit
 import com.vatoo.erick.shared.ColorPalettes
 import com.vatoo.erick.shared.Direction
 import com.vatoo.erick.shared.KeyboardMode
+import com.vatoo.erick.shared.NumpadKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -69,6 +69,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     private lateinit var shiftIndicator: TextView
     private lateinit var emojiButton: TextView
     private lateinit var emojiPanel: EmojiPanelView
+    private lateinit var numpadButton: TextView
+    private lateinit var numpadPanel: NumpadPanelView
     private lateinit var suggestionBar: LinearLayout
     private lateinit var suggestionLabel: TextView
     private lateinit var suggestion1: TextView
@@ -303,7 +305,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             }
             if (::emojiPanel.isInitialized) {
                 emojiPanel.setLanguageKey(languageKey)
-                updateEmojiModeUi(stateMachine.currentMode)
+                numpadPanel.setLanguageKey(languageKey)
+                updatePanelUi(stateMachine.currentMode)
             }
         }.launchIn(serviceScope)
 
@@ -382,6 +385,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         previewCapsule = view.findViewById(R.id.live_preview_capsule)
         shiftIndicator = view.findViewById(R.id.shift_indicator)
         emojiButton = view.findViewById(R.id.btn_emoji)
+        numpadButton = view.findViewById(R.id.btn_numpad)
         suggestionBar = view.findViewById(R.id.suggestion_bar)
         suggestionLabel = view.findViewById(R.id.suggestion_label)
         suggestion1 = view.findViewById(R.id.suggestion_1)
@@ -422,8 +426,27 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             })
         }
         keyboardContentContainer.addView(emojiPanel)
+
+        numpadPanel = NumpadPanelView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
+            )
+            visibility = View.GONE
+            setLanguageKey(currentLanguageKey)
+            setListener(object : NumpadPanelView.Listener {
+                override fun onKey(key: NumpadKey) = stateMachine.commitNumpadKey(key)
+
+                override fun onBackspacePressStarted() = stateMachine.pressNumpadBackspace()
+
+                override fun onBackspacePressEnded() = stateMachine.releaseNumpadBackspace()
+
+                override fun onBackspacePressCancelled() = stateMachine.cancelNumpadBackspace()
+            })
+        }
+        keyboardContentContainer.addView(numpadPanel)
         keyboardContentContainer.post {
-            updateEmojiModeUi(stateMachine.currentMode)
+            updatePanelUi(stateMachine.currentMode)
         }
 
         // Wire suggestion tap handlers
@@ -460,6 +483,10 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             stateMachine.toggleEmojiPanel()
         }
 
+        numpadButton.setOnClickListener {
+            stateMachine.toggleNumpad()
+        }
+
         //Setting
         val settingsBtn = view.findViewById<ImageButton>(R.id.btn_settings)
         settingsBtn?.setOnClickListener {
@@ -469,9 +496,12 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             startActivity(intent)
         }
 
-        // Add bottom padding for 3-button navigation bar overlap
+        // Keep the keyboard above the navigation bar and above the hide and switch buttons that Android draws there
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
-            val navBarInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            // Android reports the bar with those two buttons as a caption bar
+            val navBarInsets = insets.getInsets(
+                WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.captionBar()
+            )
             v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, navBarInsets.bottom)
             insets
         }
@@ -495,7 +525,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             val effectiveLeftY = if (controllerYAxisInverted) -leftY else leftY
             val effectiveRightY = if (controllerYAxisInverted) -rightY else rightY
 
-            if (stateMachine.currentMode == KeyboardMode.EMOJI) {
+            if (stateMachine.isPanelOpen()) {
                 leftJoystick.resetThumb()
                 rightJoystick.resetThumb()
                 updateLivePreview()
@@ -563,7 +593,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
     // --- Core: translate Android touch events and dispatch to the state machine ---
     private fun dispatchTouchToStateMachine(event: MotionEvent, isLeft: Boolean, joystick: JoystickView) {
-        if (stateMachine.currentMode == KeyboardMode.EMOJI) {
+        if (stateMachine.isPanelOpen()) {
             joystick.resetThumb()
             updateLivePreview()
             return
@@ -664,12 +694,15 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         }
 
         if (::emojiButton.isInitialized) {
-            emojiButton.setTextColor(if (isDark) Color.WHITE else Color.parseColor("#333333"))
+            val buttonColor = if (isDark) Color.WHITE else Color.parseColor("#333333")
+            emojiButton.setTextColor(buttonColor)
+            numpadButton.setTextColor(buttonColor)
         }
 
         if (::emojiPanel.isInitialized) {
             emojiPanel.setDarkMode(isDark)
             emojiPanel.setPureBlack(isPureBlack)
+            numpadPanel.setTheme(isDark, isPureBlack)
         }
 
         // Re-apply shift indicator colors for the new theme
@@ -678,14 +711,10 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         }
     }
 
-    /** The side insets equal the XML padding and leave the emoji and settings buttons uncovered. */
-    private fun createRaisedBarSurface(): InsetDrawable {
-        val sideInset = (44 * resources.displayMetrics.density).roundToInt()
-        val surface = GradientDrawable().apply {
-            cornerRadius = 999f * resources.displayMetrics.density
-            setColor(AmoledColors.RAISED)
-        }
-        return InsetDrawable(surface, sideInset, 0, sideInset, 0)
+    /** The bars have margins in the XML that leave the buttons on both sides uncovered. */
+    private fun createRaisedBarSurface() = GradientDrawable().apply {
+        cornerRadius = 999f * resources.displayMetrics.density
+        setColor(AmoledColors.RAISED)
     }
 
     private fun applySuggestionBarSurface(isPureBlack: Boolean) {
@@ -728,13 +757,14 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         }
         if (::emojiPanel.isInitialized) {
             emojiPanel.setTextTypeface(tf)
+            numpadPanel.setTextTypeface(tf)
         }
         updateLivePreview()
     }
 
     private fun updateLivePreview() {
         if (!::leftJoystick.isInitialized || !::rightJoystick.isInitialized || !::previewContainer.isInitialized) return
-        if (stateMachine.currentMode == KeyboardMode.EMOJI) {
+        if (stateMachine.isPanelOpen()) {
             previewCapsule.visibility = View.GONE
             suggestionBar.visibility = View.GONE
             dismissBlockPrompt()
@@ -795,18 +825,18 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         if (::suggestionBar.isInitialized) suggestionBar.visibility = View.GONE
         dismissBlockPrompt()
 
+        val fitScale = previewFitScale(previewChars.map { it.text }, highlightIndex)
+
         // Rebuild capsule child views if count changed
         if (previewCapsule.childCount != previewChars.size) {
             previewCapsule.removeAllViews()
-            val spacingPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 8f, resources.displayMetrics).toInt()
             val isDark = isEffectiveDarkMode()
             for (i in previewChars.indices) {
                 val tv = OutlinedTextView(this).apply {
-                    textSize = 17f
+                    textSize = PREVIEW_TEXT_SP
                     val baseTf = resolveTypeface() ?: Typeface.DEFAULT
                     typeface = Typeface.create(baseTf, Typeface.BOLD)
                     gravity = Gravity.CENTER
-                    minWidth = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 20f, resources.displayMetrics).toInt()
                     includeFontPadding = true
                     strokeColor = if (isDark) Color.WHITE else Color.BLACK
                     strokeWidthPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1.2f, resources.displayMetrics)
@@ -814,9 +844,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                 val lp = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    if (i > 0) marginStart = spacingPx
-                }
+                )
                 previewCapsule.addView(tv, lp)
             }
         }
@@ -827,9 +855,16 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             val pc = previewChars[i]
             tv.text = pc.text
             tv.setTextColor(Color.parseColor(pc.colorHex))
+            tv.minWidth = dpToPx(PREVIEW_CELL_DP * fitScale).toInt()
+            val spacingPx = if (i > 0) dpToPx(PREVIEW_SPACING_DP * fitScale).toInt() else 0
+            val cellParams = tv.layoutParams as LinearLayout.LayoutParams
+            if (cellParams.marginStart != spacingPx) {
+                cellParams.marginStart = spacingPx
+                tv.layoutParams = cellParams
+            }
 
             val isHighlighted = (i == highlightIndex)
-            val targetSize = if (isHighlighted) 21f else 17f
+            val targetSize = (if (isHighlighted) PREVIEW_HIGHLIGHT_SP else PREVIEW_TEXT_SP) * fitScale
             val targetScale = if (isHighlighted) 1.08f else 1.0f
             val targetTypeface = if (isHighlighted) {
                 val baseTf = resolveTypeface() ?: Typeface.DEFAULT
@@ -858,6 +893,28 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
         lastHighlightedIndex = highlightIndex
     }
+
+    /** 1 when the preview fits between the top bar buttons, and less when its cells and spaces must shrink. */
+    private fun previewFitScale(texts: List<String>, highlightIndex: Int): Float {
+        val buttonsWidth = dpToPx(PREVIEW_START_LIMIT_DP + PREVIEW_END_LIMIT_DP)
+        val capsulePadding = previewCapsule.paddingLeft + previewCapsule.paddingRight
+        val available = previewContainer.width - buttonsWidth - capsulePadding
+        if (available <= 0f) return 1f // no layout yet
+
+        val paint = Paint().apply { typeface = Typeface.create(resolveTypeface() ?: Typeface.DEFAULT, Typeface.BOLD) }
+        val cellWidths = texts.mapIndexed { index, text ->
+            val textSp = if (index == highlightIndex) PREVIEW_HIGHLIGHT_SP else PREVIEW_TEXT_SP
+            paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, textSp, resources.displayMetrics)
+            maxOf(dpToPx(PREVIEW_CELL_DP), paint.measureText(text))
+        }
+        val needed = cellWidths.sum() + dpToPx(PREVIEW_SPACING_DP) * (texts.size - 1)
+        if (needed <= available) return 1f
+        // A text view rounds its width up, by less than one pixel for each cell
+        return (available - texts.size).coerceAtLeast(1f) / needed
+    }
+
+    private fun dpToPx(dp: Float): Float =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, resources.displayMetrics)
 
     private fun getLetterJoystick(): JoystickView {
         return if (stateMachine.leftHandedMode) rightJoystick else leftJoystick
@@ -977,7 +1034,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         if (::rightJoystick.isInitialized) {
             rightJoystick.keyboardMode = mode
         }
-        updateEmojiModeUi(mode)
+        updatePanelUi(mode)
         updateShiftIndicator(mode)
         updateLivePreview()
     }
@@ -1035,7 +1092,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
     private fun updateSuggestionBar() {
         if (!::suggestionBar.isInitialized) return
-        if (stateMachine.currentMode == KeyboardMode.EMOJI) {
+        if (stateMachine.isPanelOpen()) {
             suggestionBar.visibility = View.GONE
             dismissBlockPrompt()
             return
@@ -1161,16 +1218,22 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         }
     }
 
-    private fun updateEmojiModeUi(mode: KeyboardMode) {
+    private fun updatePanelUi(mode: KeyboardMode) {
         if (!::emojiButton.isInitialized) return
 
         val isEmojiMode = mode == KeyboardMode.EMOJI
+        val isNumpadMode = mode == KeyboardMode.NUMPAD
         emojiButton.text = if (isEmojiMode) "ABC" else "😀"
         emojiButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isEmojiMode) 12f else 20f)
         emojiButton.typeface = if (isEmojiMode) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         emojiButton.contentDescription = erickText(
             currentLanguageKey,
             if (isEmojiMode) "emoji_button_back_abc" else "emoji_button_open",
+        )
+        numpadButton.text = if (isNumpadMode) "ABC" else "123"
+        numpadButton.contentDescription = erickText(
+            currentLanguageKey,
+            if (isNumpadMode) "Return to keyboard" else "Open number pad",
         )
 
         if (::emojiPanel.isInitialized) {
@@ -1180,8 +1243,12 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             emojiPanel.visibility = if (isEmojiMode) View.VISIBLE else View.GONE
             emojiPanel.setRecentEmojis(recentEmojisProvider.recentEmojis.value)
         }
+        if (::numpadPanel.isInitialized) {
+            if (!isNumpadMode) numpadPanel.showFirstPage()
+            numpadPanel.visibility = if (isNumpadMode) View.VISIBLE else View.GONE
+        }
         if (::joystickRow.isInitialized) {
-            joystickRow.visibility = if (isEmojiMode) View.GONE else View.VISIBLE
+            joystickRow.visibility = if (isEmojiMode || isNumpadMode) View.GONE else View.VISIBLE
         }
 
         if (::leftJoystick.isInitialized) {
@@ -1294,6 +1361,14 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
     private companion object {
         const val BLOCKED_MESSAGE_MS = 1_500L
+
+        // The live preview between the top bar buttons; the limits are where the buttons in the XML end
+        const val PREVIEW_CELL_DP = 20f
+        const val PREVIEW_SPACING_DP = 8f
+        const val PREVIEW_TEXT_SP = 17f
+        const val PREVIEW_HIGHLIGHT_SP = 21f
+        const val PREVIEW_START_LIMIT_DP = 76f
+        const val PREVIEW_END_LIMIT_DP = 40f
 
         val LITERAL_TEXT_VARIATIONS = setOf(
             InputType.TYPE_TEXT_VARIATION_PASSWORD,

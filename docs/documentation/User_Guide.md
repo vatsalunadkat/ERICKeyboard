@@ -83,10 +83,10 @@ It can also help everyday users who want larger touch targets, controller suppor
 When ERICK opens, you will see:
 
 - **Two circular dials** (joysticks) side by side while the main typing keyboard is active
-- A **top row** with an emoji button on the left, a live preview or 3-word suggestion strip in the center, and the settings button on the right
+- A **top row** with an emoji button and a `123` button on the left, a live preview or 3-word suggestion strip in the center, and the settings button on the right
 - A **floating mode badge** below the top row whenever Shift, Caps Lock, or Symbols is active
 
-When the emoji keyboard is open, the top row stays in place and the dial area is reused by the emoji panel.
+When the emoji keyboard or the number pad is open, the top row stays in place and the panel takes the place of the dials.
 
 ---
 
@@ -181,6 +181,31 @@ Release the dial at any point to stop deleting.
 - Long-press a supported human emoji to open the skin-tone chooser. You can pick the default yellow option or one of the 5 Fitzpatrick tone variants.
 - ERICK remembers the last tone you chose for that base emoji until the current keyboard view is recreated.
 - The bottom bar includes `ABC` to return to the dial keyboard and `⌫` for backspace. Holding `⌫` uses the same accelerating backspace timing as the dial backspace action.
+
+---
+
+## Number Pad
+
+Use the number pad for phone numbers, PINs, and other text with many digits.
+
+### Opening and Closing
+
+- Tap the `123` button on the left side of the top row to open the number pad. It takes the place of the dials, and the keyboard height does not change.
+- The same button changes to `ABC` while the number pad is open. Tap `ABC` to return to the typing mode you were using before.
+- The emoji button still opens the emoji keyboard, and `123` opens the number pad from there.
+
+### Keys
+
+| Page | Row 1 | Row 2 | Row 3 | Row 4 |
+|---|---|---|---|---|
+| Numbers | `1` `2` `3` `+` | `4` `5` `6` `-` | `7` `8` `9` `,` | `.` `0` `⌫` `#+=` |
+| Symbols | `(` `)` `*` `+` | `/` `#` `%` `-` | `=` `:` `$` `,` | `.` Space `⌫` `123` |
+
+- `#+=` opens the page with symbols, and `123` in the bottom row goes back to the numbers. The number pad always opens on the numbers.
+- Tap `⌫` to delete one character. Hold it to delete faster, with the same timing as the dial backspace action.
+- Two quick taps on Space type two spaces. They do not type a period.
+- ERICK never learns a word or a number with digits from the number pad, so it does not suggest your PIN or card number later.
+- A game controller does not work on the number pad. Tap `ABC` first.
 
 ---
 
@@ -312,7 +337,7 @@ ERICK includes a built-in prediction engine that runs entirely offline.
 
 ### How Predictions Appear
 
-A **suggestion bar** displays up to 3 word suggestions above the dials. Suggestions update in real time as you type each character, pause while the emoji keyboard is open, and resume when you return with `ABC`.
+A **suggestion bar** displays up to 3 word suggestions above the dials. Suggestions update in real time as you type each character, pause while the emoji keyboard or the number pad is open, and resume when you return with `ABC`.
 
 ### Types of Suggestions
 
@@ -397,7 +422,7 @@ Settings are organized into collapsible sections with short summaries so you can
 - **Keyboard Height**: a slider from 75% (Compact) to 150% (Large) in steps of 5%; the default is 100%
   - The dials stay round. In portrait on a phone they already fill the width, so a height above 100% adds space around them and does not make them larger. A smaller height can make them smaller.
   - Above 100%, the keyboard stops at 60% of the screen height, so in landscape the slider may have little or no effect above 100%.
-  - The top bar keeps its height, and the emoji keyboard has the same height as the dials.
+  - The top bar keeps its height, and the emoji keyboard and the number pad have the same height as the dials.
 - **Font**: System Default, OpenDyslexic, Verdana, Georgia, Atkinson Hyperlegible (iOS only)
 
 ### Accessibility
@@ -426,7 +451,7 @@ Settings are organized into collapsible sections with short summaries so you can
 | **Utility Keys** | Space, Enter, Shift, a single Backspace, cursor keys | One longer pulse | Medium |
 | **Suggestions** | You tap a suggestion | Two short pulses | Light |
 | **Errors** | A chord has no character | One long pulse | Strong |
-| **Mode Changes** | You switch Caps Lock, Symbols or the emoji panel | One short pulse, then a longer one | Medium |
+| **Mode Changes** | You switch Caps Lock, Symbols, the emoji panel or the number pad, or change the page of the pad | One short pulse, then a longer one | Medium |
 | **Held Delete** | Each deletion while you hold Backspace | One very short pulse | Light |
 
 An iPhone cannot make a pulse longer, so there each type has its own kind of tap instead, for example a crisp one for Utility Keys and a soft one for Held Delete, and an error is three quick heavy taps. On an Android phone that cannot change its vibration strength, Light, Medium and Strong feel the same.
@@ -519,7 +544,7 @@ Your typed text stays on your device.
 
 - Suggestions appear while typing letters. They do not activate for symbols or numbers.
 - Predictions show in the suggestion bar when both dials are at rest.
-- Suggestions pause while the emoji keyboard is open. Tap `ABC` to return to the dial keyboard.
+- Suggestions pause while the emoji keyboard or the number pad is open. Tap `ABC` to return to the dial keyboard.
 - If one word is missing, check **Settings → Prediction → Blocked Words**.
 
 ### Controller input is not working
@@ -536,7 +561,7 @@ Your typed text stays on your device.
 ### Backspace deletes too much
 
 - Accelerating backspace kicks in after holding for 300 ms. For single-character deletion, perform a quick swipe-and-release in the W direction.
-- The emoji keyboard's `⌫` button uses the same hold timing.
+- The `⌫` buttons of the emoji keyboard and the number pad use the same hold timing.
 
 ### One-Handed mode feels unusual
 

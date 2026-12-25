@@ -6,7 +6,7 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSValue.h>
 
-@class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutSerializer, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardKeyboardLanguage, SharedKeyboardHapticLevel, SharedKeyboardHapticPulse, SharedKeyboardHapticType, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKeyboardHeightScale, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardSuggestionAcceptance, SharedKeyboardPredictionDomain, SharedKeyboardPredictionProfileBundle, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardWordBlocklist, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
+@class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutSerializer, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardKeyboardLanguage, SharedKeyboardHapticLevel, SharedKeyboardHapticPulse, SharedKeyboardHapticType, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKeyboardHeightScale, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardSuggestionAcceptance, SharedKeyboardNumpadKey, SharedKeyboardPredictionDomain, SharedKeyboardNumpadAction, SharedKeyboardNumpadLayout, SharedKeyboardPredictionProfileBundle, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardWordBlocklist, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
 
 @protocol SharedKeyboardPlatform, SharedKeyboardKotlinx_coroutines_coreFlow, SharedKeyboardKotlinComparable, SharedKeyboardCustomLayoutStorage, SharedKeyboardKeyboardActionDelegate, SharedKeyboardKotlinx_coroutines_coreCoroutineScope, SharedKeyboardKotlinTimeSource, SharedKeyboardKotlinx_coroutines_coreFlowCollector, SharedKeyboardKotlinIterator, SharedKeyboardKotlinCoroutineContext, SharedKeyboardKotlinTimeMark, SharedKeyboardKotlinCoroutineContextElement, SharedKeyboardKotlinCoroutineContextKey;
 
@@ -695,6 +695,7 @@ __attribute__((swift_name("KeyboardMode")))
 @property (class, readonly) SharedKeyboardKeyboardMode *symbols __attribute__((swift_name("symbols")));
 @property (class, readonly) SharedKeyboardKeyboardMode *symbolsShifted __attribute__((swift_name("symbolsShifted")));
 @property (class, readonly) SharedKeyboardKeyboardMode *emoji __attribute__((swift_name("emoji")));
+@property (class, readonly) SharedKeyboardKeyboardMode *numpad __attribute__((swift_name("numpad")));
 + (SharedKeyboardKotlinArray<SharedKeyboardKeyboardMode *> *)values __attribute__((swift_name("values()")));
 @property (class, readonly) NSArray<SharedKeyboardKeyboardMode *> *entries __attribute__((swift_name("entries")));
 @end
@@ -705,6 +706,8 @@ __attribute__((swift_name("KeyboardStateMachine")))
 - (instancetype)initWithDelegate:(id<SharedKeyboardKeyboardActionDelegate>)delegate coroutineScope:(id<SharedKeyboardKotlinx_coroutines_coreCoroutineScope>)coroutineScope timeSource:(id<SharedKeyboardKotlinTimeSource>)timeSource __attribute__((swift_name("init(delegate:coroutineScope:timeSource:)"))) __attribute__((objc_designated_initializer));
 - (SharedKeyboardSuggestionAcceptance *)acceptSuggestionSuggestion:(NSString *)suggestion textBeforeCursor:(NSString *)textBeforeCursor textAfterCursor:(NSString *)textAfterCursor __attribute__((swift_name("acceptSuggestion(suggestion:textBeforeCursor:textAfterCursor:)")));
 - (BOOL)areBothDialsAtHome __attribute__((swift_name("areBothDialsAtHome()")));
+- (void)cancelNumpadBackspace __attribute__((swift_name("cancelNumpadBackspace()")));
+- (void)commitNumpadKeyKey:(SharedKeyboardNumpadKey *)key __attribute__((swift_name("commitNumpadKey(key:)")));
 - (SharedKeyboardKeyboardStateMachine *)createKeyboardStateMachineForIOSDelegate:(id<SharedKeyboardKeyboardActionDelegate>)delegate __attribute__((swift_name("createKeyboardStateMachineForIOS(delegate:)")));
 - (NSArray<SharedKeyboardKotlinPair<SharedKeyboardDirection *, NSString *> *> *)getCharactersAtPositionRightDir:(SharedKeyboardDirection *)rightDir __attribute__((swift_name("getCharactersAtPosition(rightDir:)")));
 - (NSArray<NSString *> *)getCharactersForDirectionDir:(SharedKeyboardDirection *)dir __attribute__((swift_name("getCharactersForDirection(dir:)")));
@@ -718,8 +721,11 @@ __attribute__((swift_name("KeyboardStateMachine")))
 - (void)handleControllerButtonButton:(SharedKeyboardControllerButton *)button __attribute__((swift_name("handleControllerButton(button:)")));
 - (void)handleControllerInputLeftX:(float)leftX leftY:(float)leftY rightX:(float)rightX rightY:(float)rightY __attribute__((swift_name("handleControllerInput(leftX:leftY:rightX:rightY:)")));
 - (void)handleTouchX:(float)x y:(float)y isLeft:(BOOL)isLeft actionDownOrMove:(BOOL)actionDownOrMove actionUp:(BOOL)actionUp __attribute__((swift_name("handleTouch(x:y:isLeft:actionDownOrMove:actionUp:)")));
+- (BOOL)isPanelOpen __attribute__((swift_name("isPanelOpen()")));
 - (BOOL)isSymbolsMode __attribute__((swift_name("isSymbolsMode()")));
+- (void)pressNumpadBackspace __attribute__((swift_name("pressNumpadBackspace()")));
 - (void)refreshAutoCapitalization __attribute__((swift_name("refreshAutoCapitalization()")));
+- (void)releaseNumpadBackspace __attribute__((swift_name("releaseNumpadBackspace()")));
 - (void)setAutoCapitalizationEnabledEnabled:(BOOL)enabled __attribute__((swift_name("setAutoCapitalizationEnabled(enabled:)")));
 - (void)setBlockedWordsWords:(NSSet<NSString *> *)words __attribute__((swift_name("setBlockedWords(words:)")));
 - (void)setColorPalettePalette:(SharedKeyboardColorPaletteType *)palette __attribute__((swift_name("setColorPalette(palette:)")));
@@ -733,6 +739,7 @@ __attribute__((swift_name("KeyboardStateMachine")))
 - (void)setLeftHandedModeEnabled:(BOOL)enabled __attribute__((swift_name("setLeftHandedMode(enabled:)")));
 - (void)setPredictionDomainDomain:(SharedKeyboardPredictionDomain *)domain __attribute__((swift_name("setPredictionDomain(domain:)")));
 - (void)toggleEmojiPanel __attribute__((swift_name("toggleEmojiPanel()")));
+- (void)toggleNumpad __attribute__((swift_name("toggleNumpad()")));
 @property SharedKeyboardCustomLayout * _Nullable activeCustomLayout __attribute__((swift_name("activeCustomLayout")));
 @property (readonly) SharedKeyboardLayoutType *currentLayoutType __attribute__((swift_name("currentLayoutType")));
 @property (readonly) SharedKeyboardKeyboardMode *currentMode __attribute__((swift_name("currentMode")));
@@ -756,6 +763,43 @@ __attribute__((swift_name("LayoutType")))
 @property (class, readonly) SharedKeyboardLayoutType *custom __attribute__((swift_name("custom")));
 + (SharedKeyboardKotlinArray<SharedKeyboardLayoutType *> *)values __attribute__((swift_name("values()")));
 @property (class, readonly) NSArray<SharedKeyboardLayoutType *> *entries __attribute__((swift_name("entries")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("NumpadAction")))
+@interface SharedKeyboardNumpadAction : SharedKeyboardKotlinEnum<SharedKeyboardNumpadAction *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) SharedKeyboardNumpadAction *space __attribute__((swift_name("space")));
+@property (class, readonly) SharedKeyboardNumpadAction *backspace __attribute__((swift_name("backspace")));
+@property (class, readonly) SharedKeyboardNumpadAction *changePage __attribute__((swift_name("changePage")));
++ (SharedKeyboardKotlinArray<SharedKeyboardNumpadAction *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<SharedKeyboardNumpadAction *> *entries __attribute__((swift_name("entries")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("NumpadKey")))
+@interface SharedKeyboardNumpadKey : SharedKeyboardBase
+- (instancetype)initWithLabel:(NSString *)label action:(SharedKeyboardNumpadAction * _Nullable)action spokenName:(NSString *)spokenName __attribute__((swift_name("init(label:action:spokenName:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardNumpadKey *)doCopyLabel:(NSString *)label action:(SharedKeyboardNumpadAction * _Nullable)action spokenName:(NSString *)spokenName __attribute__((swift_name("doCopy(label:action:spokenName:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) SharedKeyboardNumpadAction * _Nullable action __attribute__((swift_name("action")));
+@property (readonly) NSString *label __attribute__((swift_name("label")));
+@property (readonly) NSString *spokenName __attribute__((swift_name("spokenName")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("NumpadLayout")))
+@interface SharedKeyboardNumpadLayout : SharedKeyboardBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)numpadLayout __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardNumpadLayout *shared __attribute__((swift_name("shared")));
+@property (readonly) int32_t COLUMNS __attribute__((swift_name("COLUMNS")));
+@property (readonly) NSArray<NSArray<NSArray<SharedKeyboardNumpadKey *> *> *> *pages __attribute__((swift_name("pages")));
 @end
 
 __attribute__((objc_subclassing_restricted))

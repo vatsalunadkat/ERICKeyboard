@@ -8,11 +8,12 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.FrameLayout
 import com.vatoo.erick.shared.KeyboardHeightScale
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * The area below the top bar that holds the dials or the emoji panel.
+ * The area below the top bar that holds the dials, the emoji panel or the number pad.
  * Its height is the height the dials ask for, changed by the keyboard height setting.
  */
 class DialAreaLayout @JvmOverloads constructor(
@@ -39,7 +40,7 @@ class DialAreaLayout @JvmOverloads constructor(
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        // Measure the dials even while the emoji panel hides them, so both get the same height.
+        // Measure the dials even while a panel hides them, so all of them get the same height.
         // No height limit here: Android measures again inside the window that this height made,
         // and a limit would apply the scale a second time.
         measureChildWithMargins(dialRow, widthMeasureSpec, 0, UNLIMITED_HEIGHT, 0)
@@ -61,6 +62,8 @@ class DialAreaLayout @JvmOverloads constructor(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return resources.displayMetrics.heightPixels
         val metrics = context.getSystemService(WindowManager::class.java).currentWindowMetrics
         val bars = metrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars())
-        return metrics.bounds.height() - bars.top - bars.bottom
+        // The bar with Android's hide and switch buttons is taller, and only the keyboard's own window knows it
+        val keyboardBar = rootWindowInsets?.getInsets(WindowInsets.Type.captionBar())?.bottom ?: 0
+        return metrics.bounds.height() - bars.top - max(bars.bottom, keyboardBar)
     }
 }
