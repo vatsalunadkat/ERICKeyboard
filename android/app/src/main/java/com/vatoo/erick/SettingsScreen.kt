@@ -138,8 +138,10 @@ sealed class SettingsNav {
     data object TextAndDialSize : SettingsNav()
 }
 
-/** Keeps the Learned Words screen open when the phone rotates. Any other screen goes back to the main one. */
-private val settingsNavSaver = Saver<SettingsNav, Boolean>(
-    save = { it == SettingsNav.LearnedWords },
-    restore = { if (it) SettingsNav.LearnedWords else SettingsNav.Main }
+/** These screens stay open when the phone rotates. Any other screen goes back to the main one. */
+private val screensKeptAtRotation = listOf(SettingsNav.LearnedWords, SettingsNav.TextAndDialSize)
+
+private val settingsNavSaver = Saver<SettingsNav, Int>(
+    save = { screensKeptAtRotation.indexOf(it) },
+    restore = { screensKeptAtRotation.getOrNull(it) ?: SettingsNav.Main }
 )

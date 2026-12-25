@@ -709,8 +709,9 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
     /** The surface of a top bar button over a photo. The space around it keeps the buttons apart. */
     private fun createButtonSurface(isDark: Boolean, isPureBlack: Boolean): Drawable {
-        val inset = dpToPx(2f).toInt()
-        val surface = insetSurface(raisedSurfaceColor(isDark, isPureBlack), dpToPx(10f), inset, inset)
+        val density = resources.displayMetrics.density
+        val inset = (2 * density).toInt()
+        val surface = insetSurface(raisedSurfaceColor(isDark, isPureBlack), 10 * density, inset, inset)
         val pressedColor = if (isDark) Color.argb(60, 255, 255, 255) else Color.argb(40, 0, 0, 0)
         return RippleDrawable(ColorStateList.valueOf(pressedColor), surface, null)
     }
