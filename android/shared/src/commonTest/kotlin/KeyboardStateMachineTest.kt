@@ -1237,6 +1237,24 @@ class KeyboardStateMachineTest {
     }
 
     @Test
+    fun numpadReportsItsHapticsLikeTheDials() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "1".repeat(20))
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        val modeChange = listOf(HapticType.MODE_CHANGES)
+
+        assertEquals(modeChange, delegate.hapticReportsOf { stateMachine.toggleNumpad() }, "open")
+        assertEquals(listOf(HapticType.UTILITY_KEYS), delegate.hapticReportsOf { tapNumpadBackspace(stateMachine) }, "tap")
+
+        val held = delegate.hapticReportsOf {
+            stateMachine.pressNumpadBackspace()
+            advanceTimeBy(550)
+            stateMachine.releaseNumpadBackspace()
+        }
+        assertEquals(List(3) { HapticType.HELD_DELETE }, held, "hold")
+        assertEquals(modeChange, delegate.hapticReportsOf { stateMachine.toggleNumpad() }, "close")
+    }
+
+    @Test
     fun leavingTheNumpadStopsAHeldBackspace() = runTest {
         val toggles = listOf(KeyboardStateMachine::toggleNumpad, KeyboardStateMachine::toggleEmojiPanel)
         for (toggle in toggles) {
