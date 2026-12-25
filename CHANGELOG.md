@@ -51,6 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **New Vibrations** - With **Haptic Feedback** on, a chord without a character, an accepted suggestion, Shift, Caps Lock, Symbols and the emoji panel now vibrate too. A held backspace gives a lighter pulse for each deletion than before, and now also rumbles the controller that holds it.
 
 ### Stability
+- **New Custom Layouts Keep the Old Ones (Android and iOS)** - A custom layout that you made after a restart of ERICK, or on iPhone in the other of the app and the keyboard, could replace an older one without a warning. On Android, two open settings screens could do the same.
 - **Emoji Keyboard on iOS Shows Emoji Again** - The emoji panel of the iOS keyboard was empty, because line breaks inside the shared emoji list made iOS refuse all of it. On Android, two emoji had a line break in their data.
 - **iOS Keyboard Opens Again** - The iOS keyboard crashed each time it opened, because the shared code read a value before it was set. Android was not affected.
 - **iOS Dials Show the Real Mode** - In One-Handed mode, a letter typed with a swipe in the direction of Shift, such as the Spanish `á`, turned the dials to capitals while ERICK still typed small letters. The dials, the badge and the preview now always show the mode that ERICK types in, also with a custom layout that moves Shift. Android was not affected.
