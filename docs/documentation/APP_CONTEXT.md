@@ -821,7 +821,7 @@ With the `haptic_feedback` switch on, each action gives the vibration of its typ
 | Utility keys | Medium | 25 ms | platform, in `sendInputAction` and `replaceTextBeforeCursor`; state machine for Shift and a single deletion |
 | Suggestions | Light | 18 ms, 60 ms pause, 18 ms | platform, in `onSuggestionTapped` |
 | Errors | Strong | 100 ms | state machine, for a chord without a character |
-| Mode changes | Medium | 18 ms, 120 ms pause, 40 ms | state machine, for Caps Lock, Symbols and the emoji panel |
+| Mode changes | Medium | 18 ms, 120 ms pause, 40 ms | state machine, for Caps Lock, Symbols, the emoji panel, and the number pad and its page key |
 | Held delete | Light | 12 ms for each deletion | state machine; platform for the backspace of the emoji panel |
 
 - **Reports**: the state machine calls `KeyboardActionDelegate.onHapticFeedback` for what the platform cannot tell. A `BACKSPACE` or `DELETE_WORD` in `sendInputAction` gives no feedback of its own, because only the caller knows whether the backspace is held. This way one action never gives feedback twice.

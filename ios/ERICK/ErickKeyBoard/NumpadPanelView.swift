@@ -57,10 +57,9 @@ struct NumpadPanelView: View {
                 }
         } else {
             Button {
+                onKey(key)
                 if key.action == .changePage {
                     pageIndex = (pageIndex + 1) % pageCount
-                } else {
-                    onKey(key)
                 }
             } label: {
                 keyFace(for: key)

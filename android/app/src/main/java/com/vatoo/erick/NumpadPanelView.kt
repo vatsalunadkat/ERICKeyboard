@@ -106,7 +106,10 @@ class NumpadPanelView @JvmOverloads constructor(
         isSoundEffectsEnabled = false
         when (key.action) {
             NumpadAction.BACKSPACE -> setUpBackspace(this)
-            NumpadAction.CHANGE_PAGE -> setOnClickListener { showPage((pageIndex + 1) % NumpadLayout.pages.size) }
+            NumpadAction.CHANGE_PAGE -> setOnClickListener {
+                listener?.onKey(key)
+                showPage((pageIndex + 1) % NumpadLayout.pages.size)
+            }
             NumpadAction.SPACE, null -> setOnClickListener { listener?.onKey(key) }
         }
     }

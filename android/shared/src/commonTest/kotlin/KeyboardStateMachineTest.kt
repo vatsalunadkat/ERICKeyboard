@@ -1251,6 +1251,10 @@ class KeyboardStateMachineTest {
             stateMachine.releaseNumpadBackspace()
         }
         assertEquals(List(3) { HapticType.HELD_DELETE }, held, "hold")
+
+        val pageKey = NumpadLayout.pages.first().flatten().single { it.action == NumpadAction.CHANGE_PAGE }
+        assertEquals(modeChange, delegate.hapticReportsOf { stateMachine.commitNumpadKey(pageKey) }, "page")
+        assertEquals(KeyboardMode.NUMPAD, stateMachine.currentMode)
         assertEquals(modeChange, delegate.hapticReportsOf { stateMachine.toggleNumpad() }, "close")
     }
 

@@ -451,7 +451,7 @@ Settings are organized into collapsible sections with short summaries so you can
 | **Utility Keys** | Space, Enter, Shift, a single Backspace, cursor keys | One longer pulse | Medium |
 | **Suggestions** | You tap a suggestion | Two short pulses | Light |
 | **Errors** | A chord has no character | One long pulse | Strong |
-| **Mode Changes** | You switch Caps Lock, Symbols or the emoji panel | One short pulse, then a longer one | Medium |
+| **Mode Changes** | You switch Caps Lock, Symbols, the emoji panel or the number pad, or change the page of the pad | One short pulse, then a longer one | Medium |
 | **Held Delete** | Each deletion while you hold Backspace | One very short pulse | Light |
 
 An iPhone cannot make a pulse longer, so there each type has its own kind of tap instead, for example a crisp one for Utility Keys and a soft one for Held Delete, and an error is three quick heavy taps. On an Android phone that cannot change its vibration strength, Light, Medium and Strong feel the same.

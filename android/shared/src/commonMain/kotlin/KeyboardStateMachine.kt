@@ -198,7 +198,7 @@ class KeyboardStateMachine(
 
     // --- Number Pad ---
 
-    /** Types a text key or Space. The panel itself handles its page key, and Backspace has a press and a release. */
+    /** Handles every key but Backspace, which has a press and a release. The panel itself shows the other page. */
     fun commitNumpadKey(key: NumpadKey) {
         if (currentMode != KeyboardMode.NUMPAD) return
         // Not recorded as the last commit: two quick spaces on the pad stay two spaces
@@ -215,7 +215,8 @@ class KeyboardStateMachine(
                 onWordBoundary()
                 updateAutoCapitalizationAfterBoundaryAction(InputAction.SPACE)
             }
-            NumpadAction.BACKSPACE, NumpadAction.CHANGE_PAGE -> { /* no text */ }
+            NumpadAction.CHANGE_PAGE -> delegate.onHapticFeedback(HapticType.MODE_CHANGES)
+            NumpadAction.BACKSPACE -> { /* see pressNumpadBackspace */ }
         }
     }
 
