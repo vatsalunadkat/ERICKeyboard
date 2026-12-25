@@ -11,17 +11,23 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.vatoo.erick.shared.ControllerInputProcessor
 import com.vatoo.erick.shared.CustomLayoutStorage
 import com.vatoo.erick.shared.DialSizePreset
 import com.vatoo.erick.shared.HapticLevel
 import com.vatoo.erick.shared.HapticType
 import com.vatoo.erick.shared.KeyboardBackground
 import com.vatoo.erick.shared.KeyboardHeightScale
+import com.vatoo.erick.shared.SetupWizard
+import com.vatoo.erick.shared.SetupWizardSetting
+import com.vatoo.erick.shared.SetupWizardSettings
 import com.vatoo.erick.shared.TextSizePreset
 import com.vatoo.erick.shared.WordBlocklist
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
@@ -116,7 +122,7 @@ class PreferencesManager(private val context: Context) {
         const val PREDICTION_DOMAIN_ACCESSIBILITY = "accessibility"
         const val PREDICTION_DOMAIN_GAMING = "gaming"
 
-        const val DEFAULT_CONTROLLER_DEAD_ZONE = 0.25f
+        const val DEFAULT_CONTROLLER_DEAD_ZONE = ControllerInputProcessor.DEFAULT_DEAD_ZONE
 
         private fun hapticLevelKey(type: HapticType) = stringPreferencesKey(type.preferenceKey)
     }
@@ -437,6 +443,34 @@ class PreferencesManager(private val context: Context) {
     suspend fun setControllerYAxisInverted(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[CONTROLLER_Y_AXIS_INVERTED_KEY] = enabled
+        }
+    }
+
+    /**
+     * Stores the settings in the summary of the setup wizard, and no other one. All of them change in one step, also
+     * when the user leaves the screen or rotates the phone.
+     */
+    suspend fun applySetupWizard(settings: SetupWizardSettings, recommended: SetupWizardSettings) {
+        withContext(NonCancellable) {
+            context.dataStore.edit { preferences ->
+                SetupWizard.changes(settings, recommended).forEach { change ->
+                    when (change.setting) {
+                        SetupWizardSetting.DIAL_MODE -> preferences[SIX_SECTION_DIAL_KEY] = recommended.sixSectionDial
+                        SetupWizardSetting.INPUT_MODE -> preferences[INPUT_MODE_KEY] = recommended.inputMode
+                        SetupWizardSetting.LEFT_HANDED_MODE -> preferences[LEFT_HANDED_MODE_KEY] = recommended.leftHandedMode
+                        SetupWizardSetting.COLORBLIND_MODE -> preferences[COLORBLIND_MODE_KEY] = recommended.colorblindMode
+                        SetupWizardSetting.COLOR_PALETTE -> preferences[COLOR_PALETTE_KEY] = recommended.colorPalette
+                        SetupWizardSetting.LABEL_SIZE -> preferences[LABEL_SIZE_KEY] = recommended.labelSize.key
+                        SetupWizardSetting.PREVIEW_SIZE -> preferences[PREVIEW_SIZE_KEY] = recommended.previewSize.key
+                        SetupWizardSetting.HIGH_EMPHASIS_PREVIEW ->
+                            preferences[HIGH_EMPHASIS_PREVIEW_KEY] = recommended.highEmphasisPreview
+                        SetupWizardSetting.CONTROLLER_DEAD_ZONE ->
+                            recommended.controller?.let { preferences[CONTROLLER_DEAD_ZONE_KEY] = it.deadZone }
+                        SetupWizardSetting.CONTROLLER_Y_AXIS ->
+                            recommended.controller?.let { preferences[CONTROLLER_Y_AXIS_INVERTED_KEY] = it.yAxisInverted }
+                    }
+                }
+            }
         }
     }
 

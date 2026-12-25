@@ -447,6 +447,22 @@ Settings are organized into collapsible sections with short summaries so you can
 ### Start Here
 
 - On Android, the settings screen begins with a short overview that points most users toward **Language**, **Dial Mode**, **Input Mode**, and **Accessibility** first.
+- **Setup Wizard** asks a few questions and sets the fitting settings for you (see [Setup Wizard](#setup-wizard)).
+
+### Setup Wizard
+
+The button **Setup Wizard** is at the top of the settings: on Android, in the ERICK app on iOS, and in the keyboard's own settings on iOS. You can run it as often as you like, and still change each setting by hand.
+
+The wizard opens with the answers that fit your settings. **Text size** has no answer when only some of its three settings are larger. The list **Settings that change** at the end shows each setting that **Apply** changes, with its new value. A setting that is not in the list stays as it is.
+
+| Question | What the answers set |
+|---|---|
+| **Main typing setup** | **Controller first** selects **Full 8-direction layout** in the next question. On Android, **Controller first** and **Both** also set the controller dead zone to 25% and turn the Y-axis inversion off. **Touch first** leaves the controller settings alone. ERICK does not store this answer, so the wizard always opens with **Touch first** |
+| **Dial preference** | **Larger targets** sets 6 sections, **Full 8-direction layout** sets 8. Only this answer sets the dial, and you can change it after another answer selected it |
+| **Typing style** | **Fastest path** sets Quick Type, **Steadier confirmation** sets Steady Type. **One-Handed** sets One-Handed, and selects **Larger targets** in the question above |
+| **Handedness** | Left-Handed Mode on or off |
+| **Colors** | **Colorblind-safe palette** turns Colorblind Mode on. It keeps a colorblind-safe palette that you chose before, and uses Okabe-Ito in the place of Pastel or your own colors. **Standard** turns the mode off, and otherwise changes nothing |
+| **Text size** | **Larger** sets Label Size and Preview and Suggestion Size to Large, and turns High Emphasis Preview on. An Extra Large size stays. When one of the three is larger and you choose **Standard**, all three go back to their defaults |
 
 ### Language
 
@@ -525,6 +541,7 @@ An iPhone cannot make a pulse longer, so there each type has its own kind of tap
 
 ### Prediction
 
+- **Prediction Domain** - General, Conversation, Productivity, Accessibility, or Gaming: the kind of English words ERICK suggests first
 - **Blocked Words** - the words ERICK never suggests; add, unblock, or clear them (see [Blocking a Word](#blocking-a-word))
 - **Learned Words** - the words ERICK learned from you; search, add, delete, clear, export, or import them (see [Your Learned Words](#your-learned-words))
 

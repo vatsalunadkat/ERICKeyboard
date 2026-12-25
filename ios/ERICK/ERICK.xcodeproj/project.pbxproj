@@ -81,6 +81,7 @@
 				KeyboardFonts.swift,
 				KeyboardTopBarViews.swift,
 				KeyboardViewModel.swift,
+				SetupWizardView.swift,
 			);
 			target = ADB458932F55966900BF0229 /* ERICK */;
 		};

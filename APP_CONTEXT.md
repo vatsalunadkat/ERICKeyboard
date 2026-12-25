@@ -148,10 +148,10 @@ flowchart TD
     Decision -->|Prediction ranking, language dictionaries, learning, persistence| Predictor[WordPredictionEngine.kt\nWordPredictionEngineLearningTest.kt]
     Decision -->|Language selection, diacritics, profile bundling, shared translations| Language[KeyboardLanguageProfiles.kt\nPredictionProfileBundle.kt\nErickAppTranslations.kt]
     Decision -->|Android IME behavior or suggestion taps| AndroidIME[MyInputMethodService.kt\nEmojiPanelView.kt]
-    Decision -->|Android settings, setup wizard, custom layout, palette| AndroidSettings[MainSettingsContent.kt\nSettingsScreen.kt\nCustomLayoutListScreen.kt\nCustomLayoutEditorScreen.kt\nCustomPaletteEditorScreen.kt]
+    Decision -->|Android settings, setup wizard, custom layout, palette| AndroidSettings[SetupWizard.kt\nMainSettingsContent.kt\nSetupWizardDialog.kt\nSettingsScreen.kt\nCustomLayoutListScreen.kt\nCustomLayoutEditorScreen.kt\nCustomPaletteEditorScreen.kt]
     Decision -->|Android host quickstart, help, practice, diagnostics| AndroidHost[MainActivity.kt\nMainScreenContent.kt\nPracticeHubActivity.kt\nHelpActivity.kt\nControllerDiagnosticsActivity.kt]
-    Decision -->|iOS keyboard extension behavior or settings| IosExtension[KeyboardViewController.swift\nKeyboardContainerView.swift\nEmojiPanelView.swift\nSettingsView.swift]
-    Decision -->|iOS host quickstart, practice, help| IosHost[ContentView.swift\nLearningHubViews.swift\nHelpView.swift]
+    Decision -->|iOS keyboard extension behavior or settings| IosExtension[KeyboardViewController.swift\nKeyboardContainerView.swift\nEmojiPanelView.swift\nSettingsView.swift\nSetupWizardView.swift]
+    Decision -->|iOS host quickstart, practice, help, settings| IosHost[ContentView.swift\nLearningHubViews.swift\nHelpView.swift\nSettingsView.swift\nSetupWizardView.swift]
     Decision -->|User-facing docs or architecture drift| Docs[APP_CONTEXT.md\nREADME.md\nUser_Guide.md\nJira tickets]
 ```
 
@@ -721,7 +721,7 @@ Located in `ios/ERICK/`
 **Purpose**: In-app and keyboard extension settings UI.
 
 **Settings Available** (mirrors Android):
-- Layout mode, theme, background image, font, colorblind palette, custom color palette, input mode, haptic feedback and its strengths (keyboard extension only), typing sounds, left-handed mode, custom layout
+- Setup wizard, dial mode, layout mode, theme, background image, font, colorblind palette, custom color palette, text and dial size, input mode, prediction domain, haptic feedback and its strengths (keyboard extension only), typing sounds, left-handed mode, custom layout
 - Keyboard extension uses accordion-style collapsible sections (matching Android), with animated chevron and compact radio rows
 - Host app uses standard SwiftUI Form with Section
 - Persisted via App Group UserDefaults (shared between host app and keyboard extension)
@@ -1089,6 +1089,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/shared/src/commonMain/kotlin/KeyboardBackground.kt` - Limits, defaults, and rules for the photo behind the keyboard
 - `android/shared/src/commonMain/kotlin/PhotoBlur.kt` - The blur of the photo, for Android only
 - `android/shared/src/commonMain/kotlin/DisplaySizePresets.kt` - Label, preview and dial size presets
+- `android/shared/src/commonMain/kotlin/SetupWizard.kt` - Questions, rules and summary of the setup wizard
 - `android/shared/src/commonMain/kotlin/DialRowFit.kt` - The sizes and places of the dials on the iOS keyboard
 - `android/shared/src/commonMain/kotlin/DialLabelFit.kt`, `android/shared/src/commonMain/kotlin/TextFit.kt` - How far a label on a dial and a text in the top bar can grow
 - `android/shared/src/commonMain/kotlin/HighEmphasis.kt` - Colors and sizes of the High Emphasis Preview
@@ -1123,6 +1124,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/app/src/main/java/com/vatoo/erick/MainActivity.kt` - Onboarding/setup flow
 - `android/app/src/main/java/com/vatoo/erick/SettingsActivity.kt` - Settings host activity
 - `android/app/src/main/java/com/vatoo/erick/SettingsScreen.kt` - Jetpack Compose settings (CollapsibleSection accordion)
+- `android/app/src/main/java/com/vatoo/erick/SetupWizardDialog.kt` - Draws the setup wizard, and reads and stores its settings
 - `android/app/src/main/java/com/vatoo/erick/HapticSettings.kt` - Rows with the vibration strength for each action type
 - `android/app/src/main/java/com/vatoo/erick/HapticPlayer.kt` - Plays a haptic pattern on the phone or a controller
 - `android/app/src/main/java/com/vatoo/erick/BlockedWordsScreen.kt` - The list of blocked words in settings
@@ -1156,6 +1158,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `ios/ERICK/ErickKeyBoard/SaveOnReleaseSlider.swift`, `ios/ERICK/ERICK/SaveOnReleaseSlider.swift` - A slider that saves when the user lets go, one copy per target
 - `ios/ERICK/ERICK/BackgroundPhotoImporter.swift` - Makes the stored copies of the photo (host app only)
 - `ios/ERICK/ErickKeyBoard/SettingsView.swift` - Extension settings (CollapsibleSettingsSection, custom layout editor)
+- `ios/ERICK/ErickKeyBoard/SetupWizardView.swift` - The setup wizard, one file for the extension and the host app
 - `ios/ERICK/ErickKeyBoard/HapticSettingsView.swift` - Rows with the vibration strength for each action type
 - `ios/ERICK/ErickKeyBoard/HapticPlayer.swift` - Plays a haptic pattern on the phone
 - `ios/ERICK/ErickKeyBoard/IOSCustomLayoutStorage.swift` - App Group-based custom layout persistence

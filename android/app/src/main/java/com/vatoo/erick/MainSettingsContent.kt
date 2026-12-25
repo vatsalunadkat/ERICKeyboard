@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,6 +74,7 @@ import com.vatoo.erick.shared.DialSectionMode
 import com.vatoo.erick.shared.HapticLevel
 import com.vatoo.erick.shared.HapticType
 import com.vatoo.erick.shared.KeyboardHeightScale
+import com.vatoo.erick.shared.SetupWizardSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -117,19 +117,17 @@ internal fun MainSettingsContent(
     val appLanguage = LocalAppLanguageKey.current
     fun t(english: String): String = erickText(appLanguage, english)
     val languageOptions = keyboardLanguageOptions(appLanguage)
-    var showSetupWizard by remember { mutableStateOf(false) }
+    // The stored settings when the wizard opens, null while it is closed
+    var setupWizardSettings by remember { mutableStateOf<SetupWizardSettings?>(null) }
     val backgroundPhotoPicker = rememberBackgroundPhotoPicker(preferencesManager)
 
-    if (showSetupWizard) {
+    setupWizardSettings?.let { settings ->
         SetupWizardDialog(
-            appLanguage = appLanguage,
-            currentColorPalette = colorPalette,
-            onDismiss = { showSetupWizard = false },
-            onApply = { recommendation ->
-                scope.launch {
-                    applySetupWizardRecommendation(preferencesManager, recommendation)
-                }
-                showSetupWizard = false
+            settings = settings,
+            onDismiss = { setupWizardSettings = null },
+            onApply = { recommended ->
+                scope.launch { preferencesManager.applySetupWizard(settings, recommended) }
+                setupWizardSettings = null
             }
         )
     }
@@ -232,7 +230,7 @@ internal fun MainSettingsContent(
             }
 
             OutlinedButton(
-                onClick = { showSetupWizard = true },
+                onClick = { scope.launch { setupWizardSettings = readSetupWizardSettings(preferencesManager) } },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(t("Setup Wizard"))
@@ -869,270 +867,6 @@ internal fun MainSettingsContent(
             }
         }
     }
-}
-
-@Composable
-private fun SetupWizardDialog(
-    appLanguage: String,
-    currentColorPalette: String,
-    onDismiss: () -> Unit,
-    onApply: (SetupWizardRecommendation) -> Unit
-) {
-    fun t(english: String): String = erickText(appLanguage, english)
-    var hardware by remember { mutableStateOf(SetupWizardHardware.TOUCH) }
-    var targetPreference by remember { mutableStateOf(SetupWizardTargetPreference.LARGER_TARGETS) }
-    var typingPreference by remember { mutableStateOf(SetupWizardTypingPreference.FASTEST) }
-    var handPreference by remember { mutableStateOf(SetupWizardHandPreference.RIGHT) }
-    var accessibilityPreference by remember { mutableStateOf(SetupWizardAccessibilityPreference.STANDARD) }
-
-    val recommendation = buildSetupWizardRecommendation(
-        hardware = hardware,
-        targetPreference = targetPreference,
-        typingPreference = typingPreference,
-        handPreference = handPreference,
-        accessibilityPreference = accessibilityPreference,
-        currentColorPalette = currentColorPalette
-    )
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(t("Setup Wizard")) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    t("Answer a few questions and ERICK will apply a recommended starting bundle. You can still adjust every setting manually later."),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                SetupWizardQuestion(
-                    appLanguage = appLanguage,
-                    title = "Main typing setup",
-                    options = listOf(
-                        SetupWizardOption("Touch first", hardware == SetupWizardHardware.TOUCH) {
-                            hardware = SetupWizardHardware.TOUCH
-                        },
-                        SetupWizardOption("Controller first", hardware == SetupWizardHardware.CONTROLLER) {
-                            hardware = SetupWizardHardware.CONTROLLER
-                        },
-                        SetupWizardOption("Both", hardware == SetupWizardHardware.BOTH) {
-                            hardware = SetupWizardHardware.BOTH
-                        }
-                    )
-                )
-
-                SetupWizardQuestion(
-                    appLanguage = appLanguage,
-                    title = "Dial preference",
-                    options = listOf(
-                        SetupWizardOption("Larger targets", targetPreference == SetupWizardTargetPreference.LARGER_TARGETS) {
-                            targetPreference = SetupWizardTargetPreference.LARGER_TARGETS
-                        },
-                        SetupWizardOption("Full 8-direction layout", targetPreference == SetupWizardTargetPreference.FULL_EIGHT) {
-                            targetPreference = SetupWizardTargetPreference.FULL_EIGHT
-                        }
-                    )
-                )
-
-                SetupWizardQuestion(
-                    appLanguage = appLanguage,
-                    title = "Typing style",
-                    options = listOf(
-                        SetupWizardOption("Fastest path", typingPreference == SetupWizardTypingPreference.FASTEST) {
-                            typingPreference = SetupWizardTypingPreference.FASTEST
-                        },
-                        SetupWizardOption("Steadier confirmation", typingPreference == SetupWizardTypingPreference.STEADIEST) {
-                            typingPreference = SetupWizardTypingPreference.STEADIEST
-                        },
-                        SetupWizardOption("One-handed", typingPreference == SetupWizardTypingPreference.ONE_HANDED) {
-                            typingPreference = SetupWizardTypingPreference.ONE_HANDED
-                        }
-                    )
-                )
-
-                SetupWizardQuestion(
-                    appLanguage = appLanguage,
-                    title = "Handedness",
-                    options = listOf(
-                        SetupWizardOption("Right-handed", handPreference == SetupWizardHandPreference.RIGHT) {
-                            handPreference = SetupWizardHandPreference.RIGHT
-                        },
-                        SetupWizardOption("Left-handed", handPreference == SetupWizardHandPreference.LEFT) {
-                            handPreference = SetupWizardHandPreference.LEFT
-                        }
-                    )
-                )
-
-                SetupWizardQuestion(
-                    appLanguage = appLanguage,
-                    title = "Accessibility default",
-                    options = listOf(
-                        SetupWizardOption("Standard", accessibilityPreference == SetupWizardAccessibilityPreference.STANDARD) {
-                            accessibilityPreference = SetupWizardAccessibilityPreference.STANDARD
-                        },
-                        SetupWizardOption("Colorblind-safe palette", accessibilityPreference == SetupWizardAccessibilityPreference.COLORBLIND_SAFE) {
-                            accessibilityPreference = SetupWizardAccessibilityPreference.COLORBLIND_SAFE
-                        }
-                    )
-                )
-
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(t("Recommended bundle"), style = MaterialTheme.typography.titleSmall)
-                        recommendation.summaryLines.forEach { line ->
-                            Text(t(line), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onApply(recommendation) }) {
-                Text(t("Apply"))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(t("Cancel"))
-            }
-        }
-    )
-}
-
-@Composable
-private fun SetupWizardQuestion(
-    appLanguage: String,
-    title: String,
-    options: List<SetupWizardOption>
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(erickText(appLanguage, title), style = MaterialTheme.typography.titleSmall)
-        options.forEach { option ->
-            LayoutRadioOption(
-                title = erickText(appLanguage, option.title),
-                subtitle = null,
-                selected = option.selected,
-                enabled = true,
-                onClick = option.onSelect
-            )
-        }
-    }
-}
-
-private data class SetupWizardOption(
-    val title: String,
-    val selected: Boolean,
-    val onSelect: () -> Unit
-)
-
-private enum class SetupWizardHardware {
-    TOUCH,
-    CONTROLLER,
-    BOTH
-}
-
-private enum class SetupWizardTargetPreference {
-    LARGER_TARGETS,
-    FULL_EIGHT
-}
-
-private enum class SetupWizardTypingPreference {
-    FASTEST,
-    STEADIEST,
-    ONE_HANDED
-}
-
-private enum class SetupWizardHandPreference {
-    RIGHT,
-    LEFT
-}
-
-private enum class SetupWizardAccessibilityPreference {
-    STANDARD,
-    COLORBLIND_SAFE
-}
-
-private data class SetupWizardRecommendation(
-    val sixSectionDial: Boolean,
-    val inputMode: String,
-    val leftHandedMode: Boolean,
-    val colorblindMode: Boolean,
-    val colorPalette: String,
-    val controllerDeadZone: Float,
-    val controllerYAxisInverted: Boolean,
-    val summaryLines: List<String>
-)
-
-private fun buildSetupWizardRecommendation(
-    hardware: SetupWizardHardware,
-    targetPreference: SetupWizardTargetPreference,
-    typingPreference: SetupWizardTypingPreference,
-    handPreference: SetupWizardHandPreference,
-    accessibilityPreference: SetupWizardAccessibilityPreference,
-    currentColorPalette: String
-): SetupWizardRecommendation {
-    val sixSectionDial = when {
-        hardware == SetupWizardHardware.CONTROLLER -> false
-        typingPreference == SetupWizardTypingPreference.ONE_HANDED -> true
-        targetPreference == SetupWizardTargetPreference.LARGER_TARGETS -> true
-        else -> false
-    }
-    val inputMode = when (typingPreference) {
-        SetupWizardTypingPreference.STEADIEST -> PreferencesManager.INPUT_MODE_CONFIRM
-        SetupWizardTypingPreference.ONE_HANDED -> PreferencesManager.INPUT_MODE_ASSISTED
-        SetupWizardTypingPreference.FASTEST -> PreferencesManager.INPUT_MODE_INSTANT
-    }
-    val leftHandedMode = handPreference == SetupWizardHandPreference.LEFT
-    val colorblindMode = accessibilityPreference == SetupWizardAccessibilityPreference.COLORBLIND_SAFE
-    val colorPalette = when {
-        colorblindMode -> PreferencesManager.PALETTE_OKABE_ITO
-        currentColorPalette == PreferencesManager.PALETTE_CUSTOM -> PreferencesManager.PALETTE_CUSTOM
-        currentColorPalette == PreferencesManager.PALETTE_PASTEL -> PreferencesManager.PALETTE_PASTEL
-        else -> PreferencesManager.PALETTE_OKABE_ITO
-    }
-
-    val summaryLines = buildList {
-        add(if (sixSectionDial) "6-section dial" else "8-section dial")
-        add(
-            when (inputMode) {
-                PreferencesManager.INPUT_MODE_CONFIRM -> "Steady Type"
-                PreferencesManager.INPUT_MODE_ASSISTED -> "One-Handed"
-                else -> "Quick Type"
-            }
-        )
-        add(if (leftHandedMode) "Left-handed mode on" else "Right-handed default")
-        add(if (colorblindMode) "Colorblind-safe palette enabled" else "Standard accessibility palette")
-        if (hardware == SetupWizardHardware.CONTROLLER || hardware == SetupWizardHardware.BOTH) {
-            add("Controller defaults reset for a clean starting point")
-        }
-    }
-
-    return SetupWizardRecommendation(
-        sixSectionDial = sixSectionDial,
-        inputMode = inputMode,
-        leftHandedMode = leftHandedMode,
-        colorblindMode = colorblindMode,
-        colorPalette = colorPalette,
-        controllerDeadZone = PreferencesManager.DEFAULT_CONTROLLER_DEAD_ZONE,
-        controllerYAxisInverted = false,
-        summaryLines = summaryLines
-    )
-}
-
-private suspend fun applySetupWizardRecommendation(
-    preferencesManager: PreferencesManager,
-    recommendation: SetupWizardRecommendation
-) {
-    preferencesManager.setSixSectionDial(recommendation.sixSectionDial)
-    preferencesManager.setInputMode(recommendation.inputMode)
-    preferencesManager.setLeftHandedMode(recommendation.leftHandedMode)
-    preferencesManager.setColorblindMode(recommendation.colorblindMode)
-    preferencesManager.setColorPalette(recommendation.colorPalette)
-    preferencesManager.setControllerDeadZone(recommendation.controllerDeadZone)
-    preferencesManager.setControllerYAxisInverted(recommendation.controllerYAxisInverted)
 }
 
 private fun predictionDomainDisplayName(predictionDomain: String, languageKey: String): String = when (predictionDomain) {
