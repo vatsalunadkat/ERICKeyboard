@@ -305,6 +305,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                 else -> KeyboardLanguage.ENGLISH
             }
             stateMachine.setKeyboardLanguage(keyboardLanguage)
+            if (::leftJoystick.isInitialized) leftJoystick.keyboardLanguage = keyboardLanguage
+            if (::rightJoystick.isInitialized) rightJoystick.keyboardLanguage = keyboardLanguage
             if (::suggestionBar.isInitialized) {
                 updateBlockActionLabels()
                 updateSuggestionBar()
@@ -365,6 +367,9 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         val currentLayout = stateMachine.currentLayoutType
         leftJoystick.layoutType = currentLayout
         rightJoystick.layoutType = currentLayout
+
+        leftJoystick.keyboardLanguage = stateMachine.getKeyboardLanguage()
+        rightJoystick.keyboardLanguage = stateMachine.getKeyboardLanguage()
 
         // Apply custom layout data if active
         val cl = stateMachine.activeCustomLayout

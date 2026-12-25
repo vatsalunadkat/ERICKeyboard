@@ -11,6 +11,8 @@ import com.vatoo.erick.shared.ColorPaletteType
 import com.vatoo.erick.shared.ColorPalettes
 import com.vatoo.erick.shared.DialSizePreset
 import com.vatoo.erick.shared.Direction
+import com.vatoo.erick.shared.KeyboardLanguage
+import com.vatoo.erick.shared.KeyboardLogic
 import com.vatoo.erick.shared.KeyboardMode
 import com.vatoo.erick.shared.LayoutType
 import com.vatoo.erick.shared.TextSizePreset
@@ -27,6 +29,7 @@ class JoystickView @JvmOverloads constructor(
         set(value) {
             if (field != value) {
                 field = value
+                letters = null
                 invalidate()
             }
         }
@@ -34,6 +37,15 @@ class JoystickView @JvmOverloads constructor(
         set(value) {
             if (field != value) {
                 field = value
+                letters = null
+                invalidate()
+            }
+        }
+    var keyboardLanguage: KeyboardLanguage = KeyboardLanguage.ENGLISH
+        set(value) {
+            if (field != value) {
+                field = value
+                letters = null
                 invalidate()
             }
         }
@@ -75,6 +87,7 @@ class JoystickView @JvmOverloads constructor(
         set(value) {
             if (field != value) {
                 field = value
+                letters = null
                 invalidate()
             }
         }
@@ -82,6 +95,7 @@ class JoystickView @JvmOverloads constructor(
         set(value) {
             if (field != value) {
                 field = value
+                letters = null
                 invalidate()
             }
         }
@@ -89,6 +103,7 @@ class JoystickView @JvmOverloads constructor(
         set(value) {
             if (field != value) {
                 field = value
+                letters = null
                 invalidate()
             }
         }
@@ -115,6 +130,10 @@ class JoystickView @JvmOverloads constructor(
             }
         }
     private var previewText: String = ""
+
+    // Kept between draws, and null after a change of one of its inputs
+    private var letters: Map<Direction, List<String>>? = null
+    private val letterLogic = KeyboardLogic()
 
     private var centerX = 0f
     private var centerY = 0f
@@ -209,108 +228,6 @@ class JoystickView @JvmOverloads constructor(
         typeface = Typeface.DEFAULT
     }
 
-    private val leftCharsNormal = mapOf(
-        Direction.N to listOf("a", "b", "c", "d", "e", "", "", "'"),
-        Direction.NE to listOf("f", "g", "h", "i", "j", "", "", "/"),
-        Direction.E to listOf("k", "l", "m", "n", "o", "", "", ";"),
-        Direction.SE to listOf("p", "q", "r", "s", "t", "", "", "-"),
-        Direction.S to listOf("u", "v", "w", "x", "y", "", "", "="),
-        Direction.SW to listOf("z", "\\", "[", "]", "`", "", "", ""),
-        Direction.W to listOf("1", "2", "3", "4", "5", "", "", ""),
-        Direction.NW to listOf("6", "7", "8", "9", "0", "", "", "")
-    )
-
-    private val leftCharsShifted = mapOf(
-        Direction.N to listOf("A", "B", "C", "D", "E", "", "", "\""),
-        Direction.NE to listOf("F", "G", "H", "I", "J", "", "", "?"),
-        Direction.E to listOf("K", "L", "M", "N", "O", "", "", ":"),
-        Direction.SE to listOf("P", "Q", "R", "S", "T", "", "", "_"),
-        Direction.S to listOf("U", "V", "W", "X", "Y", "", "", "+"),
-        Direction.SW to listOf("Z", "|", "{", "}", "~", "", "", ""),
-        Direction.W to listOf("!", "@", "#", "$", "%", "", "", ""),
-        Direction.NW to listOf("^", "&", "*", "(", ")", "", "", "")
-    )
-
-    // ========== EFFICIENCY LAYOUT ==========
-    private val leftCharsEfficiencyNormal = mapOf(
-        Direction.N  to listOf("t", "s", "g", "7", "=", "", "4", "k"),
-        Direction.NE to listOf("i", "a", "n", "p", "/", "", "", "'"),
-        Direction.E  to listOf("v", "l", "e", "r", "x", "", "", ";"),
-        Direction.SE to listOf("-", "y", "d", "o", "m", "", "", ""),
-        Direction.S  to listOf("`", "6", "b", "f", "u", "", "", ""),
-        Direction.SW to listOf("\\", "[", "]", "5", "q", "j", "", ""),
-        Direction.W  to listOf("", "", "", "", "", "2", "3", "z"),
-        Direction.NW to listOf("h", "w", "1", "8", "9", "", "0", "c")
-    )
-
-    private val leftCharsEfficiencyShifted = mapOf(
-        Direction.N  to listOf("T", "S", "G", "&", "+", "", "$", "K"),
-        Direction.NE to listOf("I", "A", "N", "P", "?", "", "", "\""),
-        Direction.E  to listOf("V", "L", "E", "R", "X", "", "", ":"),
-        Direction.SE to listOf("_", "Y", "D", "O", "M", "", "", ""),
-        Direction.S  to listOf("~", "^", "B", "F", "U", "", "", ""),
-        Direction.SW to listOf("|", "{", "}", "%", "Q", "J", "", ""),
-        Direction.W  to listOf("", "", "", "", "", "@", "#", "Z"),
-        Direction.NW to listOf("H", "W", "!", "*", "(", "", ")", "C")
-    )
-
-    // ========== 6-SECTION LOGICAL LAYOUT ==========
-    private val leftCharsNormal6 = mapOf(
-        Direction.N  to listOf("a", "b", "c", "d", "e", "f"),
-        Direction.NE to listOf("g", "h", "i", "j", "k", "l"),
-        Direction.SE to listOf("m", "n", "o", "p", "q", "r"),
-        Direction.S  to listOf("s", "t", "u", "v", "w", "x"),
-        Direction.SW to listOf("y", "z", "1", "2", "3", "4"),
-        Direction.NW to listOf("5", "6", "7", "8", "9", "0")
-    )
-
-    private val leftCharsShifted6 = mapOf(
-        Direction.N  to listOf("A", "B", "C", "D", "E", "F"),
-        Direction.NE to listOf("G", "H", "I", "J", "K", "L"),
-        Direction.SE to listOf("M", "N", "O", "P", "Q", "R"),
-        Direction.S  to listOf("S", "T", "U", "V", "W", "X"),
-        Direction.SW to listOf("Y", "Z", "!", "@", "#", "$"),
-        Direction.NW to listOf("%", "^", "&", "*", "(", ")")
-    )
-
-    // ========== 6-SECTION EFFICIENCY LAYOUT ==========
-    private val leftCharsEfficiencyNormal6 = mapOf(
-        Direction.N  to listOf("e", "s", "g", "7", "k", "4"),
-        Direction.NE to listOf("r", "t", "n", "p", "d", "w"),
-        Direction.SE to listOf("l", "h", "a", "y", "m", "f"),
-        Direction.S  to listOf("c", "u", "b", "o", "q", "x"),
-        Direction.SW to listOf("v", "j", "z", "5", "i", "1"),
-        Direction.NW to listOf("2", "3", "6", "8", "9", "0")
-    )
-
-    private val leftCharsEfficiencyShifted6 = mapOf(
-        Direction.N  to listOf("E", "S", "G", "&", "K", "$"),
-        Direction.NE to listOf("R", "T", "N", "P", "D", "W"),
-        Direction.SE to listOf("L", "H", "A", "Y", "M", "F"),
-        Direction.S  to listOf("C", "U", "B", "O", "Q", "X"),
-        Direction.SW to listOf("V", "J", "Z", "%", "I", "!"),
-        Direction.NW to listOf("@", "#", "^", "*", "(", ")")
-    )
-
-    // ========== 6-SECTION SYMBOLS MODE ==========
-    private val leftCharsSymbolsNormal6 = mapOf(
-        Direction.N  to listOf("!", "@", "#", "$", "%", "^"),
-        Direction.NE to listOf("&", "*", "(", ")", "-", "="),
-        Direction.SE to listOf("[", "]", "{", "}", "\\", "|"),
-        Direction.S  to listOf(";", ":", "'", "\"", ",", "."),
-        Direction.SW to listOf("/", "?", "<", ">", "`", "~"),
-        Direction.NW to listOf("+", "_", "", "", "", "")
-    )
-
-    private val leftCharsSymbolsShifted6 = mapOf(
-        Direction.N  to listOf("\u00A3", "\u20AC", "\u00A5", "\u00A2", "\u2030", "\u00B0"),
-        Direction.NE to listOf("\u00D7", "\u00F7", "\u00AB", "\u00BB", "\u2013", "\u2014"),
-        Direction.SE to listOf("\u2018", "\u2019", "\u201C", "\u201D", "\u2026", "\u00B7"),
-        Direction.S  to listOf("\u00BF", "\u00A1", "\u00B1", "\u2260", "\u2264", "\u2265"),
-        Direction.SW to listOf("\u221A", "\u221E", "\u03C0", "\u2211", "\u0394", "\u00B5"),
-        Direction.NW to listOf("\u2190", "\u2192", "\u2191", "\u2193", "", "")
-    )
-    
     private val rightDirs = listOf(
         Direction.N, Direction.NE, Direction.E, Direction.SE, 
         Direction.S, Direction.SW, Direction.W, Direction.NW
@@ -412,16 +329,6 @@ class JoystickView @JvmOverloads constructor(
             )
 
             // 7. Draw Characters
-            val currentCharsMap = when {
-                keyboardMode == KeyboardMode.SYMBOLS -> leftCharsSymbolsNormal6
-                keyboardMode == KeyboardMode.SYMBOLS_SHIFTED -> leftCharsSymbolsShifted6
-                layoutType == LayoutType.CUSTOM && keyboardMode == KeyboardMode.NORMAL && customCharsNormal != null -> customCharsNormal!!
-                layoutType == LayoutType.CUSTOM && customCharsShifted != null -> customCharsShifted!!
-                layoutType == LayoutType.EFFICIENCY && keyboardMode == KeyboardMode.NORMAL -> leftCharsEfficiencyNormal6
-                layoutType == LayoutType.EFFICIENCY -> leftCharsEfficiencyShifted6
-                keyboardMode == KeyboardMode.NORMAL -> leftCharsNormal6
-                else -> leftCharsShifted6
-            }
             drawSixSectionCharacters(
                 canvas = canvas,
                 centerX = centerX,
@@ -432,7 +339,7 @@ class JoystickView @JvmOverloads constructor(
                 baseRadius = baseRadius,
                 directions = directions6Drawing,
                 paletteDirections = rightDirs6,
-                currentCharsMap = currentCharsMap,
+                currentCharsMap = currentLetters(),
                 activeDirection = activeDirection,
                 colorPaletteType = colorPaletteType,
                 charTextPaint = charTextPaint,
@@ -468,14 +375,6 @@ class JoystickView @JvmOverloads constructor(
             )
 
             // 8. Draw Characters
-            val currentCharsMap = when {
-                layoutType == LayoutType.CUSTOM && keyboardMode == KeyboardMode.NORMAL && customCharsNormal != null -> customCharsNormal!!
-                layoutType == LayoutType.CUSTOM && customCharsShifted != null -> customCharsShifted!!
-                layoutType == LayoutType.EFFICIENCY && keyboardMode == KeyboardMode.NORMAL -> leftCharsEfficiencyNormal
-                layoutType == LayoutType.EFFICIENCY -> leftCharsEfficiencyShifted
-                keyboardMode == KeyboardMode.NORMAL -> leftCharsNormal
-                else -> leftCharsShifted
-            }
             drawEightSectionCharacters(
                 canvas = canvas,
                 centerX = centerX,
@@ -487,7 +386,7 @@ class JoystickView @JvmOverloads constructor(
                 baseRadius = baseRadius,
                 directions = directions,
                 paletteDirections = rightDirs,
-                currentCharsMap = currentCharsMap,
+                currentCharsMap = currentLetters(),
                 activeDirection = activeDirection,
                 colorPaletteType = colorPaletteType,
                 charTextPaint = charTextPaint,
@@ -500,6 +399,16 @@ class JoystickView @JvmOverloads constructor(
         canvas.drawCircle(thumbX, thumbY, thumbRadius, thumbPaint)
         canvas.drawCircle(thumbX, thumbY, thumbRadius * 0.6f, thumbInnerPaint)
     }
+
+    private fun currentLetters(): Map<Direction, List<String>> = letters ?: dialLetters(
+        logic = letterLogic,
+        sixSectionMode = sixSectionMode,
+        language = keyboardLanguage,
+        mode = keyboardMode,
+        layout = layoutType,
+        customNormal = customCharsNormal,
+        customShifted = customCharsShifted
+    ).also { letters = it }
 
     fun updateThumb(dx: Float, dy: Float) {
         val distance = hypot(dx.toDouble(), dy.toDouble()).toFloat()
