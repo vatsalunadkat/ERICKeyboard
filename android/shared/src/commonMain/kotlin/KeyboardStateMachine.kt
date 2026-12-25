@@ -347,6 +347,16 @@ class KeyboardStateMachine(
     /** The platform calls this when another field starts, after [setPrivateField]: no word goes from one field to the next. */
     fun startNewField() = startAtAnotherWord()
 
+    /**
+     * The word buffer is from another field, so the next accepted suggestion deletes nothing and makes no pair.
+     * Unlike [startNewField], this does not take the word before the cursor.
+     */
+    fun forgetCurrentWord() {
+        lastCompletedWord = ""
+        deletedTypedWord = null
+        clearWordBuffer()
+    }
+
     fun setAutoCapitalizationEnabled(enabled: Boolean) {
         autoCapitalizationEnabled = enabled
         autoShiftSuppressedContext = null
@@ -927,9 +937,7 @@ class KeyboardStateMachine(
 
     /** Forgets the old word without learning it, and takes the one before the cursor. */
     private fun startAtAnotherWord() {
-        lastCompletedWord = ""
-        deletedTypedWord = null
-        clearWordBuffer()
+        forgetCurrentWord()
         syncWordBufferFromEditor()
     }
 
