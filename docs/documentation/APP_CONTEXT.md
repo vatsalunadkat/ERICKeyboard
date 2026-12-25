@@ -177,6 +177,8 @@ classDiagram
         +setKeyboardLanguage(language: KeyboardLanguage)
         +setBlockedWords(words: Set~String~)
         +refreshPredictionProfile()
+        +refreshCurrentWord()
+        +startNewField()
         +setPrivateField(isPrivate: Boolean)
         +setLayoutType(type: LayoutType)
         +setCustomLayout(layout: CustomLayout)
@@ -531,7 +533,9 @@ Located in `android/shared/src/commonMain/kotlin/`
 **Key Methods**:
 - `handleTouch(dx, dy, isLeft, isDown, isUp)`: Processes touch/controller input
 - `fireChord()`: Resolves and commits the active chord
-- `acceptSuggestion(suggestion)`: Replaces partial word with tapped suggestion
+- `acceptSuggestion(suggestion, textBeforeCursor, textAfterCursor)`: Replaces partial word with tapped suggestion. If the text before the cursor does not end with that word, it deletes nothing and adds the suggestion as a new word
+- `refreshCurrentWord()`: Compares the word buffer with the word before the cursor and, when they differ, takes that word and does not learn the old one. While the user holds Backspace, what is left of the typed word still counts as typed. A word that comes only from the text is not learned until the user types a letter into it: it gives next-word suggestions, but starts no learned pair. When the app gives no answer (`getCurrentWordPrefix` returns null), nothing changes. Android calls it from `onUpdateSelection` and when the input of a field restarts; iOS from `textDidChange`, after each emoji and after each deletion, because iOS does not call `textDidChange` for the keyboard's own text. A limit: when the user goes to another field of the same web page, Safari does not always report it, and the keyboard then still reads the text of the old field. The check in `acceptSuggestion` reads the same old text, so a suggestion can still delete letters in the new field, and the two half words can be learned as one
+- `startNewField()`: Forgets the word, the word before it and the mark of a deleted word, and takes the word before the cursor. Android calls it from `onStartInput` when another field starts
 - `areBothDialsAtHome()`: Returns true when no dials are active (for showing suggestions)
 - `updateSuggestions()`: Queries predictor and notifies delegate
 

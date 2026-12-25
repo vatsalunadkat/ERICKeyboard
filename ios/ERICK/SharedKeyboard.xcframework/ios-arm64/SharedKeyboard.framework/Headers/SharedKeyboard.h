@@ -672,7 +672,7 @@ __attribute__((swift_name("KeyboardActionDelegate")))
 @protocol SharedKeyboardKeyboardActionDelegate
 @required
 - (void)commitTextText:(NSString *)text __attribute__((swift_name("commitText(text:)")));
-- (NSString *)getCurrentWordPrefix __attribute__((swift_name("getCurrentWordPrefix()")));
+- (NSString * _Nullable)getCurrentWordPrefix __attribute__((swift_name("getCurrentWordPrefix()")));
 - (NSString *)getTextBeforeCursorMaxCharacters:(int32_t)maxCharacters __attribute__((swift_name("getTextBeforeCursor(maxCharacters:)")));
 - (NSString *)loadPredictionProfile __attribute__((swift_name("loadPredictionProfile()")));
 - (void)onHapticFeedbackType:(SharedKeyboardHapticType *)type __attribute__((swift_name("onHapticFeedback(type:)")));
@@ -859,6 +859,7 @@ __attribute__((swift_name("KeyboardStateMachine")))
 - (BOOL)isSymbolsMode __attribute__((swift_name("isSymbolsMode()")));
 - (void)pressNumpadBackspace __attribute__((swift_name("pressNumpadBackspace()")));
 - (void)refreshAutoCapitalization __attribute__((swift_name("refreshAutoCapitalization()")));
+- (void)refreshCurrentWord __attribute__((swift_name("refreshCurrentWord()")));
 - (void)refreshPredictionProfile __attribute__((swift_name("refreshPredictionProfile()")));
 - (void)releaseNumpadBackspace __attribute__((swift_name("releaseNumpadBackspace()")));
 - (void)setAutoCapitalizationEnabledEnabled:(BOOL)enabled __attribute__((swift_name("setAutoCapitalizationEnabled(enabled:)")));
@@ -874,6 +875,7 @@ __attribute__((swift_name("KeyboardStateMachine")))
 - (void)setLeftHandedModeEnabled:(BOOL)enabled __attribute__((swift_name("setLeftHandedMode(enabled:)")));
 - (void)setPredictionDomainDomain:(SharedKeyboardPredictionDomain *)domain __attribute__((swift_name("setPredictionDomain(domain:)")));
 - (void)setPrivateFieldIsPrivate:(BOOL)isPrivate __attribute__((swift_name("setPrivateField(isPrivate:)")));
+- (void)startNewField __attribute__((swift_name("startNewField()")));
 - (void)toggleEmojiPanel __attribute__((swift_name("toggleEmojiPanel()")));
 - (void)toggleNumpad __attribute__((swift_name("toggleNumpad()")));
 @property SharedKeyboardCustomLayout * _Nullable activeCustomLayout __attribute__((swift_name("activeCustomLayout")));
