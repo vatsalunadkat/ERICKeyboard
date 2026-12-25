@@ -651,23 +651,28 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     private func acceptWaitingSuggestion() {
         guard let waiting = waitingSuggestion else { return }
         waitingSuggestion = nil
+        var before = textBeforeCursor
+        var after = textAfterCursor
         // Without an answer, the keyboard can only trust the text from before
         let isSameWord = !hasNewText(since: waiting) || CursorCheck.shared.isSameWord(
             oldBefore: waiting.before,
             oldAfter: waiting.after,
-            newBefore: textBeforeCursor,
-            newAfter: textAfterCursor
+            newBefore: before,
+            newAfter: after
         )
         // At the start of a text, the cursor could not move
-        if isSameWord || !textBeforeCursor.isEmpty {
+        if isSameWord || !before.isEmpty {
             textDocumentProxy.adjustTextPosition(byCharacterOffset: 1)
+            // iOS reports this move late, so the text of the other field moves here
+            before.append(contentsOf: after.prefix(1))
+            after = String(after.dropFirst())
         }
         if isSameWord {
             acceptSuggestion(waiting.suggestion, before: waiting.before, after: waiting.after)
         } else {
             applyPrivateField()
             stateMachine.forgetCurrentWord()
-            acceptSuggestion(waiting.suggestion, before: textBeforeCursor, after: textAfterCursor)
+            acceptSuggestion(waiting.suggestion, before: before, after: after)
         }
         ignoreReportsForAMoment()
     }
