@@ -27,8 +27,14 @@ class KeyboardStateMachine(
     private val wordBuffer = StringBuilder()
     // True while the word buffer has digits from the number pad, or may have. They can be a PIN, so the word is never learned.
     private var wordHasNumpadDigits = false
+    // True when the user typed into the word buffer. Without that, its word only comes from the text, and is never learned.
+    private var isWordTyped = false
+    // The word of an accepted suggestion while no space follows it: the text has it, but the word buffer is empty
+    private var acceptedWord = ""
     // Tracks the last completed word for next-word prediction
     private var lastCompletedWord = ""
+    // False when the last completed word only came from the text: it gives suggestions, but starts no learned pair
+    private var isLastWordTyped = false
     // True in a password or another field that must not be remembered: the word buffer stays empty
     var isPrivateField = false
         private set
@@ -304,6 +310,26 @@ class KeyboardStateMachine(
         clearWordBuffer()
         updateSuggestions()
     }
+
+    /**
+     * Uses the word before the cursor when the text or the cursor changed without this class.
+     * The platform calls this after each change of the text, the cursor or the field, also when the change is its own.
+     */
+    fun refreshCurrentWord() {
+        if (isPrivateField) return
+        val word = readCurrentWord() ?: return
+        if (word == wordBuffer.toString().ifEmpty { acceptedWord }) return
+
+        // While the user deletes, the word before this one still counts, also when nothing is left of this one
+        if (backspaceHoldFired) {
+            syncWordBufferFromEditor()
+        } else {
+            startAtAnotherWord()
+        }
+    }
+
+    /** The platform calls this when another field starts, after [setPrivateField]: no word goes from one field to the next. */
+    fun startNewField() = startAtAnotherWord()
 
     fun setAutoCapitalizationEnabled(enabled: Boolean) {
         autoCapitalizationEnabled = enabled
@@ -677,7 +703,10 @@ class KeyboardStateMachine(
                         onBackspace()
                         refreshAutoCapitalization()
                     }
-                    InputAction.DELETE_WORD -> sendDeletion(result, HapticType.UTILITY_KEYS)
+                    InputAction.DELETE_WORD -> {
+                        sendDeletion(result, HapticType.UTILITY_KEYS)
+                        startAtAnotherWord()
+                    }
                     InputAction.SPACE, InputAction.ENTER -> {
                         if (result == InputAction.SPACE && isDoubleSpace(previousCommit)) {
                             replaceSpaceWithPeriod()
@@ -697,7 +726,8 @@ class KeyboardStateMachine(
                                 InputAction.MOVE_HOME, InputAction.MOVE_END,
                                 InputAction.PAGE_UP, InputAction.PAGE_DOWN
                             )) {
-                            syncWordBufferFromEditor()
+                            // A key that did not move the cursor leaves the typed word as it is
+                            if (wordBuffer.isEmpty() || readCurrentWord() != wordBuffer.toString()) startAtAnotherWord()
                         }
                     }
                 }
@@ -791,11 +821,13 @@ class KeyboardStateMachine(
 
     private fun cancelBackspaceRepeat(syncWordBufferFromEditor: Boolean = true) {
         val wasActive = backspaceRepeatJob?.isActive == true
+        val hasHeld = backspaceHoldFired
         backspaceRepeatJob?.cancel()
         backspaceRepeatJob = null
         backspaceHoldFired = false
         if (wasActive && syncWordBufferFromEditor) {
-            syncWordBufferFromEditor()
+            // A hold deletes without a change of the word buffer, so without an answer the word is unknown
+            syncWordBufferFromEditor(keepWithoutAnswer = !hasHeld)
         }
     }
 
@@ -805,13 +837,23 @@ class KeyboardStateMachine(
         if (isPrivateField) return
         for (ch in text) {
             if (isWordCharacter(ch)) {
+                if (acceptedWord.isNotEmpty()) continueAcceptedWord()
                 wordBuffer.append(ch)
+                isWordTyped = true
             } else {
                 // Non-letter character (punctuation, etc.) — treat as word boundary
                 finishBufferedWord()
             }
         }
         updateSuggestions()
+    }
+
+    /** The user types on directly behind an accepted suggestion, so both are one word. */
+    private fun continueAcceptedWord() {
+        wordBuffer.append(acceptedWord)
+        acceptedWord = ""
+        // The accepted word is a part of this word, not the word before it
+        lastCompletedWord = ""
     }
 
     private fun onWordBoundary() {
@@ -823,8 +865,12 @@ class KeyboardStateMachine(
         if (wordHasNumpadDigits) {
             lastCompletedWord = ""
             deletedTypedWord = null
-        } else if (wordBuffer.isNotEmpty()) {
+        } else if (isWordTyped) {
             finalizeCommittedWord(wordBuffer.toString())
+        } else if (wordBuffer.isNotEmpty()) {
+            lastCompletedWord = normalizeWord(wordBuffer.toString())
+            isLastWordTyped = false
+            deletedTypedWord = null
         }
         clearWordBuffer()
     }
@@ -832,6 +878,8 @@ class KeyboardStateMachine(
     private fun clearWordBuffer() {
         wordBuffer.clear()
         wordHasNumpadDigits = false
+        isWordTyped = false
+        acceptedWord = ""
     }
 
     private fun onBackspace() {
@@ -839,6 +887,7 @@ class KeyboardStateMachine(
             wordBuffer.deleteAt(wordBuffer.length - 1)
             if (wordBuffer.none { it.isDigit() }) wordHasNumpadDigits = false
         } else {
+            acceptedWord = ""
             // Buffer was empty — ask the platform what word is before cursor now
             syncWordBufferFromEditor()
             return // syncWordBufferFromEditor already calls updateSuggestions
@@ -846,15 +895,30 @@ class KeyboardStateMachine(
         updateSuggestions()
     }
 
-    private fun syncWordBufferFromEditor() {
+    private fun syncWordBufferFromEditor(keepWithoutAnswer: Boolean = true) {
         if (isPrivateField) return
-        val prefix = delegate.getCurrentWordPrefix()
-        wordBuffer.clear()
+        // The language or the cursor may be new, so the suggestions change also without an answer
+        val prefix = readCurrentWord() ?: if (keepWithoutAnswer) return updateSuggestions() else ""
+        // The same word, or what a held backspace left of it, is still the word that the user typed
+        val isStillTyped = isWordTyped && prefix.isNotEmpty() && wordBuffer.startsWith(prefix)
+        clearWordBuffer()
         wordBuffer.append(prefix)
+        isWordTyped = isStillTyped
         // The editor does not say where its text comes from, so digits in it can be the pad's
         wordHasNumpadDigits = prefix.any { it.isDigit() }
         updateSuggestions()
     }
+
+    /** Forgets the old word without learning it, and takes the one before the cursor. */
+    private fun startAtAnotherWord() {
+        lastCompletedWord = ""
+        deletedTypedWord = null
+        clearWordBuffer()
+        syncWordBufferFromEditor()
+    }
+
+    // iOS counts an emoji such as a keycap as a number, so the platform's word can end with one
+    private fun readCurrentWord(): String? = delegate.getCurrentWordPrefix()?.takeLastWhile(::isWordCharacter)
 
     private fun suppressSuggestions() {
         isNextWordMode = false
@@ -888,6 +952,7 @@ class KeyboardStateMachine(
      * Called by the platform when the user taps a suggestion word.
      * In normal mode: replaces the current partial word with the full suggestion.
      * In next-word mode: inserts the suggestion (buffer was empty).
+     * When the text before the cursor does not end with the partial word, it deletes nothing and inserts a new word.
      * Returns the number of characters to delete and the text to insert.
      */
     fun acceptSuggestion(
@@ -895,13 +960,18 @@ class KeyboardStateMachine(
         textBeforeCursor: String = "",
         textAfterCursor: String = ""
     ): SuggestionAcceptance {
-        val charsToDelete = wordBuffer.length
+        val isWordBeforeCursor = textBeforeCursor.endsWith(wordBuffer)
+        val charsToDelete = if (isWordBeforeCursor) wordBuffer.length else 0
         val leadingText = if (charsToDelete == 0 && shouldPrependSpaceBeforeSuggestion(textBeforeCursor)) " " else ""
         val trailingText = if (charsToDelete > 0 && shouldAppendTrailingSpace(textAfterCursor)) " " else ""
+        val newTextBeforeCursor = textBeforeCursor.dropLast(charsToDelete) + leadingText + suggestion + trailingText
 
         lastCommit = null
+        // The word before belongs to another place, so it makes no pair with this one
+        if (!isWordBeforeCursor) lastCompletedWord = ""
         finalizeCommittedWord(suggestion, boost = 2)
         clearWordBuffer()
+        acceptedWord = newTextBeforeCursor.takeLastWhile(::isWordCharacter)
         // After accepting, show next-word predictions for the accepted word
         if (isPrivateField) {
             suppressSuggestions()
@@ -910,10 +980,7 @@ class KeyboardStateMachine(
             currentSuggestions = predictor.getNextWordSuggestions(suggestion, limit = 3)
             delegate.onSuggestionsUpdated(currentSuggestions)
         }
-        updateAutoCapitalizationFromContext(
-            textBeforeCursor.dropLast(charsToDelete) + leadingText + suggestion + trailingText,
-            allowTerminalPunctuation = false
-        )
+        updateAutoCapitalizationFromContext(newTextBeforeCursor, allowTerminalPunctuation = false)
         return SuggestionAcceptance(
             charsToDelete = charsToDelete,
             leadingText = leadingText,
@@ -938,10 +1005,11 @@ class KeyboardStateMachine(
         }
         val isNewWord = !predictor.contains(normalizedWord)
         predictor.learnWord(normalizedWord, count = boost, userAdded = isNewWord)
-        if (lastCompletedWord.isNotBlank()) {
+        if (lastCompletedWord.isNotBlank() && isLastWordTyped) {
             predictor.learnBigram(lastCompletedWord, normalizedWord, count = boost)
         }
         lastCompletedWord = normalizedWord
+        isLastWordTyped = true
         persistPredictionProfiles()
     }
 

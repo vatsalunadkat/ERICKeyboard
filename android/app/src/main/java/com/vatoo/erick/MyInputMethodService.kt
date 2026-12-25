@@ -908,6 +908,10 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
     private fun deleteWordBackward() {
         val ic = currentInputConnection ?: return
+        if (!ic.getSelectedText(0).isNullOrEmpty()) {
+            ic.commitText("", 1)
+            return
+        }
         val before = ic.getTextBeforeCursor(64, 0)?.toString() ?: return
         if (before.isEmpty()) return
         // Walk backwards: skip trailing whitespace, then skip word characters
@@ -939,8 +943,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         updateSuggestionBar()
     }
 
-    override fun getCurrentWordPrefix(): String {
-        val before = currentInputConnection?.getTextBeforeCursor(64, 0)?.toString() ?: return ""
+    override fun getCurrentWordPrefix(): String? {
+        val before = currentInputConnection?.getTextBeforeCursor(WORD_CONTEXT_LIMIT, 0)?.toString() ?: return null
         if (before.isEmpty()) return ""
         // Walk backward to find the start of the current word
         var i = before.length
@@ -966,9 +970,11 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         if (index >= pendingSuggestions.size) return
         val suggestion = pendingSuggestions[index]
         val ic = currentInputConnection ?: return
+        // deleteSurroundingText skips a composing region, so it would delete the text before the word
+        ic.finishComposingText()
         val result = stateMachine.acceptSuggestion(
             suggestion = suggestion,
-            textBeforeCursor = ic.getTextBeforeCursor(64, 0)?.toString() ?: "",
+            textBeforeCursor = ic.getTextBeforeCursor(WORD_CONTEXT_LIMIT, 0)?.toString() ?: "",
             textAfterCursor = ic.getTextAfterCursor(64, 0)?.toString() ?: ""
         )
         // Delete the partial word
@@ -1258,10 +1264,24 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         super.onStartInput(attribute, restarting)
         if (::stateMachine.isInitialized) {
             applyPrivateField(restarting)
+            if (restarting) stateMachine.refreshCurrentWord() else stateMachine.startNewField()
             applyAutoCapitalization()
             applyDoubleSpacePeriod()
             stateMachine.refreshAutoCapitalization()
         }
+    }
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int
+    ) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        // These positions can be older than the text, so the state machine reads the text itself. It does this later,
+        // because in ERICK's own app this call can come inside commitText, before the state machine has the new letter.
+        serviceScope.launch { stateMachine.refreshCurrentWord() }
     }
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         info?.let { it.imeOptions = it.imeOptions or EditorInfo.IME_FLAG_NO_EXTRACT_UI }
@@ -1282,6 +1302,9 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
     private companion object {
         const val BLOCKED_MESSAGE_MS = 1_500L
+
+        // More than the longest word that ERICK learns, so that the end of a longer one is not taken for a word
+        const val WORD_CONTEXT_LIMIT = 128
 
         val ADDRESS_VARIATIONS = setOf(
             InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,

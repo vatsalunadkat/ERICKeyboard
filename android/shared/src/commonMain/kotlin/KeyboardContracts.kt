@@ -103,8 +103,8 @@ interface KeyboardActionDelegate {
     fun onSuggestionsUpdated(suggestions: List<String>)
 
     // Retrieve the current word prefix from the text field (for sync after cursor moves etc.)
-    // Returns the word fragment immediately before the cursor, or empty string.
-    fun getCurrentWordPrefix(): String
+    // Returns the word fragment immediately before the cursor, or empty string. Null means that the app gave no answer.
+    fun getCurrentWordPrefix(): String?
 
     // Retrieve raw text immediately before the cursor for sentence-level context.
     fun getTextBeforeCursor(maxCharacters: Int): String = ""

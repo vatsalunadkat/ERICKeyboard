@@ -348,6 +348,7 @@ A **suggestion bar** displays up to 3 word suggestions above the dials. Suggesti
 ### Using Suggestions
 
 - **Tap a suggestion** to insert it. The partial word is replaced with the full suggestion.
+- When you put the cursor behind a word that is already there, the suggestions are for that word, and a tap replaces only the part before the cursor.
 - Suggestion acceptance now adds spacing more intelligently around punctuation and next-word predictions.
 - Frequently used words rise in rank over time and are stored locally on your device.
 - **Default suggestions** vary by the active keyboard language and the active prediction trust profile.

@@ -431,8 +431,10 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             self.textDocumentProxy.insertText("\n")
         case .backspace, .deleteForward:
             self.textDocumentProxy.deleteBackward()
+            refreshCurrentWordAfterDeletion()
         case .deleteWord:
             deleteWordBackward()
+            refreshCurrentWordAfterDeletion()
         case .moveHome:
             if let before = self.textDocumentProxy.documentContextBeforeInput {
                 self.textDocumentProxy.adjustTextPosition(byCharacterOffset: -before.count)
@@ -457,7 +459,24 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         playClickSound(soft: false)
     }
 
+    /// The state machine counts one letter for each deletion, but with selected text only the selection goes away, and
+    /// iOS does not call textDidChange for the keyboard's own changes. This waits until the state machine is done.
+    private func refreshCurrentWordAfterDeletion() {
+        DispatchQueue.main.async { [weak self] in
+            self?.stateMachine.refreshCurrentWord()
+        }
+    }
+
+    /// With selected text, deleteBackward removes only the selection. Returns whether there was a selection.
+    @discardableResult
+    private func deleteSelectedText() -> Bool {
+        guard self.textDocumentProxy.selectedText?.isEmpty == false else { return false }
+        self.textDocumentProxy.deleteBackward()
+        return true
+    }
+
     private func deleteWordBackward() {
+        if deleteSelectedText() { return }
         guard let before = self.textDocumentProxy.documentContextBeforeInput, !before.isEmpty else {
             return
         }
@@ -525,7 +544,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         Self.appGroupDefaults.set(serializedProfile, forKey: "prediction_profile")
     }
 
-    func getCurrentWordPrefix() -> String {
+    func getCurrentWordPrefix() -> String? {
         guard let before = self.textDocumentProxy.documentContextBeforeInput, !before.isEmpty else {
             return ""
         }
@@ -561,6 +580,9 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             textAfterCursor: after
         )
         let charsToDelete = Int(result.charsToDelete)
+        if charsToDelete > 0 {
+            deleteSelectedText()
+        }
         // Delete the partial word
         for _ in 0..<charsToDelete {
             self.textDocumentProxy.deleteBackward()
@@ -793,6 +815,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         super.textDidChange(textInput)
         guard stateMachine != nil else { return }
         applyPrivateField()
+        stateMachine.refreshCurrentWord()
         applyAutoCapitalizationIfChanged()
         applyDoubleSpacePeriod()
         applyBlockedWordsIfChanged()
@@ -867,6 +890,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
 
     private func commitEmojiText(_ text: String) {
         commitText(text: text)
+        // iOS does not call textDidChange for the text of the keyboard itself
+        stateMachine.refreshCurrentWord()
         if !stateMachine.isPrivateField {
             viewModel.recentEmojis = recentEmojisStore.record(text)
         }
