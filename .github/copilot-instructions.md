@@ -138,7 +138,7 @@ Run Gradle from `android/`: `./gradlew <task>` on macOS, Linux, and in Git Bash 
 - iOS app and extension: build the `ERICK` Xcode project after refreshing `SharedKeyboard.xcframework`
 - AI instruction files and the mirrored `APP_CONTEXT.md`: `python3 scripts/check_ai_docs.py --check` from the repo root
 
-Every pull request runs the shared tests, the Android app tests, the Android debug build, and the sync check in `.github/workflows/ci.yml`. A pull request that changes `ios/` or `android/shared/` also runs the shared tests on the iOS simulator and builds the iOS app in `.github/workflows/ios.yml`. That build uses the checked-in `SharedKeyboard.xcframework`: it does not rebuild it, and it cannot tell that the framework is older than the shared code.
+Every pull request runs the shared tests, the Android app tests, the Android debug build, and the sync check in `.github/workflows/ci.yml`. A pull request that changes `ios/`, `android/shared/`, a Gradle file that the shared tests read, or `.github/workflows/ios.yml` also runs the shared tests on the iOS simulator and builds the iOS app. Markdown files do not count, and the `paths` list of that workflow is the exact set. That build uses the checked-in `SharedKeyboard.xcframework` and does not rebuild it, so an old framework fails it only when the Swift code needs something that is missing from it.
 
 If the machine does not have Java, Xcode, or the required SDKs configured, use editor diagnostics and call out the validation gap explicitly.
 

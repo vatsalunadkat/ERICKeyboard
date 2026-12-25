@@ -7,7 +7,7 @@ description: >-
 
 # Run tests
 
-`.github/workflows/ci.yml` runs these on every pull request, and `.github/workflows/ios.yml` runs the shared tests on the iOS simulator and builds the `ERICK` scheme when `ios/` or `android/shared/` changed. It does not rebuild the framework.
+`.github/workflows/ci.yml` runs these on every pull request, and `.github/workflows/ios.yml` runs the shared tests on the iOS simulator and builds the `ERICK` scheme when a file on the `paths` list of that workflow changed. It does not rebuild the framework.
 Run the ones your change can break, narrowest first, and report the runner's own summary line.
 
 | You changed | Run from | Command |
@@ -29,7 +29,7 @@ A new shared behaviour gets its test there, in the test class of the file it cha
 ## What has no automated test
 
 - Android views, the IME service and the Swift code under `ios/` have no automated tests. Plain functions of the Android app have theirs in `android/app/src/test/`. Say what you checked by hand and on which screen sizes, or say that you could not check.
-- The iOS app builds only on a Mac with Xcode. CI builds it with the checked-in framework, so it cannot tell that the framework is older than the shared code.
+- The iOS app builds only on a Mac with Xcode. CI builds it with the checked-in framework, so an old framework fails the build only when the Swift code needs something that is missing from it.
 
 ## When something is missing or fails
 

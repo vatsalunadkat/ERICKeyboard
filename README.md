@@ -188,7 +188,7 @@ Important scoped files for lower-context or weaker models:
 - `docs/AGENTS.md` and `docs/CLAUDE.md` for website responsiveness, mirrored docs, and diagram updates
 - `docs/documentation/Research/AGENTS.md` and `docs/documentation/Research/CLAUDE.md` for Python research scripts and reproducible research workflow
 
-When you update a shared AI workflow rule, change `AGENTS.md` only, then run `python3 scripts/check_ai_docs.py --write` (on Windows, `python` or `py` in place of `python3`) to regenerate `.github/copilot-instructions.md` and the mirrored `docs/documentation/APP_CONTEXT.md`. The same command regenerates `.claude/agents/erick-reviewer-opus.md` from `erick-reviewer-sonnet.md`. Every pull request runs the same script with `--check`, next to the shared tests, the Android app tests and the Android debug build, in `.github/workflows/ci.yml`. A change to `ios/` or `android/shared/` also runs `.github/workflows/ios.yml` on a Mac.
+When you update a shared AI workflow rule, change `AGENTS.md` only, then run `python3 scripts/check_ai_docs.py --write` (on Windows, `python` or `py` in place of `python3`) to regenerate `.github/copilot-instructions.md` and the mirrored `docs/documentation/APP_CONTEXT.md`. The same command regenerates `.claude/agents/erick-reviewer-opus.md` from `erick-reviewer-sonnet.md`. Every pull request runs the same script with `--check`, next to the shared tests, the Android app tests and the Android debug build, in `.github/workflows/ci.yml`. A change to a file on the `paths` list of `.github/workflows/ios.yml` also runs that workflow on a Mac.
 
 ## Contributing
 

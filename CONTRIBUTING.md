@@ -51,7 +51,7 @@ They live in [`AGENTS.md`](AGENTS.md), which people and AI tools both read, and 
    ```
    On Windows, write `python` or `py` in place of `python3`, and in PowerShell or cmd `.\gradlew.bat` in place of `./gradlew`; in Git Bash `./gradlew` works as written.
    CI runs these four commands on every pull request.
-   For iOS, rebuild the shared framework and build the `ERICK` project in Xcode; "Validation Commands" in `AGENTS.md` has the commands. When a pull request changes `ios/` or `android/shared/`, CI also runs the shared tests on the iOS simulator (`./gradlew :shared:iosSimulatorArm64Test`) and builds the iOS app with the framework in your branch. It does not notice that you forgot to rebuild the framework.
+   For iOS, rebuild the shared framework and build the `ERICK` project in Xcode; "Validation Commands" in `AGENTS.md` has the commands. When a pull request changes a file on the `paths` list of `.github/workflows/ios.yml`, such as one in `ios/` or `android/shared/`, CI also runs the shared tests on the iOS simulator (`./gradlew :shared:iosSimulatorArm64Test`) and builds the iOS app with the framework in your branch. It does not rebuild the framework, so a framework that you forgot to rebuild fails the build only when the Swift code needs something that is missing from it, and otherwise passes.
 6. **Update the docs your change makes wrong.**
    The table "Documentation And Diagram Update Matrix" in `AGENTS.md` says which file follows which kind of change.
 7. **Review your own branch** against [`REVIEW.md`](REVIEW.md), then open the pull request.
