@@ -1,20 +1,35 @@
 package com.vatoo.erick
 
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PathMeasure
+import android.graphics.Typeface
+import android.util.LruCache
 import com.vatoo.erick.shared.ColorPaletteType
 import com.vatoo.erick.shared.ColorPalettes
+import com.vatoo.erick.shared.DialLabelFit
+import com.vatoo.erick.shared.DialLabelPlacement
+import com.vatoo.erick.shared.DialSegment
 import com.vatoo.erick.shared.Direction
+import com.vatoo.erick.shared.LabelPoint
 import kotlin.math.cos
 import kotlin.math.sin
 
 private val characterPreferredTextSizes = listOf(34f, 32f, 30f, 28f, 26f, 24f, 22f, 20f, 18f)
 
+// A larger label stays off the lines around its segment: half of the outer border, and half of a separator
+private const val LABEL_RING_GAP = 5f
+private const val LABEL_SIDE_GAP = 3f
+
+/** The distance between the points on the edge of a character, in pixels. */
+private const val OUTLINE_STEP = 2f
+
 internal fun drawSixSectionCharacters(
     canvas: Canvas,
     centerX: Float,
     centerY: Float,
+    thumbRadius: Float,
     innerHoleRadius: Float,
     splitRadius: Float,
     baseRadius: Float,
@@ -23,13 +38,15 @@ internal fun drawSixSectionCharacters(
     currentCharsMap: Map<Direction, List<String>>,
     activeDirection: Direction,
     colorPaletteType: ColorPaletteType,
-    charTextPaint: Paint
+    charTextPaint: Paint,
+    labelScale: Float,
+    highEmphasis: Boolean
 ) {
     for (i in directions.indices) {
         val dir = directions[i]
         val startAngle = -90f + i * 60f
         val chars = currentCharsMap[dir] ?: emptyList()
-        val alphaVal = inactiveAlpha(activeDirection, dir)
+        val isInactive = activeDirection != Direction.NONE && dir != activeDirection
 
         drawCharacterBand(
             canvas = canvas,
@@ -42,9 +59,11 @@ internal fun drawSixSectionCharacters(
             ringOuterRadius = baseRadius,
             startAngle = startAngle,
             sweepAngle = 20f,
-            alphaVal = alphaVal,
+            isInactive = isInactive,
             colorPaletteType = colorPaletteType,
             charTextPaint = charTextPaint,
+            labelScale = labelScale,
+            highEmphasis = highEmphasis,
             centerX = centerX,
             centerY = centerY,
             useSixSectionPalette = true
@@ -60,13 +79,16 @@ internal fun drawSixSectionCharacters(
             ringOuterRadius = splitRadius,
             startAngle = startAngle,
             sweepAngle = 20f,
-            alphaVal = alphaVal,
+            isInactive = isInactive,
             colorPaletteType = colorPaletteType,
             charTextPaint = charTextPaint,
+            labelScale = labelScale,
+            highEmphasis = highEmphasis,
             centerX = centerX,
             centerY = centerY,
             useSixSectionPalette = true,
-            radialBias = 0.58f
+            radialBias = 0.58f,
+            labelInnerRadius = thumbRadius
         )
     }
 }
@@ -75,6 +97,7 @@ internal fun drawEightSectionCharacters(
     canvas: Canvas,
     centerX: Float,
     centerY: Float,
+    thumbRadius: Float,
     innerHoleRadius: Float,
     innerRingOuterRadius: Float,
     middleRingOuterRadius: Float,
@@ -84,13 +107,15 @@ internal fun drawEightSectionCharacters(
     currentCharsMap: Map<Direction, List<String>>,
     activeDirection: Direction,
     colorPaletteType: ColorPaletteType,
-    charTextPaint: Paint
+    charTextPaint: Paint,
+    labelScale: Float,
+    highEmphasis: Boolean
 ) {
     for (i in directions.indices) {
         val dir = directions[i]
         val startAngle = -22.5f + i * 45f
         val chars = currentCharsMap[dir] ?: emptyList()
-        val alphaVal = inactiveAlpha(activeDirection, dir)
+        val isInactive = activeDirection != Direction.NONE && dir != activeDirection
 
         drawCharacterBand(
             canvas = canvas,
@@ -103,9 +128,11 @@ internal fun drawEightSectionCharacters(
             ringOuterRadius = baseRadius,
             startAngle = startAngle,
             sweepAngle = 15f,
-            alphaVal = alphaVal,
+            isInactive = isInactive,
             colorPaletteType = colorPaletteType,
             charTextPaint = charTextPaint,
+            labelScale = labelScale,
+            highEmphasis = highEmphasis,
             centerX = centerX,
             centerY = centerY,
             useSixSectionPalette = false
@@ -121,9 +148,11 @@ internal fun drawEightSectionCharacters(
             ringOuterRadius = middleRingOuterRadius,
             startAngle = startAngle,
             sweepAngle = 15f,
-            alphaVal = alphaVal,
+            isInactive = isInactive,
             colorPaletteType = colorPaletteType,
             charTextPaint = charTextPaint,
+            labelScale = labelScale,
+            highEmphasis = highEmphasis,
             centerX = centerX,
             centerY = centerY,
             useSixSectionPalette = false
@@ -139,12 +168,15 @@ internal fun drawEightSectionCharacters(
             ringOuterRadius = innerRingOuterRadius,
             startAngle = startAngle,
             sweepAngle = 22.5f,
-            alphaVal = alphaVal,
+            isInactive = isInactive,
             colorPaletteType = colorPaletteType,
             charTextPaint = charTextPaint,
+            labelScale = labelScale,
+            highEmphasis = highEmphasis,
             centerX = centerX,
             centerY = centerY,
-            useSixSectionPalette = false
+            useSixSectionPalette = false,
+            labelInnerRadius = thumbRadius
         )
     }
 }
@@ -160,13 +192,16 @@ private fun drawCharacterBand(
     ringOuterRadius: Float,
     startAngle: Float,
     sweepAngle: Float,
-    alphaVal: Int,
+    isInactive: Boolean,
     colorPaletteType: ColorPaletteType,
     charTextPaint: Paint,
+    labelScale: Float,
+    highEmphasis: Boolean,
     centerX: Float,
     centerY: Float,
     useSixSectionPalette: Boolean,
-    radialBias: Float = 0.5f
+    radialBias: Float = 0.5f,
+    labelInnerRadius: Float = ringInnerRadius
 ) {
     for (j in 0 until count) {
         val charStr = chars.getOrNull(startIndex + j) ?: continue
@@ -186,10 +221,13 @@ private fun drawCharacterBand(
             ringOuterRadius = ringOuterRadius,
             startAngle = startAngle + (j * sweepAngle),
             sweepAngle = sweepAngle,
-            alphaVal = alphaVal,
+            isInactive = isInactive,
             bgHex = bgHex,
             colorPaletteType = colorPaletteType,
             charTextPaint = charTextPaint,
+            labelScale = labelScale,
+            highEmphasis = highEmphasis,
+            labelInnerRadius = labelInnerRadius,
             centerX = centerX,
             centerY = centerY,
             radialBias = radialBias
@@ -204,19 +242,20 @@ private fun drawCharacterText(
     ringOuterRadius: Float,
     startAngle: Float,
     sweepAngle: Float,
-    alphaVal: Int,
+    isInactive: Boolean,
     bgHex: String,
     colorPaletteType: ColorPaletteType,
     charTextPaint: Paint,
+    labelScale: Float,
+    highEmphasis: Boolean,
+    labelInnerRadius: Float,
     centerX: Float,
     centerY: Float,
     radialBias: Float = 0.5f
 ) {
-    val centerRadius = ringInnerRadius + (ringOuterRadius - ringInnerRadius) * radialBias
+    var centerRadius = ringInnerRadius + (ringOuterRadius - ringInnerRadius) * radialBias
     val centerAngle = startAngle + sweepAngle / 2f
     val angleRad = Math.toRadians(centerAngle.toDouble())
-    val charX = centerX + cos(angleRad).toFloat() * centerRadius
-    val charY = centerY + sin(angleRad).toFloat() * centerRadius
 
     val arcWidth = centerRadius * Math.toRadians(sweepAngle.toDouble()).toFloat()
     val ringHeight = ringOuterRadius - ringInnerRadius
@@ -228,17 +267,63 @@ private fun drawCharacterText(
         preferredSizes = characterPreferredTextSizes
     )
 
-    val textColor = Color.parseColor(ColorPalettes.contrastTextColor(bgHex, colorPaletteType))
     val textPaint = Paint(charTextPaint).apply {
-        color = textColor
-        alpha = alphaVal
+        color = labelColor(bgHex, colorPaletteType, isInactive, highEmphasis)
         textSize = fittedSize
     }
+    if (labelScale > 1f) {
+        val segment = DialSegment(
+            innerRadius = labelInnerRadius + LABEL_RING_GAP,
+            outerRadius = ringOuterRadius - LABEL_RING_GAP,
+            centerAngleDegrees = centerAngle,
+            sweepDegrees = sweepAngle,
+            centerRadius = centerRadius,
+            sideGap = LABEL_SIDE_GAP
+        )
+        val key = LabelKey(charStr, textPaint.typeface, fittedSize, labelScale, segment)
+        val placement = labelPlacement(key) { labelOutline(charStr, textPaint) }
+        textPaint.textSize = fittedSize * placement.scale
+        centerRadius = placement.centerRadius
+    }
 
+    val charX = centerX + cos(angleRad).toFloat() * centerRadius
+    val charY = centerY + sin(angleRad).toFloat() * centerRadius
     val baseline = charY - (textPaint.descent() + textPaint.ascent()) / 2f
     canvas.drawText(charStr, charX, baseline, textPaint)
 }
 
-private fun inactiveAlpha(activeDirection: Direction, direction: Direction): Int {
-    return if (activeDirection != Direction.NONE && direction != activeDirection) 60 else 255
+internal data class LabelKey(
+    val text: String,
+    val typeface: Typeface?,
+    val textSize: Float,
+    val labelScale: Float,
+    val segment: DialSegment
+)
+
+/** The dials draw all labels again at each move of a thumb, and the placement of a label changes only with its key. */
+private val labelPlacements = LruCache<LabelKey, DialLabelPlacement>(500)
+
+internal fun labelPlacement(key: LabelKey, outline: () -> List<LabelPoint>): DialLabelPlacement =
+    labelPlacements.get(key) ?: DialLabelFit
+        .place(targetScale = key.labelScale, outline = outline(), segment = key.segment)
+        .also { labelPlacements.put(key, it) }
+
+/** The edge of the drawn character, measured from the point it is centered on. */
+private fun labelOutline(text: String, centeredPaint: Paint): List<LabelPoint> {
+    val paint = Paint(centeredPaint).apply { textAlign = Paint.Align.LEFT }
+    val path = Path()
+    paint.getTextPath(text, 0, text.length, -paint.measureText(text) / 2f, 0f, path)
+    val middleY = (paint.descent() + paint.ascent()) / 2f
+    val measure = PathMeasure(path, false)
+    val position = FloatArray(2)
+    val points = mutableListOf<LabelPoint>()
+    do {
+        val steps = (measure.length / OUTLINE_STEP).toInt() + 1
+        for (step in 0 until steps) {
+            if (measure.getPosTan(measure.length * step / steps, position, null)) {
+                points.add(LabelPoint(position[0], position[1] - middleY))
+            }
+        }
+    } while (measure.nextContour())
+    return points
 }

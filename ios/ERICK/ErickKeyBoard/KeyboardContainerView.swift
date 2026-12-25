@@ -39,91 +39,46 @@ struct KeyboardContainerView: View {
 
             GeometryReader { geometry in
                 let horizontalPadding: CGFloat = 16
-                let controlSpacing: CGFloat = 18
                 let topInset: CGFloat = 52
                 let bottomInset: CGFloat = 8
-                let availableWidth = geometry.size.width - (horizontalPadding * 2) - controlSpacing
                 let availableHeight = geometry.size.height - topInset - bottomInset
-                let rightSize = min(availableHeight, availableWidth / 2.08)
-                // The left dial is a little taller than the dial area when the height is the limit. It may use the
-                // bottom inset, but not more, or the keyboard's edge clips it. The wheel fills 0.98 of its frame.
-                let leftSize = min(rightSize * 1.08, (availableHeight + bottomInset * 2) / 0.98)
-                let totalControlsWidth = leftSize + rightSize + controlSpacing
 
-                Group {
-                    if viewModel.keyboardMode == .emoji {
-                        EmojiPanelView(
-                            recentEmojis: viewModel.recentEmojis,
-                            isDarkMode: viewModel.isDarkMode,
-                            isPureBlack: viewModel.isPureBlack,
-                            hasPhoto: hasPhoto,
-                            languageKey: keyboardLanguage,
-                            onCommitText: onEmojiCommitText,
-                            onReturnToKeyboard: onEmojiButtonTapped,
-                            onBackspacePressStarted: onEmojiBackspacePressStarted,
-                            onBackspacePressEnded: onEmojiBackspacePressEnded
-                        )
-                        .frame(width: geometry.size.width - (horizontalPadding * 2), height: availableHeight)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-                    } else if viewModel.keyboardMode == .numpad {
-                        NumpadPanelView(
-                            isDarkMode: viewModel.isDarkMode,
-                            isPureBlack: viewModel.isPureBlack,
-                            fontPreference: viewModel.fontPreference,
-                            languageKey: keyboardLanguage,
-                            onKey: onNumpadKey,
-                            onBackspacePressStarted: onNumpadBackspacePressStarted,
-                            onBackspacePressEnded: onNumpadBackspacePressEnded,
-                            onBackspacePressCancelled: onNumpadBackspacePressCancelled
-                        )
-                        .frame(width: geometry.size.width - (horizontalPadding * 2), height: availableHeight)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-                    } else {
-                        HStack(spacing: controlSpacing) {
-                            JoystickView(
-                                isRightSide: viewModel.isLeftHanded,
-                                activeDirection: viewModel.leftDirection != .none ? viewModel.leftDirection : viewModel.lockedLeftDirection,
-                                keyboardMode: viewModel.keyboardMode,
-                                isEfficiency: viewModel.isEfficiency,
-                                sixSectionMode: viewModel.sixSectionMode,
-                                colorPaletteKey: viewModel.colorPaletteKey,
-                                fontPreference: viewModel.fontPreference,
-                                customNormalSections: viewModel.customNormalSections,
-                                customShiftedSections: viewModel.customShiftedSections,
-                                paletteRefreshToken: viewModel.paletteRefreshToken,
-                                isPureBlack: viewModel.isPureBlack,
-                                controllerStickNormalized: viewModel.leftControllerStickNormalized
-                            ) { dx, dy, isDownOrMove, isUp in
-                                onTouch(dx, dy, true, isDownOrMove, isUp)
-                            }
-                            .frame(width: leftSize, height: leftSize)
-
-                            JoystickView(
-                                isRightSide: !viewModel.isLeftHanded,
-                                activeDirection: viewModel.rightDirection,
-                                keyboardMode: viewModel.keyboardMode,
-                                isEfficiency: viewModel.isEfficiency,
-                                sixSectionMode: viewModel.sixSectionMode,
-                                colorPaletteKey: viewModel.colorPaletteKey,
-                                fontPreference: viewModel.fontPreference,
-                                customNormalSections: viewModel.customNormalSections,
-                                customShiftedSections: viewModel.customShiftedSections,
-                                paletteRefreshToken: viewModel.paletteRefreshToken,
-                                isPureBlack: viewModel.isPureBlack,
-                                controllerStickNormalized: viewModel.rightControllerStickNormalized
-                            ) { dx, dy, isDownOrMove, isUp in
-                                onTouch(dx, dy, false, isDownOrMove, isUp)
-                            }
-                            .frame(width: rightSize, height: rightSize)
-                            .offset(x: -6)
-                        }
-                        .frame(width: totalControlsWidth, height: availableHeight, alignment: .center)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-                    }
+                if viewModel.keyboardMode == .emoji {
+                    EmojiPanelView(
+                        recentEmojis: viewModel.recentEmojis,
+                        isDarkMode: viewModel.isDarkMode,
+                        isPureBlack: viewModel.isPureBlack,
+                        hasPhoto: hasPhoto,
+                        languageKey: keyboardLanguage,
+                        onCommitText: onEmojiCommitText,
+                        onReturnToKeyboard: onEmojiButtonTapped,
+                        onBackspacePressStarted: onEmojiBackspacePressStarted,
+                        onBackspacePressEnded: onEmojiBackspacePressEnded
+                    )
+                    .frame(width: geometry.size.width - (horizontalPadding * 2), height: availableHeight)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                    .padding(.top, topInset)
+                    .padding(.bottom, bottomInset)
+                    .padding(.horizontal, horizontalPadding)
+                } else if viewModel.keyboardMode == .numpad {
+                    NumpadPanelView(
+                        isDarkMode: viewModel.isDarkMode,
+                        isPureBlack: viewModel.isPureBlack,
+                        fontPreference: viewModel.fontPreference,
+                        languageKey: keyboardLanguage,
+                        onKey: onNumpadKey,
+                        onBackspacePressStarted: onNumpadBackspacePressStarted,
+                        onBackspacePressEnded: onNumpadBackspacePressEnded,
+                        onBackspacePressCancelled: onNumpadBackspacePressCancelled
+                    )
+                    .frame(width: geometry.size.width - (horizontalPadding * 2), height: availableHeight)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                    .padding(.top, topInset)
+                    .padding(.bottom, bottomInset)
+                    .padding(.horizontal, horizontalPadding)
+                } else {
+                    KeyboardDialRow(viewModel: viewModel, keyboardSize: geometry.size, onTouch: onTouch)
                 }
-                .padding(.top, topInset)
-                .padding(.bottom, bottomInset)
-                .padding(.horizontal, horizontalPadding)
             }
             .allowsHitTesting(!showSettings)
 
@@ -154,7 +109,9 @@ struct KeyboardContainerView: View {
                             highlightedIndex: viewModel.highlightedPreviewIndex,
                             isDarkMode: viewModel.isDarkMode,
                             isPureBlack: viewModel.isPureBlack,
-                            fontPreference: viewModel.fontPreference
+                            fontPreference: viewModel.fontPreference,
+                            previewSize: viewModel.previewSize,
+                            highEmphasis: viewModel.highEmphasisPreview
                         )
                     } else if !viewModel.keyboardMode.isPanel && viewModel.bothDialsAtHome, let blockPrompt = viewModel.blockPrompt {
                         KeyboardBlockPromptBar(
@@ -162,6 +119,7 @@ struct KeyboardContainerView: View {
                             isDarkMode: viewModel.isDarkMode,
                             isPureBlack: viewModel.isPureBlack,
                             languageKey: keyboardLanguage,
+                            previewSize: viewModel.previewSize,
                             onConfirm: onBlockConfirmed,
                             onCancel: onBlockCancelled
                         )
@@ -172,6 +130,7 @@ struct KeyboardContainerView: View {
                             isDarkMode: viewModel.isDarkMode,
                             isPureBlack: viewModel.isPureBlack,
                             languageKey: keyboardLanguage,
+                            previewSize: viewModel.previewSize,
                             onTap: onSuggestionTapped,
                             onLongPress: onSuggestionLongPressed
                         )
@@ -277,188 +236,5 @@ struct KeyboardContainerView: View {
         case .normal, .emoji, .numpad:
             return nil
         }
-    }
-}
-
-private struct KeyboardPreviewBar: View {
-    let items: [KeyboardPreviewItem]
-    let highlightedIndex: Int?
-    var isDarkMode: Bool = false
-    var isPureBlack: Bool = false
-    var fontPreference: String = "system"
-
-    private func resolvedPreviewFont(size: CGFloat, weight: Font.Weight) -> Font {
-        switch fontPreference {
-        case "verdana":
-            return .custom("Verdana", size: size).weight(weight)
-        case "georgia":
-            return .custom("Georgia", size: size).weight(weight)
-        case "opendyslexic":
-            return .custom("OpenDyslexic", size: size).weight(weight)
-        default:
-            return .system(size: size, weight: weight, design: .rounded)
-        }
-    }
-
-    private var strokeColor: Color {
-        isDarkMode ? .white : .black
-    }
-
-    var body: some View {
-        HStack(spacing: 8) {
-            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                let font = resolvedPreviewFont(
-                    size: highlightedIndex == index ? 21 : 17,
-                    weight: highlightedIndex == index ? .heavy : .bold
-                )
-                ZStack {
-                    ForEach(Self.strokeOffsets, id: \.0) { dx, dy in
-                        Text(item.text)
-                            .font(font)
-                            .foregroundColor(strokeColor)
-                            .offset(x: dx, y: dy)
-                    }
-                    Text(item.text)
-                        .font(font)
-                        .foregroundColor(item.color)
-                }
-                .frame(minWidth: 20)
-                .scaleEffect(highlightedIndex == index ? 1.08 : 1.0)
-                .animation(.easeInOut(duration: 0.12), value: highlightedIndex)
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 4)
-        .background(
-            Capsule()
-                .fill(isPureBlack ? AmoledColors.raised : isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
-                .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
-        )
-        .frame(maxWidth: .infinity, alignment: .center)
-    }
-
-    private static let strokeOffsets: [(CGFloat, CGFloat)] = {
-        let width: CGFloat = 0.8
-        return [
-            (-width, -width), (0, -width), (width, -width),
-            (-width, 0),                    (width, 0),
-            (-width, width),  (0, width),  (width, width)
-        ]
-    }()
-}
-
-private struct KeyboardSuggestionBar: View {
-    let suggestionContextLabel: String
-    let suggestions: [String]
-    var isDarkMode: Bool = false
-    var isPureBlack: Bool = false
-    let languageKey: String
-    var onTap: (Int) -> Void
-    var onLongPress: (Int) -> Void
-
-    @ViewBuilder
-    private var separator: some View {
-        if isPureBlack {
-            // A Divider would draw the system separator color over this one
-            Rectangle()
-                .fill(AmoledColors.raisedBorder)
-                .frame(width: 1, height: 24)
-        } else {
-            Divider()
-                .frame(height: 24)
-                .background(isDarkMode ? Color.gray.opacity(0.5) : Color.gray.opacity(0.3))
-        }
-    }
-
-    var body: some View {
-        HStack(spacing: 0) {
-            if !suggestionContextLabel.isEmpty {
-                Text(suggestionContextLabel)
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundColor(isDarkMode ? .white : Color(hex: "#333333"))
-                    .frame(width: 78, height: 40, alignment: .leading)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-
-                separator
-            }
-            ForEach(Array(suggestions.enumerated()), id: \.offset) { index, word in
-                if index > 0 {
-                    separator
-                }
-                // Not a Button: its action would also run when a long-press ends
-                Text(word)
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(isDarkMode ? .white : Color(hex: "#333333"))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 40)
-                    .contentShape(Rectangle())
-                    .onTapGesture { onTap(index) }
-                    .onLongPressGesture { onLongPress(index) }
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAction { onTap(index) }
-                    .accessibilityAction(named: Text(erickText("Block this word", languageKey: languageKey))) {
-                        onLongPress(index)
-                    }
-            }
-        }
-        .padding(.horizontal, 12)
-        .background(
-            Capsule()
-                .fill(isPureBlack ? AmoledColors.raised : isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
-                .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
-        )
-        .frame(maxWidth: .infinity, alignment: .center)
-        .padding(.horizontal, 8)
-    }
-}
-
-private struct KeyboardBlockPromptBar: View {
-    let prompt: BlockPrompt
-    let isDarkMode: Bool
-    let isPureBlack: Bool
-    let languageKey: String
-    var onConfirm: () -> Void
-    var onCancel: () -> Void
-
-    private var textColor: Color {
-        isDarkMode ? .white : Color(hex: "#333333")
-    }
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Text(prompt.text(languageKey: languageKey))
-                .font(.system(size: 14))
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity)
-            if case .confirm = prompt {
-                promptButton("Block", action: onConfirm)
-                promptButton("Cancel", action: onCancel)
-            }
-        }
-        .foregroundColor(textColor)
-        .frame(height: 40)
-        .padding(.horizontal, 12)
-        .background(
-            Capsule()
-                .fill(isPureBlack ? AmoledColors.raised : isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
-                .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
-        )
-        .padding(.horizontal, 8)
-    }
-
-    private func promptButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(erickText(title, languageKey: languageKey))
-                .font(.system(size: 14, weight: .bold))
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 8)
-                .frame(minWidth: 44)
-                .frame(height: 40)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 }

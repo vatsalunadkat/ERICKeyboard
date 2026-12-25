@@ -82,6 +82,13 @@ private let erickQuickstartStepTemplates: [QuickstartStepData] = [
         tryNext: "Try this next: switch to Assisted mode and open the Assisted One-Handed drill."
     ),
     QuickstartStepData(
+        id: "text_and_dial_size",
+        title: "Text and Dial Size",
+        summary: "Make the labels, the preview, or the dials larger in Settings, Accessibility.",
+        details: "For the largest targets, turn on 6-Section Dial Mode. Its segments are larger than a dial size can make them.",
+        tryNext: "Try this next: open Settings, Accessibility, Text and Dial Size, and try each size in the preview."
+    ),
+    QuickstartStepData(
         id: "controllers",
         title: "Controller Typing",
         summary: "A physical controller mirrors the two dial inputs with both analog sticks.",

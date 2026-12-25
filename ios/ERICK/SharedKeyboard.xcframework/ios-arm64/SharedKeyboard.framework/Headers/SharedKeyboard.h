@@ -6,7 +6,7 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSValue.h>
 
-@class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutSerializer, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardKeyboardLanguage, SharedKeyboardHapticLevel, SharedKeyboardHapticPulse, SharedKeyboardHapticType, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardBackground, SharedKeyboardPhotoSize, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKeyboardHeightScale, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardSuggestionAcceptance, SharedKeyboardNumpadKey, SharedKeyboardPredictionDomain, SharedKeyboardLearnedWord, SharedKeyboardLearnedWords, SharedKeyboardLearnedWordsFileRead, SharedKeyboardLearnedWordsFile, SharedKeyboardLearnedWordsFileProblem, SharedKeyboardNumpadAction, SharedKeyboardNumpadLayout, SharedKeyboardPredictionProfileBundle, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardWordBlocklist, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinIntArray, SharedKeyboardKotlinIntIterator, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
+@class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutSerializer, SharedKeyboardDialLabelFit, SharedKeyboardLabelPoint, SharedKeyboardDialLabelPlacement, SharedKeyboardDialSegment, SharedKeyboardDialRow, SharedKeyboardDialRowFit, SharedKeyboardDialSizePreset, SharedKeyboardDialSizePresetCompanion, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardKeyboardLanguage, SharedKeyboardHapticLevel, SharedKeyboardHapticPulse, SharedKeyboardHapticType, SharedKeyboardHighEmphasis, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardBackground, SharedKeyboardPhotoSize, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKeyboardHeightScale, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardSuggestionAcceptance, SharedKeyboardNumpadKey, SharedKeyboardPredictionDomain, SharedKeyboardLearnedWord, SharedKeyboardLearnedWords, SharedKeyboardLearnedWordsFileRead, SharedKeyboardLearnedWordsFile, SharedKeyboardLearnedWordsFileProblem, SharedKeyboardNumpadAction, SharedKeyboardNumpadLayout, SharedKeyboardPredictionProfileBundle, SharedKeyboardPreviewBarFit, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardTextFit, SharedKeyboardTextSizePreset, SharedKeyboardTextSizePresetCompanion, SharedKeyboardWordBlocklist, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinIntArray, SharedKeyboardKotlinIntIterator, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
 
 @protocol SharedKeyboardPlatform, SharedKeyboardKotlinx_coroutines_coreFlow, SharedKeyboardKotlinComparable, SharedKeyboardCustomLayoutStorage, SharedKeyboardKeyboardActionDelegate, SharedKeyboardKotlinx_coroutines_coreCoroutineScope, SharedKeyboardKotlinTimeSource, SharedKeyboardKotlinx_coroutines_coreFlowCollector, SharedKeyboardKotlinIterator, SharedKeyboardKotlinCoroutineContext, SharedKeyboardKotlinTimeMark, SharedKeyboardKotlinCoroutineContextElement, SharedKeyboardKotlinCoroutineContextKey;
 
@@ -418,6 +418,59 @@ __attribute__((swift_name("CustomLayoutStorage")))
 @end
 
 __attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("DialLabelFit")))
+@interface SharedKeyboardDialLabelFit : SharedKeyboardBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)dialLabelFit __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardDialLabelFit *shared __attribute__((swift_name("shared")));
+- (NSArray<SharedKeyboardLabelPoint *> *)boxWidth:(float)width height:(float)height __attribute__((swift_name("box(width:height:)")));
+- (SharedKeyboardDialLabelPlacement *)placeTargetScale:(float)targetScale outline:(NSArray<SharedKeyboardLabelPoint *> *)outline segment:(SharedKeyboardDialSegment *)segment __attribute__((swift_name("place(targetScale:outline:segment:)")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("DialLabelPlacement")))
+@interface SharedKeyboardDialLabelPlacement : SharedKeyboardBase
+- (instancetype)initWithScale:(float)scale centerRadius:(float)centerRadius __attribute__((swift_name("init(scale:centerRadius:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardDialLabelPlacement *)doCopyScale:(float)scale centerRadius:(float)centerRadius __attribute__((swift_name("doCopy(scale:centerRadius:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) float centerRadius __attribute__((swift_name("centerRadius")));
+@property (readonly) float scale __attribute__((swift_name("scale")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("DialRow")))
+@interface SharedKeyboardDialRow : SharedKeyboardBase
+- (instancetype)initWithLeftSize:(double)leftSize rightSize:(double)rightSize areaHeight:(double)areaHeight topInset:(double)topInset bottomInset:(double)bottomInset horizontalPadding:(double)horizontalPadding spacing:(double)spacing rightOffset:(double)rightOffset __attribute__((swift_name("init(leftSize:rightSize:areaHeight:topInset:bottomInset:horizontalPadding:spacing:rightOffset:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardDialRow *)doCopyLeftSize:(double)leftSize rightSize:(double)rightSize areaHeight:(double)areaHeight topInset:(double)topInset bottomInset:(double)bottomInset horizontalPadding:(double)horizontalPadding spacing:(double)spacing rightOffset:(double)rightOffset __attribute__((swift_name("doCopy(leftSize:rightSize:areaHeight:topInset:bottomInset:horizontalPadding:spacing:rightOffset:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) double areaHeight __attribute__((swift_name("areaHeight")));
+@property (readonly) double bottomInset __attribute__((swift_name("bottomInset")));
+@property (readonly) double horizontalPadding __attribute__((swift_name("horizontalPadding")));
+@property (readonly) double leftSize __attribute__((swift_name("leftSize")));
+@property (readonly) double rightOffset __attribute__((swift_name("rightOffset")));
+@property (readonly) double rightSize __attribute__((swift_name("rightSize")));
+@property (readonly) double spacing __attribute__((swift_name("spacing")));
+@property (readonly) double topInset __attribute__((swift_name("topInset")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("DialRowFit")))
+@interface SharedKeyboardDialRowFit : SharedKeyboardBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)dialRowFit __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardDialRowFit *shared __attribute__((swift_name("shared")));
+- (double)fillDialSize:(SharedKeyboardDialSizePreset *)dialSize __attribute__((swift_name("fill(dialSize:)")));
+- (SharedKeyboardDialRow *)placeWidth:(double)width height:(double)height dialSize:(SharedKeyboardDialSizePreset *)dialSize __attribute__((swift_name("place(width:height:dialSize:)")));
+@property (readonly) double BORDER_RATIO __attribute__((swift_name("BORDER_RATIO")));
+@end
+
+__attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("DialSectionMode")))
 @interface SharedKeyboardDialSectionMode : SharedKeyboardKotlinEnum<SharedKeyboardDialSectionMode *>
 + (instancetype)alloc __attribute__((unavailable));
@@ -427,6 +480,49 @@ __attribute__((swift_name("DialSectionMode")))
 @property (class, readonly) SharedKeyboardDialSectionMode *sixSection __attribute__((swift_name("sixSection")));
 + (SharedKeyboardKotlinArray<SharedKeyboardDialSectionMode *> *)values __attribute__((swift_name("values()")));
 @property (class, readonly) NSArray<SharedKeyboardDialSectionMode *> *entries __attribute__((swift_name("entries")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("DialSegment")))
+@interface SharedKeyboardDialSegment : SharedKeyboardBase
+- (instancetype)initWithInnerRadius:(float)innerRadius outerRadius:(float)outerRadius centerAngleDegrees:(float)centerAngleDegrees sweepDegrees:(float)sweepDegrees centerRadius:(float)centerRadius sideGap:(float)sideGap __attribute__((swift_name("init(innerRadius:outerRadius:centerAngleDegrees:sweepDegrees:centerRadius:sideGap:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardDialSegment *)doCopyInnerRadius:(float)innerRadius outerRadius:(float)outerRadius centerAngleDegrees:(float)centerAngleDegrees sweepDegrees:(float)sweepDegrees centerRadius:(float)centerRadius sideGap:(float)sideGap __attribute__((swift_name("doCopy(innerRadius:outerRadius:centerAngleDegrees:sweepDegrees:centerRadius:sideGap:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) float centerAngleDegrees __attribute__((swift_name("centerAngleDegrees")));
+@property (readonly) float centerRadius __attribute__((swift_name("centerRadius")));
+@property (readonly) float innerRadius __attribute__((swift_name("innerRadius")));
+@property (readonly) float outerRadius __attribute__((swift_name("outerRadius")));
+@property (readonly) float sideGap __attribute__((swift_name("sideGap")));
+@property (readonly) float sweepDegrees __attribute__((swift_name("sweepDegrees")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("DialSizePreset")))
+@interface SharedKeyboardDialSizePreset : SharedKeyboardKotlinEnum<SharedKeyboardDialSizePreset *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly, getter=companion) SharedKeyboardDialSizePresetCompanion *companion __attribute__((swift_name("companion")));
+@property (class, readonly) SharedKeyboardDialSizePreset *default_ __attribute__((swift_name("default_")));
+@property (class, readonly) SharedKeyboardDialSizePreset *large __attribute__((swift_name("large")));
+@property (class, readonly) SharedKeyboardDialSizePreset *maximum __attribute__((swift_name("maximum")));
++ (SharedKeyboardKotlinArray<SharedKeyboardDialSizePreset *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<SharedKeyboardDialSizePreset *> *entries __attribute__((swift_name("entries")));
+- (float)fillFractionDefaultFraction:(float)defaultFraction largestFraction:(float)largestFraction __attribute__((swift_name("fillFraction(defaultFraction:largestFraction:)")));
+@property (readonly) float emptySpaceScale __attribute__((swift_name("emptySpaceScale")));
+@property (readonly) NSString *key __attribute__((swift_name("key")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("DialSizePreset.Companion")))
+@interface SharedKeyboardDialSizePresetCompanion : SharedKeyboardBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)companion __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardDialSizePresetCompanion *shared __attribute__((swift_name("shared")));
+- (SharedKeyboardDialSizePreset *)fromKeyKey:(NSString * _Nullable)key __attribute__((swift_name("fromKey(key:)")));
 @end
 
 __attribute__((objc_subclassing_restricted))
@@ -517,6 +613,18 @@ __attribute__((swift_name("HapticType")))
 @property (readonly) SharedKeyboardHapticLevel *defaultLevel __attribute__((swift_name("defaultLevel")));
 @property (readonly) NSString *preferenceKey __attribute__((swift_name("preferenceKey")));
 @property (readonly) NSString *textKey __attribute__((swift_name("textKey")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("HighEmphasis")))
+@interface SharedKeyboardHighEmphasis : SharedKeyboardBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)highEmphasis __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardHighEmphasis *shared __attribute__((swift_name("shared")));
+- (NSString *)dimmedLabelHexSegmentHex:(NSString *)segmentHex __attribute__((swift_name("dimmedLabelHex(segmentHex:)")));
+- (NSString *)dimmedSegmentHexSegmentHex:(NSString *)segmentHex __attribute__((swift_name("dimmedSegmentHex(segmentHex:)")));
+@property (readonly) float ACTIVE_CHARACTER_SCALE __attribute__((swift_name("ACTIVE_CHARACTER_SCALE")));
 @end
 
 __attribute__((objc_subclassing_restricted))
@@ -780,6 +888,18 @@ __attribute__((swift_name("KeyboardStateMachine")))
 @end
 
 __attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("LabelPoint")))
+@interface SharedKeyboardLabelPoint : SharedKeyboardBase
+- (instancetype)initWithX:(float)x y:(float)y __attribute__((swift_name("init(x:y:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardLabelPoint *)doCopyX:(float)x y:(float)y __attribute__((swift_name("doCopy(x:y:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) float x __attribute__((swift_name("x")));
+@property (readonly) float y __attribute__((swift_name("y")));
+@end
+
+__attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("LayoutType")))
 @interface SharedKeyboardLayoutType : SharedKeyboardKotlinEnum<SharedKeyboardLayoutType *>
 + (instancetype)alloc __attribute__((unavailable));
@@ -935,6 +1055,20 @@ __attribute__((swift_name("PredictionProfileBundle")))
 - (NSString *)serializeProfiles:(NSDictionary<SharedKeyboardKeyboardLanguage *, NSString *> *)profiles __attribute__((swift_name("serialize(profiles:)")));
 @end
 
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("PreviewBarFit")))
+@interface SharedKeyboardPreviewBarFit : SharedKeyboardBase
+- (instancetype)initWithTextScale:(float)textScale highlightScale:(float)highlightScale cellScale:(float)cellScale spacingScale:(float)spacingScale __attribute__((swift_name("init(textScale:highlightScale:cellScale:spacingScale:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardPreviewBarFit *)doCopyTextScale:(float)textScale highlightScale:(float)highlightScale cellScale:(float)cellScale spacingScale:(float)spacingScale __attribute__((swift_name("doCopy(textScale:highlightScale:cellScale:spacingScale:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) float cellScale __attribute__((swift_name("cellScale")));
+@property (readonly) float highlightScale __attribute__((swift_name("highlightScale")));
+@property (readonly) float spacingScale __attribute__((swift_name("spacingScale")));
+@property (readonly) float textScale __attribute__((swift_name("textScale")));
+@end
+
 __attribute__((swift_name("SingleSwipeBinding")))
 @interface SharedKeyboardSingleSwipeBinding : SharedKeyboardBase
 @property (class, readonly, getter=companion) SharedKeyboardSingleSwipeBindingCompanion *companion __attribute__((swift_name("companion")));
@@ -985,6 +1119,46 @@ __attribute__((swift_name("SuggestionAcceptance")))
 @property (readonly) NSString *leadingText __attribute__((swift_name("leadingText")));
 @property (readonly) NSString *suggestion __attribute__((swift_name("suggestion")));
 @property (readonly) NSString *trailingText __attribute__((swift_name("trailingText")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("TextFit")))
+@interface SharedKeyboardTextFit : SharedKeyboardBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)textFit __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardTextFit *shared __attribute__((swift_name("shared")));
+- (float)inkOffsetWanted:(float)wanted inkTop:(float)inkTop inkBottom:(float)inkBottom maxHeight:(float)maxHeight __attribute__((swift_name("inkOffset(wanted:inkTop:inkBottom:maxHeight:)")));
+- (SharedKeyboardPreviewBarFit *)previewBarTextWidths:(NSArray<SharedKeyboardFloat *> *)textWidths highlightIndex:(int32_t)highlightIndex textHeight:(float)textHeight highlightHeight:(float)highlightHeight cellWidth:(float)cellWidth spacing:(float)spacing maxWidth:(float)maxWidth maxHeight:(float)maxHeight preset:(SharedKeyboardTextSizePreset *)preset highEmphasis:(BOOL)highEmphasis __attribute__((swift_name("previewBar(textWidths:highlightIndex:textHeight:highlightHeight:cellWidth:spacing:maxWidth:maxHeight:preset:highEmphasis:)")));
+- (float)questionTextWidth:(float)textWidth longestLineWidth:(float)longestLineWidth lineHeight:(float)lineHeight buttonTextWidths:(NSArray<SharedKeyboardFloat *> *)buttonTextWidths buttonPadding:(float)buttonPadding minButtonWidth:(float)minButtonWidth maxWidth:(float)maxWidth maxHeight:(float)maxHeight preset:(SharedKeyboardTextSizePreset *)preset __attribute__((swift_name("question(textWidth:longestLineWidth:lineHeight:buttonTextWidths:buttonPadding:minButtonWidth:maxWidth:maxHeight:preset:)")));
+- (float)scaleTargetScale:(float)targetScale width:(float)width height:(float)height maxWidth:(float)maxWidth maxHeight:(float)maxHeight __attribute__((swift_name("scale(targetScale:width:height:maxWidth:maxHeight:)")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("TextSizePreset")))
+@interface SharedKeyboardTextSizePreset : SharedKeyboardKotlinEnum<SharedKeyboardTextSizePreset *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly, getter=companion) SharedKeyboardTextSizePresetCompanion *companion __attribute__((swift_name("companion")));
+@property (class, readonly) SharedKeyboardTextSizePreset *default_ __attribute__((swift_name("default_")));
+@property (class, readonly) SharedKeyboardTextSizePreset *large __attribute__((swift_name("large")));
+@property (class, readonly) SharedKeyboardTextSizePreset *extraLarge __attribute__((swift_name("extraLarge")));
++ (SharedKeyboardKotlinArray<SharedKeyboardTextSizePreset *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<SharedKeyboardTextSizePreset *> *entries __attribute__((swift_name("entries")));
+@property (readonly) NSString *key __attribute__((swift_name("key")));
+@property (readonly) float labelScale __attribute__((swift_name("labelScale")));
+@property (readonly) float previewScale __attribute__((swift_name("previewScale")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("TextSizePreset.Companion")))
+@interface SharedKeyboardTextSizePresetCompanion : SharedKeyboardBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)companion __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardTextSizePresetCompanion *shared __attribute__((swift_name("shared")));
+- (SharedKeyboardTextSizePreset *)fromKeyKey:(NSString * _Nullable)key __attribute__((swift_name("fromKey(key:)")));
 @end
 
 __attribute__((objc_subclassing_restricted))

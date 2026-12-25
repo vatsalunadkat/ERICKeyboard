@@ -29,6 +29,10 @@ struct SettingsView: View {
     @AppStorage("prediction_domain", store: SettingsView.appGroupDefaults) private var predictionDomain: String = "general"
     @AppStorage("keyboard_language", store: SettingsView.appGroupDefaults) private var keyboardLanguage: String = "english"
     @AppStorage("six_section_dial", store: SettingsView.appGroupDefaults) private var sixSectionDial: Bool = false
+    @AppStorage("label_size", store: SettingsView.appGroupDefaults) private var labelSize: String = TextSizePreset.default_.key
+    @AppStorage("preview_size", store: SettingsView.appGroupDefaults) private var previewSize: String = TextSizePreset.default_.key
+    @AppStorage("dial_size", store: SettingsView.appGroupDefaults) private var dialSize: String = DialSizePreset.default_.key
+    @AppStorage("high_emphasis_preview", store: SettingsView.appGroupDefaults) private var highEmphasisPreview: Bool = false
     
     // Action closure when the user wants to dismiss settings from Keyboard Extension
     var onClose: (() -> Void)? = nil
@@ -135,6 +139,12 @@ struct SettingsView: View {
             onSettingsChanged?()
         }
         .onChange(of: sixSectionDial) { _ in
+            onSettingsChanged?()
+        }
+        .onChange(of: [labelSize, previewSize, dialSize]) { _ in
+            onSettingsChanged?()
+        }
+        .onChange(of: highEmphasisPreview) { _ in
             onSettingsChanged?()
         }
     }
@@ -412,6 +422,8 @@ struct SettingsView: View {
 
                         Toggle(t("Left-Handed Mode"), isOn: $leftHandedMode)
                             .padding(.horizontal, 12).padding(.vertical, 4)
+
+                        textAndDialSizeSettings
                     }
                 }
 
@@ -595,6 +607,40 @@ struct SettingsView: View {
         leftHandedMode = recommendation.leftHandedMode
         colorblindMode = recommendation.colorblindMode
         colorPalette = recommendation.colorPalette
+    }
+
+    private var textAndDialSizeSettings: some View {
+        let textSizes = [
+            (TextSizePreset.default_.key, "Default"),
+            (TextSizePreset.large.key, "Large"),
+            (TextSizePreset.extraLarge.key, "Extra Large")
+        ]
+        let dialSizes = [
+            (DialSizePreset.default_.key, "Default"),
+            (DialSizePreset.large.key, "Large"),
+            (DialSizePreset.maximum.key, "Maximum")
+        ]
+        return VStack(alignment: .leading, spacing: 4) {
+            sizeSetting("Label Size", options: textSizes, selection: $labelSize)
+            sizeSetting("Preview and Suggestion Size", options: textSizes, selection: $previewSize)
+            sizeSetting("Dial Size", options: dialSizes, selection: $dialSize)
+            Toggle(erickText("High Emphasis Preview", languageKey: keyboardLanguage), isOn: $highEmphasisPreview)
+                .padding(.horizontal, 12).padding(.vertical, 4)
+        }
+    }
+
+    private func sizeSetting(_ title: String, options: [(key: String, label: String)], selection: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(erickText(title, languageKey: keyboardLanguage))
+                .padding(.horizontal, 12).padding(.top, 8)
+            ForEach(options, id: \.key) { option in
+                settingsRadioRow(
+                    label: erickText(option.label, languageKey: keyboardLanguage),
+                    selected: selection.wrappedValue == option.key,
+                    action: { selection.wrappedValue = option.key }
+                )
+            }
+        }
     }
 
     @ViewBuilder

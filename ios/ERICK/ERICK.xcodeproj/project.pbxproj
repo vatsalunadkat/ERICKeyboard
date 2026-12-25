@@ -71,6 +71,19 @@
 			);
 			target = ADB458A52F5596BE00BF0229 /* ErickKeyBoard */;
 		};
+		AD1490012FE0000000BF0229 /* Exceptions for "ErickKeyBoard" folder in "ERICK" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				AmoledColors.swift,
+				ColorPaletteComponents.swift,
+				JoystickView.swift,
+				KeyboardDialRow.swift,
+				KeyboardFonts.swift,
+				KeyboardTopBarViews.swift,
+				KeyboardViewModel.swift,
+			);
+			target = ADB458932F55966900BF0229 /* ERICK */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -82,6 +95,7 @@
 		ADB458A72F5596C000BF0229 /* ErickKeyBoard */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
+				AD1490012FE0000000BF0229 /* Exceptions for "ErickKeyBoard" folder in "ERICK" target */,
 				ADB458AE2F5596C000BF0229 /* Exceptions for "ErickKeyBoard" folder in "ErickKeyBoard" target */,
 			);
 			path = ErickKeyBoard;

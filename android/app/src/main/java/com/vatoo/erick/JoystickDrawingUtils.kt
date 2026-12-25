@@ -4,7 +4,10 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import com.vatoo.erick.shared.ColorPaletteType
+import com.vatoo.erick.shared.ColorPalettes
 import com.vatoo.erick.shared.Direction
+import com.vatoo.erick.shared.HighEmphasis
 import com.vatoo.erick.shared.KeyboardMode
 
 internal fun getInfoForDirection(dir: Direction, keyboardMode: KeyboardMode): Pair<String, String> {
@@ -186,6 +189,27 @@ internal fun drawProgrammaticIcon(
         }
     }
 }
+
+/** The color of a segment. [isInactive] is true while the dial is in use for another direction. */
+internal fun segmentColor(colorHex: String, isInactive: Boolean, highEmphasis: Boolean): Int = when {
+    !isInactive -> Color.parseColor(colorHex)
+    highEmphasis -> Color.parseColor(HighEmphasis.dimmedSegmentHex(colorHex))
+    else -> darkenColor(Color.parseColor(colorHex), 0.4f)
+}
+
+/** The color of a label on a segment from [segmentColor], with its alpha. */
+internal fun labelColor(
+    segmentHex: String,
+    colorPaletteType: ColorPaletteType,
+    isInactive: Boolean,
+    highEmphasis: Boolean
+): Int {
+    if (isInactive && highEmphasis) return Color.parseColor(HighEmphasis.dimmedLabelHex(segmentHex))
+    val color = Color.parseColor(ColorPalettes.contrastTextColor(segmentHex, colorPaletteType))
+    return if (isInactive) color and 0x00FFFFFF or (INACTIVE_ALPHA shl 24) else color
+}
+
+internal const val INACTIVE_ALPHA = 60
 
 internal fun darkenColor(color: Int, factor: Float): Int {
     val alpha = Color.alpha(color)

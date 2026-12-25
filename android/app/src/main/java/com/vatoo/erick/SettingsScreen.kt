@@ -83,7 +83,8 @@ fun SettingsScreen(
             onEditCustomLayout = { layout -> currentScreen = SettingsNav.CustomLayoutEditor(layout) },
             onEditCustomPalette = { currentScreen = SettingsNav.CustomPaletteEditor },
             onManageBlockedWords = { currentScreen = SettingsNav.BlockedWords },
-            onManageLearnedWords = { currentScreen = SettingsNav.LearnedWords }
+            onManageLearnedWords = { currentScreen = SettingsNav.LearnedWords },
+            onOpenTextAndDialSize = { currentScreen = SettingsNav.TextAndDialSize }
         )
         is SettingsNav.CustomLayoutList -> CustomLayoutListScreen(
             customLayoutManager = customLayoutManager,
@@ -119,6 +120,11 @@ fun SettingsScreen(
             onBack = { currentScreen = SettingsNav.Main }
         )
         is SettingsNav.LearnedWords -> LearnedWordsScreen(onBack = { currentScreen = SettingsNav.Main })
+        is SettingsNav.TextAndDialSize -> TextAndDialSizeScreen(
+            preferencesManager = preferencesManager,
+            customLayouts = customLayouts,
+            onBack = { currentScreen = SettingsNav.Main }
+        )
     }
 }
 
@@ -129,10 +135,13 @@ sealed class SettingsNav {
     data object CustomPaletteEditor : SettingsNav()
     data object BlockedWords : SettingsNav()
     data object LearnedWords : SettingsNav()
+    data object TextAndDialSize : SettingsNav()
 }
 
-/** Keeps the Learned Words screen open when the phone rotates. Any other screen goes back to the main one. */
-private val settingsNavSaver = Saver<SettingsNav, Boolean>(
-    save = { it == SettingsNav.LearnedWords },
-    restore = { if (it) SettingsNav.LearnedWords else SettingsNav.Main }
+/** These screens stay open when the phone rotates. Any other screen goes back to the main one. */
+private val screensKeptAtRotation = listOf(SettingsNav.LearnedWords, SettingsNav.TextAndDialSize)
+
+private val settingsNavSaver = Saver<SettingsNav, Int>(
+    save = { screensKeptAtRotation.indexOf(it) },
+    restore = { screensKeptAtRotation.getOrNull(it) ?: SettingsNav.Main }
 )

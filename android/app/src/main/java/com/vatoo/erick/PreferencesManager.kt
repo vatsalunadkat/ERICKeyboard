@@ -12,10 +12,12 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.vatoo.erick.shared.CustomLayoutStorage
+import com.vatoo.erick.shared.DialSizePreset
 import com.vatoo.erick.shared.HapticLevel
 import com.vatoo.erick.shared.HapticType
 import com.vatoo.erick.shared.KeyboardBackground
 import com.vatoo.erick.shared.KeyboardHeightScale
+import com.vatoo.erick.shared.TextSizePreset
 import com.vatoo.erick.shared.WordBlocklist
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -44,6 +46,10 @@ class PreferencesManager(private val context: Context) {
         private val CUSTOM_LAYOUTS_JSON_KEY = stringPreferencesKey("custom_layouts_json")
         private val FONT_PREFERENCE_KEY = stringPreferencesKey("font_preference")
         private val KEYBOARD_HEIGHT_SCALE_KEY = floatPreferencesKey("keyboard_height_scale")
+        private val LABEL_SIZE_KEY = stringPreferencesKey("label_size")
+        private val PREVIEW_SIZE_KEY = stringPreferencesKey("preview_size")
+        private val DIAL_SIZE_KEY = stringPreferencesKey("dial_size")
+        private val HIGH_EMPHASIS_PREVIEW_KEY = booleanPreferencesKey("high_emphasis_preview")
         private val CUSTOM_PALETTE_COLORS_KEY = stringPreferencesKey("custom_palette_colors")
         private val HAPTIC_FEEDBACK_KEY = booleanPreferencesKey("haptic_feedback")
         private val TYPING_SOUNDS_KEY = booleanPreferencesKey("typing_sounds")
@@ -164,6 +170,18 @@ class PreferencesManager(private val context: Context) {
         .map { preferences ->
             KeyboardHeightScale.normalize(preferences[KEYBOARD_HEIGHT_SCALE_KEY] ?: KeyboardHeightScale.DEFAULT)
         }
+
+    val labelSize: Flow<TextSizePreset> = context.dataStore.data
+        .map { preferences -> TextSizePreset.fromKey(preferences[LABEL_SIZE_KEY]) }
+
+    val previewSize: Flow<TextSizePreset> = context.dataStore.data
+        .map { preferences -> TextSizePreset.fromKey(preferences[PREVIEW_SIZE_KEY]) }
+
+    val dialSize: Flow<DialSizePreset> = context.dataStore.data
+        .map { preferences -> DialSizePreset.fromKey(preferences[DIAL_SIZE_KEY]) }
+
+    val highEmphasisPreview: Flow<Boolean> = context.dataStore.data
+        .map { preferences -> preferences[HIGH_EMPHASIS_PREVIEW_KEY] ?: false }
 
     val customPaletteColors: Flow<String> = context.dataStore.data
         .map { preferences ->
@@ -323,6 +341,30 @@ class PreferencesManager(private val context: Context) {
     suspend fun setKeyboardHeightScale(scale: Float) {
         context.dataStore.edit { preferences ->
             preferences[KEYBOARD_HEIGHT_SCALE_KEY] = KeyboardHeightScale.normalize(scale)
+        }
+    }
+
+    suspend fun setLabelSize(size: TextSizePreset) {
+        context.dataStore.edit { preferences ->
+            preferences[LABEL_SIZE_KEY] = size.key
+        }
+    }
+
+    suspend fun setPreviewSize(size: TextSizePreset) {
+        context.dataStore.edit { preferences ->
+            preferences[PREVIEW_SIZE_KEY] = size.key
+        }
+    }
+
+    suspend fun setDialSize(size: DialSizePreset) {
+        context.dataStore.edit { preferences ->
+            preferences[DIAL_SIZE_KEY] = size.key
+        }
+    }
+
+    suspend fun setHighEmphasisPreview(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[HIGH_EMPHASIS_PREVIEW_KEY] = enabled
         }
     }
 

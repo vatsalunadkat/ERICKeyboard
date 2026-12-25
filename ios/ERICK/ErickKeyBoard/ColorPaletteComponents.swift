@@ -84,6 +84,21 @@ struct ColorPaletteDefinitions {
         }
     }
 
+    /// The palette the dials use now, from the stored preferences.
+    static func activeKey(from defaults: UserDefaults) -> String {
+        let enabled = defaults.bool(forKey: "colorblind_mode")
+        let palette = defaults.string(forKey: "color_palette") ?? "okabe_ito"
+        if enabled {
+            return palette
+        } else {
+            // When colorblind mode is off, still honor pastel and custom palette selections
+            if palette == "pastel" || palette == "custom" {
+                return palette
+            }
+            return "default"
+        }
+    }
+
     static func palette(for key: String) -> [ColorPaletteEntry] {
         switch key {
         case "okabe_ito": return okabeIto
