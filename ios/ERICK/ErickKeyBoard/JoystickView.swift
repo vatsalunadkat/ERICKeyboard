@@ -78,10 +78,11 @@ private struct LeftWheelSection {
 enum LeftWheelSharedMapping {
     private static let keyboardLogic = KeyboardLogic()
 
-    fileprivate static func sections(for mode: WheelMode, efficiency: Bool, sixSection: Bool = false) -> [LeftWheelSection] {
+    fileprivate static func sections(for mode: WheelMode, efficiency: Bool, sixSection: Bool = false, language: KeyboardLanguage) -> [LeftWheelSection] {
         let layoutType: LayoutType = efficiency ? .efficiency : .logical
         let keyboardMode = sharedMode(for: mode)
         keyboardLogic.dialSectionMode = sixSection ? .sixSection : .eightSection
+        keyboardLogic.activeLanguage = language
 
         let dirs: [WheelDirection] = sixSection ? WheelDirection.orderedDirections6 : WheelDirection.orderedDirections
         let rightDirs: [WheelDirection] = sixSection ? WheelDirection.orderedDirections6 : WheelDirection.orderedDirections
@@ -153,6 +154,7 @@ struct JoystickView: View {
     var keyboardMode: WheelMode
     var isEfficiency: Bool = false
     var sixSectionMode: Bool = false
+    var keyboardLanguage: KeyboardLanguage = .english
     var colorPaletteKey: String = "default"
     var fontPreference: String = "system"
     var customNormalSections: [[String]]? = nil
@@ -185,7 +187,7 @@ struct JoystickView: View {
                 if isRightSide {
                     RightWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference, isPureBlack: isPureBlack, labelScale: CGFloat(labelSize.labelScale), highEmphasis: highEmphasis)
                 } else {
-                    LeftWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, isEfficiency: isEfficiency, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference, customNormalSections: customNormalSections, customShiftedSections: customShiftedSections, isPureBlack: isPureBlack, labelScale: CGFloat(labelSize.labelScale), highEmphasis: highEmphasis)
+                    LeftWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, isEfficiency: isEfficiency, sixSectionMode: sixSectionMode, keyboardLanguage: keyboardLanguage, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference, customNormalSections: customNormalSections, customShiftedSections: customShiftedSections, isPureBlack: isPureBlack, labelScale: CGFloat(labelSize.labelScale), highEmphasis: highEmphasis)
                 }
 
                 ZStack {
@@ -238,6 +240,7 @@ private struct LeftWheelBackground: View {
     let keyboardMode: WheelMode
     var isEfficiency: Bool = false
     var sixSectionMode: Bool = false
+    var keyboardLanguage: KeyboardLanguage = .english
     var colorPaletteKey: String = "default"
     var fontPreference: String = "system"
     var customNormalSections: [[String]]? = nil
@@ -585,7 +588,7 @@ private struct LeftWheelBackground: View {
     }
 
     private func leftWheelSections(for mode: WheelMode, efficiency: Bool = false) -> [LeftWheelSection] {
-        LeftWheelSharedMapping.sections(for: mode, efficiency: efficiency, sixSection: sixSectionMode)
+        LeftWheelSharedMapping.sections(for: mode, efficiency: efficiency, sixSection: sixSectionMode, language: keyboardLanguage)
     }
 }
 

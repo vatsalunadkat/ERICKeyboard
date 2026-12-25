@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **New Vibrations** - With **Haptic Feedback** on, a chord without a character, an accepted suggestion, Shift, Caps Lock, Symbols and the emoji panel now vibrate too. A held backspace gives a lighter pulse for each deletion than before, and now also rumbles the controller that holds it.
 
 ### Stability
+- **Letters of Your Language on the iOS Dial (iOS)** - With a keyboard language such as Spanish, the dial, the preview bar and the preview under Text and Dial Size now show its special letters, such as é and á. Before, their places looked empty, although a swipe typed the letter.
 - **iOS Keyboard Opens Again** - The iOS keyboard crashed each time it opened, because the shared code read a value before it was set. Android was not affected.
 
 ## [v2.2.0] - Current

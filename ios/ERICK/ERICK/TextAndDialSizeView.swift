@@ -170,6 +170,7 @@ private struct KeyboardPreview: View {
         .accessibilityLabel(erickText("Keyboard preview", languageKey: languageKey))
         .onAppear(perform: applyPreferences)
         .onChange(of: sizes) { applyPreferences() }
+        .onChange(of: languageKey) { applyPreferences() }
         .onChange(of: colorScheme) { applyPreferences() }
     }
 
@@ -181,6 +182,8 @@ private struct KeyboardPreview: View {
         viewModel.isLeftHanded = defaults.bool(forKey: "left_handed_mode")
         viewModel.sixSectionMode = defaults.bool(forKey: "six_section_dial")
         logic.dialSectionMode = viewModel.sixSectionMode ? .sixSection : .eightSection
+        viewModel.keyboardLanguage = sharedKeyboardLanguage(for: languageKey)
+        logic.activeLanguage = viewModel.keyboardLanguage
 
         let themeMode = defaults.string(forKey: "theme_mode") ?? "system"
         viewModel.isPureBlack = themeMode == "amoled"

@@ -652,31 +652,10 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     }
 
     private func applyLayoutPreference() {
-        let languageKey = keyboardLanguageKey
-        let keyboardLanguage: KeyboardLanguage
-        switch languageKey {
-        case "spanish":
-            keyboardLanguage = .spanish
-        case "portuguese":
-            keyboardLanguage = .portuguese
-        case "french":
-            keyboardLanguage = .french
-        case "german":
-            keyboardLanguage = .german
-        case "italian":
-            keyboardLanguage = .italian
-        case "norwegian_bokmal":
-            keyboardLanguage = .norwegianBokmal
-        case "danish":
-            keyboardLanguage = .danish
-        case "swedish":
-            keyboardLanguage = .swedish
-        case "finnish":
-            keyboardLanguage = .finnish
-        default:
-            keyboardLanguage = .english
-        }
+        let keyboardLanguage = sharedKeyboardLanguage(for: keyboardLanguageKey)
         stateMachine.setKeyboardLanguage(language: keyboardLanguage)
+        keyboardLogic.activeLanguage = keyboardLanguage
+        viewModel.keyboardLanguage = keyboardLanguage
 
         let layoutType: LayoutType
         if isCustomLayout {
