@@ -3,6 +3,7 @@ package com.vatoo.erick
 import com.vatoo.erick.shared.CustomLayout
 import com.vatoo.erick.shared.DialSectionMode
 import com.vatoo.erick.shared.Direction
+import com.vatoo.erick.shared.InputAction
 import com.vatoo.erick.shared.KeyboardLanguage
 import com.vatoo.erick.shared.KeyboardLogic
 import com.vatoo.erick.shared.KeyboardMode
@@ -20,4 +21,26 @@ internal fun dialLetters(
     logic.dialSectionMode = if (sixSectionMode) DialSectionMode.SIX_SECTION else DialSectionMode.EIGHT_SECTION
     logic.activeLanguage = language
     return logic.getDirections().associateWith { logic.getCharactersForDirection(it, mode, layout, customLayout) }
+}
+
+/** The icon and the text of a swipe on the action dial, from the same code that runs it. */
+internal fun dialAction(
+    logic: KeyboardLogic,
+    sixSectionMode: Boolean,
+    direction: Direction,
+    mode: KeyboardMode,
+    customLayout: CustomLayout?
+): Pair<String, String> {
+    logic.dialSectionMode = if (sixSectionMode) DialSectionMode.SIX_SECTION else DialSectionMode.EIGHT_SECTION
+    val iconName = when (logic.getSingleSwipeResult(direction, mode, customLayout)) {
+        InputAction.MOVE_HOME -> "home"
+        InputAction.MOVE_END -> "end"
+        InputAction.SPACE -> "space"
+        InputAction.ENTER -> "enter"
+        InputAction.TOGGLE_SHIFT -> "shift"
+        InputAction.BACKSPACE -> "backspace"
+        InputAction.TOGGLE_CAPS -> "capslock"
+        else -> ""
+    }
+    return iconName to logic.getSingleSwipeLabel(direction, mode, customLayout)
 }

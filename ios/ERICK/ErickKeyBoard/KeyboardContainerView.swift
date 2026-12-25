@@ -5,6 +5,7 @@ struct KeyboardContainerView: View {
     @AppStorage("keyboard_language", store: SettingsView.appGroupDefaults) private var keyboardLanguage: String = "english"
     @ObservedObject var viewModel: KeyboardViewModel
     var onTouch: (Float, Float, Bool, Bool, Bool) -> Void
+    var onTouchCancelled: (Bool) -> Void
     var onSettingsChanged: () -> Void
     var onSuggestionTapped: (Int) -> Void
     var onSuggestionLongPressed: (Int) -> Void
@@ -77,7 +78,7 @@ struct KeyboardContainerView: View {
                     .padding(.bottom, bottomInset)
                     .padding(.horizontal, horizontalPadding)
                 } else {
-                    KeyboardDialRow(viewModel: viewModel, keyboardSize: geometry.size, onTouch: onTouch)
+                    KeyboardDialRow(viewModel: viewModel, keyboardSize: geometry.size, onTouch: onTouch, onTouchCancelled: onTouchCancelled)
                 }
             }
             .allowsHitTesting(!showSettings)

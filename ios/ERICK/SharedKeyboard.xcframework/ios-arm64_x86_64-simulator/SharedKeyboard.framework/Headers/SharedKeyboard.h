@@ -374,6 +374,7 @@ __attribute__((swift_name("CustomLayout")))
 - (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
 - (NSUInteger)hash __attribute__((swift_name("hash()")));
 - (NSString *)description __attribute__((swift_name("description()")));
+- (BOOL)worksWithMode:(SharedKeyboardDialSectionMode *)mode __attribute__((swift_name("worksWith(mode:)")));
 @property (readonly) NSString *id __attribute__((swift_name("id")));
 @property (readonly) NSString *name __attribute__((swift_name("name")));
 @property (readonly) NSDictionary<SharedKeyboardDirection *, NSArray<NSString *> *> *normalChordMap __attribute__((swift_name("normalChordMap")));
@@ -809,6 +810,7 @@ __attribute__((swift_name("KeyboardLogic")))
 - (SharedKeyboardDirection *)getDirectionFromXYX:(float)x y:(float)y __attribute__((swift_name("getDirectionFromXY(x:y:)")));
 - (NSArray<SharedKeyboardDirection *> *)getDirections __attribute__((swift_name("getDirections()")));
 - (NSArray<SharedKeyboardDirection *> *)getPreviewDirections __attribute__((swift_name("getPreviewDirections()")));
+- (NSString *)getSingleSwipeLabelDir:(SharedKeyboardDirection *)dir mode:(SharedKeyboardKeyboardMode *)mode customLayout:(SharedKeyboardCustomLayout * _Nullable)customLayout __attribute__((swift_name("getSingleSwipeLabel(dir:mode:customLayout:)")));
 - (id _Nullable)getSingleSwipeResultDir:(SharedKeyboardDirection *)dir mode:(SharedKeyboardKeyboardMode *)mode customLayout:(SharedKeyboardCustomLayout * _Nullable)customLayout __attribute__((swift_name("getSingleSwipeResult(dir:mode:customLayout:)")));
 @property SharedKeyboardKeyboardLanguage *activeLanguage __attribute__((swift_name("activeLanguage")));
 @property SharedKeyboardDialSectionMode *dialSectionMode __attribute__((swift_name("dialSectionMode")));
@@ -850,6 +852,7 @@ __attribute__((swift_name("KeyboardStateMachine")))
 - (SharedKeyboardSuggestionAcceptance *)acceptSuggestionSuggestion:(NSString *)suggestion textBeforeCursor:(NSString *)textBeforeCursor textAfterCursor:(NSString *)textAfterCursor __attribute__((swift_name("acceptSuggestion(suggestion:textBeforeCursor:textAfterCursor:)")));
 - (BOOL)areBothDialsAtHome __attribute__((swift_name("areBothDialsAtHome()")));
 - (void)cancelNumpadBackspace __attribute__((swift_name("cancelNumpadBackspace()")));
+- (void)cancelTouchIsLeft:(BOOL)isLeft __attribute__((swift_name("cancelTouch(isLeft:)")));
 - (void)commitNumpadKeyKey:(SharedKeyboardNumpadKey *)key __attribute__((swift_name("commitNumpadKey(key:)")));
 - (SharedKeyboardKeyboardStateMachine *)createKeyboardStateMachineForIOSDelegate:(id<SharedKeyboardKeyboardActionDelegate>)delegate __attribute__((swift_name("createKeyboardStateMachineForIOS(delegate:)")));
 - (void)forgetCurrentWord __attribute__((swift_name("forgetCurrentWord()")));
@@ -889,6 +892,8 @@ __attribute__((swift_name("KeyboardStateMachine")))
 - (void)startNewField __attribute__((swift_name("startNewField()")));
 - (void)toggleEmojiPanel __attribute__((swift_name("toggleEmojiPanel()")));
 - (void)toggleNumpad __attribute__((swift_name("toggleNumpad()")));
+@property (readonly) SharedKeyboardDirection *actionDirection __attribute__((swift_name("actionDirection")));
+@property (readonly) SharedKeyboardDirection *activeCharacterDirection __attribute__((swift_name("activeCharacterDirection")));
 @property SharedKeyboardCustomLayout * _Nullable activeCustomLayout __attribute__((swift_name("activeCustomLayout")));
 @property (readonly) SharedKeyboardLayoutType *currentLayoutType __attribute__((swift_name("currentLayoutType")));
 @property (readonly) SharedKeyboardKeyboardMode *currentMode __attribute__((swift_name("currentMode")));
@@ -900,6 +905,7 @@ __attribute__((swift_name("KeyboardStateMachine")))
 @property (readonly) BOOL isNextWordMode __attribute__((swift_name("isNextWordMode")));
 @property (readonly) BOOL isPrivateField __attribute__((swift_name("isPrivateField")));
 @property (readonly) BOOL leftHandedMode __attribute__((swift_name("leftHandedMode")));
+@property (readonly) SharedKeyboardDirection *letterDirection __attribute__((swift_name("letterDirection")));
 @property (readonly) SharedKeyboardDirection *lockedLeftDir __attribute__((swift_name("lockedLeftDir")));
 @end
 

@@ -146,7 +146,9 @@ private struct KeyboardPreview: View {
 
             ZStack(alignment: .top) {
                 GeometryReader { geometry in
-                    KeyboardDialRow(viewModel: viewModel, keyboardSize: geometry.size, onTouch: moveThumb)
+                    KeyboardDialRow(viewModel: viewModel, keyboardSize: geometry.size, onTouch: moveThumb) { isLeft in
+                        moveThumb(dx: 0, dy: 0, isLeft: isLeft, isDownOrMove: false, isUp: true)
+                    }
                 }
                 KeyboardSuggestionBar(
                     suggestionContextLabel: "",
@@ -189,10 +191,9 @@ private struct KeyboardPreview: View {
         viewModel.isPureBlack = themeMode == "amoled"
         viewModel.isDarkMode = themeMode == "system" ? colorScheme == .dark : themeMode != "light"
 
-        viewModel.isEfficiency = layoutType == .efficiency
+        viewModel.layoutType = layoutType
         customLayout = layoutType == .custom ? loadCustomLayout() : nil
-        viewModel.customNormalSections = customLayout.map { KeyboardViewModel.customLayoutToSections($0.normalChordMap) }
-        viewModel.customShiftedSections = customLayout.map { KeyboardViewModel.customLayoutToSections($0.shiftedChordMap) }
+        viewModel.customLayout = customLayout
         updatePreviewItems()
     }
 

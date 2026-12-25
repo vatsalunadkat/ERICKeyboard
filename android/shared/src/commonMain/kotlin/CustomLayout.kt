@@ -21,7 +21,11 @@ data class CustomLayout(
     val singleSwipeNormalMap: Map<Direction, SingleSwipeBinding>,
     val singleSwipeShiftedMap: Map<Direction, SingleSwipeBinding>,
     val sectionCount: Int = 8  // 8 or 6
-)
+) {
+    /** On dials with another number of sections, [KeyboardLogic] uses the standard layout instead. */
+    fun worksWith(mode: DialSectionMode): Boolean =
+        sectionCount == if (mode == DialSectionMode.SIX_SECTION) 6 else 8
+}
 
 /**
  * Represents a single-swipe binding: either a character to commit or a system action.

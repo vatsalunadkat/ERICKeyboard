@@ -20,6 +20,14 @@ class ErickAppTranslationsTest {
     }
 
     @Test
+    fun customLayoutReasonIsTranslatedInEveryLanguage() {
+        val text = "Custom layouts need 8 sections"
+        for (language in KeyboardLanguage.entries - KeyboardLanguage.ENGLISH) {
+            assertNotEquals(text, ErickAppTranslations.text(language, text), "Missing translation for $language")
+        }
+    }
+
+    @Test
     fun everyReasonToRefuseAFileIsTranslatedInEveryLanguage() {
         for (problem in LearnedWordsFileProblem.entries) {
             for (language in KeyboardLanguage.entries - KeyboardLanguage.ENGLISH) {

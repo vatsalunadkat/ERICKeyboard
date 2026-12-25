@@ -6,6 +6,7 @@ struct KeyboardDialRow: View {
     @ObservedObject var viewModel: KeyboardViewModel
     let keyboardSize: CGSize
     var onTouch: (Float, Float, Bool, Bool, Bool) -> Void
+    var onTouchCancelled: (Bool) -> Void
 
     var body: some View {
         let metrics = DialRowFit.shared.place(
@@ -17,7 +18,7 @@ struct KeyboardDialRow: View {
         HStack(spacing: metrics.spacing) {
             dial(
                 isLeft: true,
-                activeDirection: viewModel.leftDirection != .none ? viewModel.leftDirection : viewModel.lockedLeftDirection,
+                activeDirection: viewModel.leftDirection,
                 controllerStick: viewModel.leftControllerStickNormalized
             )
             .frame(width: metrics.leftSize, height: metrics.leftSize)
@@ -50,13 +51,12 @@ struct KeyboardDialRow: View {
             isRightSide: isLeft == viewModel.isLeftHanded,
             activeDirection: activeDirection,
             keyboardMode: viewModel.keyboardMode,
-            isEfficiency: viewModel.isEfficiency,
+            layoutType: viewModel.layoutType,
             sixSectionMode: viewModel.sixSectionMode,
             keyboardLanguage: viewModel.keyboardLanguage,
             colorPaletteKey: viewModel.colorPaletteKey,
             fontPreference: viewModel.fontPreference,
-            customNormalSections: viewModel.customNormalSections,
-            customShiftedSections: viewModel.customShiftedSections,
+            customLayout: viewModel.customLayout,
             paletteRefreshToken: viewModel.paletteRefreshToken,
             isPureBlack: viewModel.isPureBlack,
             labelSize: viewModel.labelSize,
@@ -65,6 +65,8 @@ struct KeyboardDialRow: View {
             controllerStickNormalized: controllerStick
         ) { dx, dy, isDownOrMove, isUp in
             onTouch(dx, dy, isLeft, isDownOrMove, isUp)
+        } onTouchCancelled: {
+            onTouchCancelled(isLeft)
         }
     }
 }

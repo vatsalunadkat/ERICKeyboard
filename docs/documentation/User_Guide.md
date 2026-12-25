@@ -276,6 +276,7 @@ An optional mode with **6 directions** (N, NE, SE, S, SW, NW — no E or W), eac
 | Chord positions | 64 | 36 |
 | Normal mode characters | 26 letters + 10 digits + symbols | 26 letters + 10 digits |
 | Symbols mode | Not available | N single-swipe toggles Symbols |
+| Custom layouts | Available | Not available: ERICK types the Logical layout until you go back to 8 sections |
 | Left dial rings | 3 inner rings | 2 inner rings |
 | Shift toggle | SW single-swipe | NE single-swipe |
 | Enter | S single-swipe | SW single-swipe |

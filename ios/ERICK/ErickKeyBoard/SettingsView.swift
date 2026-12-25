@@ -203,7 +203,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Toggle(t("6-Section Dial Mode"), isOn: $sixSectionDial)
                             .padding(.horizontal, 12).padding(.vertical, 4)
-                        Text(t("Switches both dials from 8 segments (45° each) to 6 segments (60° each). Includes a dedicated Symbols layer via the NW single-swipe."))
+                        Text(t("Use 6 larger segments instead of 8. Larger targets improve accuracy but change the chord layout. Symbols are accessed via N single-swipe."))
                             .font(.caption)
                             .foregroundColor(.secondary)
                             .padding(.horizontal, 12)
@@ -236,8 +236,14 @@ struct SettingsView: View {
                         let manager = CustomLayoutManager(storage: storage)
                         let _ = manager.loadAll()
                         let customs = manager.getAll()
+                        let dialSectionMode: DialSectionMode = sixSectionDial ? .sixSection : .eightSection
                         ForEach(Array(customs.enumerated()), id: \.element.id) { _, cl in
-                            settingsRadioRow(label: cl.name, selected: layoutType == "custom" && customLayoutId == cl.id) {
+                            let worksWithDials = cl.worksWith(mode: dialSectionMode)
+                            settingsRadioRow(
+                                label: cl.name,
+                                selected: layoutType == "custom" && customLayoutId == cl.id,
+                                disabledReason: worksWithDials ? nil : t("Custom layouts need 8 sections")
+                            ) {
                                 customLayoutId = cl.id
                                 layoutType = "custom"
                             }
@@ -427,7 +433,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Toggle(t("6-Section Dial Mode"), isOn: $sixSectionDial)
                             .padding(.horizontal, 12).padding(.vertical, 4)
-                        Text(t("Switches both dials from 8 segments (45° each) to 6 segments (60° each). Includes a dedicated Symbols layer via the NW single-swipe."))
+                        Text(t("Use 6 larger segments instead of 8. Larger targets improve accuracy but change the chord layout. Symbols are accessed via N single-swipe."))
                             .font(.caption)
                             .foregroundColor(.secondary)
                             .padding(.horizontal, 12)
@@ -612,17 +618,33 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
-    private func settingsRadioRow(label: String, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func settingsRadioRow(
+        label: String,
+        selected: Bool,
+        disabledReason: String? = nil,
+        action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Image(systemName: selected ? "largecircle.fill.circle" : "circle")
                     .foregroundColor(selected ? .accentColor : .secondary)
                     .font(.body)
-                Text(label).foregroundColor(.primary).font(.body)
+                    .opacity(disabledReason == nil ? 1 : 0.5)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label).foregroundColor(.primary).font(.body)
+                        .opacity(disabledReason == nil ? 1 : 0.5)
+                    if let disabledReason {
+                        Text(disabledReason)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.leading)
+                    }
+                }
                 Spacer()
             }
             .padding(.horizontal, 12).padding(.vertical, 6)
         }
+        .disabled(disabledReason != nil)
     }
 
     @ViewBuilder

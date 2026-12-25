@@ -15,6 +15,7 @@ struct SettingsView: View {
     @AppStorage("color_palette", store: SettingsView.appGroupDefaults) private var colorPalette: String = "okabe_ito"
     @AppStorage("left_handed_mode", store: SettingsView.appGroupDefaults) private var leftHandedMode: Bool = false
     @AppStorage("custom_layout_id", store: SettingsView.appGroupDefaults) private var customLayoutId: String = ""
+    @AppStorage("six_section_dial", store: SettingsView.appGroupDefaults) private var sixSectionDial: Bool = false
     @AppStorage("font_preference", store: SettingsView.appGroupDefaults) private var fontPreference: String = "system"
     @AppStorage("keyboard_height_scale", store: SettingsView.appGroupDefaults) private var keyboardHeightScale: Double = Double(KeyboardHeightScale.shared.DEFAULT)
     @AppStorage("keyboard_language", store: SettingsView.appGroupDefaults) private var keyboardLanguage: String = "english"
@@ -60,6 +61,7 @@ struct SettingsView: View {
                 .pickerStyle(.inline)
 
                 ForEach(Array(customLayouts.enumerated()), id: \.element.id) { _, layout in
+                    let worksWithDials = layout.worksWith(mode: sixSectionDial ? .sixSection : .eightSection)
                     Button(action: {
                         customLayoutId = layout.id
                         layoutType = "custom"
@@ -67,16 +69,19 @@ struct SettingsView: View {
                         HStack {
                             Image(systemName: layoutType == "custom" && customLayoutId == layout.id ? "largecircle.fill.circle" : "circle")
                                 .foregroundColor(layoutType == "custom" && customLayoutId == layout.id ? .accentColor : .secondary)
+                                .opacity(worksWithDials ? 1 : 0.5)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(layout.name)
                                     .foregroundColor(.primary)
-                                Text(erickText("Custom layout", languageKey: keyboardLanguage))
+                                    .opacity(worksWithDials ? 1 : 0.5)
+                                Text(erickText(worksWithDials ? "Custom layout" : "Custom layouts need 8 sections", languageKey: keyboardLanguage))
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                             }
                             Spacer()
                         }
                     }
+                    .disabled(!worksWithDials)
                 }
 
                 NavigationLink(erickText("Manage Custom Layouts", languageKey: keyboardLanguage)) {

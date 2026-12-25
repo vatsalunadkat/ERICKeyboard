@@ -17,7 +17,6 @@ import com.vatoo.erick.shared.KeyboardLogic
 import com.vatoo.erick.shared.KeyboardMode
 import com.vatoo.erick.shared.LayoutType
 import com.vatoo.erick.shared.TextSizePreset
-import kotlin.math.atan2
 import kotlin.math.hypot
 
 class JoystickView @JvmOverloads constructor(
@@ -135,13 +134,14 @@ class JoystickView @JvmOverloads constructor(
     private var thumbX = 0f
     private var thumbY = 0f
 
+    /** The highlighted section. The owner of the view sets it, because the view only knows where the thumb is. */
     var activeDirection: Direction = Direction.NONE
-        private set
-
-    fun setLockedDirection(dir: Direction) {
-        activeDirection = dir
-        invalidate()
-    }
+        set(value) {
+            if (field != value) {
+                field = value
+                invalidate()
+            }
+        }
 
     private val basePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = DIAL_BASE_COLOR // Dark background for the dial base
@@ -286,7 +286,7 @@ class JoystickView @JvmOverloads constructor(
                 directions = directions,
                 directions6 = directions6Drawing,
                 activeDirection = activeDirection,
-                keyboardMode = keyboardMode,
+                actionFor = { dialAction(letterLogic, sixSectionMode, it, keyboardMode, customLayout) },
                 colorPaletteType = colorPaletteType,
                 activeSegmentPaint = activeSegmentPaint,
                 rightSegmentLinePaint = rightSegmentLinePaint,
@@ -419,37 +419,6 @@ class JoystickView @JvmOverloads constructor(
             thumbY = centerY + dy
         }
 
-        if (distance > baseRadius * 0.15f) {
-            val radians = atan2(dy.toDouble(), dx.toDouble())
-            var degrees = Math.toDegrees(radians)
-            if (degrees < 0) degrees += 360.0
-
-            activeDirection = if (sixSectionMode) {
-                when {
-                    degrees < 30.0 || degrees >= 330.0 -> Direction.SE
-                    degrees < 90.0 -> Direction.S
-                    degrees < 150.0 -> Direction.SW
-                    degrees < 210.0 -> Direction.NW
-                    degrees < 270.0 -> Direction.N
-                    else -> Direction.NE
-                }
-            } else {
-                when {
-                    degrees >= 337.5 || degrees < 22.5 -> Direction.E
-                    degrees >= 22.5 && degrees < 67.5 -> Direction.SE
-                    degrees >= 67.5 && degrees < 112.5 -> Direction.S
-                    degrees >= 112.5 && degrees < 157.5 -> Direction.SW
-                    degrees >= 157.5 && degrees < 202.5 -> Direction.W
-                    degrees >= 202.5 && degrees < 247.5 -> Direction.NW
-                    degrees >= 247.5 && degrees < 292.5 -> Direction.N
-                    degrees >= 292.5 && degrees < 337.5 -> Direction.NE
-                    else -> Direction.NONE
-                }
-            }
-        } else {
-            activeDirection = Direction.NONE
-        }
-
         invalidate()
     }
     fun updateThumbFromController(normalizedX: Float, normalizedY: Float, deadZone: Float = 0.25f) {
@@ -485,7 +454,6 @@ class JoystickView @JvmOverloads constructor(
     fun resetThumb() {
         thumbX = centerX
         thumbY = centerY
-        activeDirection = Direction.NONE
         invalidate()
     }
 

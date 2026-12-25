@@ -12,8 +12,6 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     var viewModel = KeyboardViewModel()
     private let keyboardLogic = KeyboardLogic()
     private let deadzoneRadius: Float = 40
-    private var mirroredLeftDirection: WheelDirection = .none
-    private var mirroredRightDirection: WheelDirection = .none
     private var currentController: GCController?
     private var controllerHapticEngine: CHHapticEngine?
     private var controllerHapticPlayer: CHHapticPatternPlayer?
@@ -64,6 +62,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         // --- UI mounting and closure wiring ---
         let containerView = KeyboardContainerView(viewModel: viewModel) { [weak self] dx, dy, isLeft, isDown, isUp in
             self?.handleTouch(dx: dx, dy: dy, isLeft: isLeft, isDown: isDown, isUp: isUp)
+        } onTouchCancelled: { [weak self] isLeft in
+            self?.cancelTouch(isLeft: isLeft)
         } onSettingsChanged: { [weak self] in
             self?.handleSettingsChanged()
         } onSuggestionTapped: { [weak self] index in
@@ -136,6 +136,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         controllerBridgeTimer = nil
         stopEmojiBackspaceRepeat()
         stateMachine.cancelNumpadBackspace()
+        cancelTouch(isLeft: true)
+        cancelTouch(isLeft: false)
         stopControllerHaptics()
     }
 
@@ -262,7 +264,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
 
         isDispatchingControllerInput = true
         defer { isDispatchingControllerInput = false }
-        stateMachine.handleControllerInput(leftX: leftX, leftY: leftY, rightX: rightX, rightY: rightY)
+        // GameController gives up as a positive y, but the shared code reads y as on a screen, where up is negative
+        stateMachine.handleControllerInput(leftX: leftX, leftY: -leftY, rightX: rightX, rightY: -rightY)
     }
 
     private func prepareControllerHaptics() {
@@ -398,10 +401,14 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     func handleTouch(dx: Float, dy: Float, isLeft: Bool, isDown: Bool, isUp: Bool) {
         // A finger that only rests on a dial types nothing
         if isUp || hypot(dx, dy) > deadzoneRadius { acceptWaitingSuggestion() }
-        syncVisualState(dx: dx, dy: dy, isLeft: isLeft, isDown: isDown, isUp: isUp)
         stateMachine.handleTouch(x: dx, y: dy, isLeft: isLeft, actionDownOrMove: isDown, actionUp: isUp)
         
         // Not in the next turn of the main queue: the dial could show the old mode for one frame
+        refreshViewState()
+    }
+
+    private func cancelTouch(isLeft: Bool) {
+        stateMachine.cancelTouch(isLeft: isLeft)
         refreshViewState()
     }
 
@@ -776,7 +783,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             layoutType = .logical
         }
         stateMachine.setLayoutType(layout: layoutType)
-        viewModel.isEfficiency = isEfficiencyLayout
+        viewModel.layoutType = layoutType
 
         // Load custom layout if applicable
         if layoutType == LayoutType.custom {
@@ -785,25 +792,14 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             manager.loadAll()
             let customId = activeCustomLayoutId
             if !customId.isEmpty {
-                let cl = manager.getById(id: customId)
-                stateMachine.activeCustomLayout = cl
-                if let cl = cl {
-                    viewModel.customNormalSections = KeyboardViewModel.customLayoutToSections(cl.normalChordMap)
-                    viewModel.customShiftedSections = KeyboardViewModel.customLayoutToSections(cl.shiftedChordMap)
-                } else {
-                    viewModel.customNormalSections = nil
-                    viewModel.customShiftedSections = nil
-                }
+                stateMachine.activeCustomLayout = manager.getById(id: customId)
             } else {
                 stateMachine.activeCustomLayout = nil
-                viewModel.customNormalSections = nil
-                viewModel.customShiftedSections = nil
             }
         } else {
             stateMachine.activeCustomLayout = nil
-            viewModel.customNormalSections = nil
-            viewModel.customShiftedSections = nil
         }
+        viewModel.customLayout = stateMachine.activeCustomLayout
 
         viewModel.colorPaletteKey = currentColorPaletteKey
 
@@ -1054,150 +1050,53 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
 
     private func refreshViewState() {
         let mode = wheelMode(for: stateMachine.currentMode)
-        if mode.isPanel {
-            // The dials are gone, so a finger that was on one of them never reports its release
-            mirroredLeftDirection = .none
-            mirroredRightDirection = .none
-        }
+        let letterDirection = wheelDirection(for: stateMachine.letterDirection)
+        let actionDirection = wheelDirection(for: stateMachine.actionDirection)
         viewModel.previewText = stateMachine.getPreviewText()
-        viewModel.leftDirection = mirroredLeftDirection
-        viewModel.rightDirection = mirroredRightDirection
+        viewModel.leftDirection = viewModel.isLeftHanded ? actionDirection : letterDirection
+        viewModel.rightDirection = viewModel.isLeftHanded ? letterDirection : actionDirection
         viewModel.keyboardMode = mode
-        viewModel.isEfficiency = isEfficiencyLayout
         viewModel.colorPaletteKey = currentColorPaletteKey
         viewModel.bothDialsAtHome = stateMachine.areBothDialsAtHome()
         if !viewModel.bothDialsAtHome || mode.isPanel {
             dismissBlockPrompt()
         }
-        viewModel.lockedLeftDirection = wheelDirection(for: stateMachine.lockedLeftDir)
         viewModel.suggestionContextLabel = suggestionContextLabel(for: viewModel.suggestions)
-        updatePreviewState(mode: mode)
+        updatePreviewState(mode: mode, letterDirection: letterDirection, actionDirection: actionDirection)
     }
 
     private func suggestionContextLabel(for suggestions: [String]) -> String {
         return ""
     }
 
-    private func syncVisualState(dx: Float, dy: Float, isLeft: Bool, isDown: Bool, isUp: Bool) {
-        let currentDirection = direction(forX: dx, y: dy)
-        let effectiveIsLeft = viewModel.isLeftHanded ? !isLeft : isLeft
-
-        if isDown {
-            if effectiveIsLeft {
-                mirroredLeftDirection = currentDirection
-            } else {
-                mirroredRightDirection = currentDirection
-            }
-            return
-        }
-
-        guard isUp else { return }
-
-        if effectiveIsLeft {
-            mirroredLeftDirection = .none
-        } else {
-            mirroredRightDirection = .none
-        }
-    }
-
-    private func direction(forX x: Float, y: Float) -> WheelDirection {
-        let distance = hypot(x, y)
-        guard distance > deadzoneRadius else {
-            return .none
-        }
-
-        var degrees = atan2(Double(y), Double(x)) * 180 / .pi
-        if degrees < 0 {
-            degrees += 360
-        }
-
-        if viewModel.sixSectionMode {
-            // 6-section mode: 60° segments, rotated -30° so horizontal = Space/Backspace
-            // SE: 330-30 (center 0°, right), S: 30-90, SW: 90-150
-            // NW: 150-210 (center 180°, left), N: 210-270, NE: 270-330
-            switch degrees {
-            case 330..., ..<30:
-                return .se
-            case 30..<90:
-                return .s
-            case 90..<150:
-                return .sw
-            case 150..<210:
-                return .nw
-            case 210..<270:
-                return .n
-            case 270..<330:
-                return .ne
-            default:
-                return .none
-            }
-        }
-
-        switch degrees {
-        case 337.5..., ..<22.5:
-            return .e
-        case 22.5..<67.5:
-            return .se
-        case 67.5..<112.5:
-            return .s
-        case 112.5..<157.5:
-            return .sw
-        case 157.5..<202.5:
-            return .w
-        case 202.5..<247.5:
-            return .nw
-        case 247.5..<292.5:
-            return .n
-        case 292.5..<337.5:
-            return .ne
-        default:
-            return .none
-        }
-    }
-
-    private func updatePreviewState(mode: WheelMode) {
-        if mirroredLeftDirection != .none {
-            // Left-dial hold: show characters for that group
-            guard let items = previewItems(for: mirroredLeftDirection, mode: mode) else {
-                viewModel.previewItems = []
-                viewModel.highlightedPreviewIndex = nil
-                return
-            }
-            viewModel.previewItems = items
-            viewModel.highlightedPreviewIndex = items.firstIndex(where: { $0.direction == mirroredRightDirection })
-        } else if mirroredRightDirection != .none {
-            // Right-dial-only hold: show character at this position across all left-dial groups
-            let items = rightDialPreviewItems(for: mirroredRightDirection, mode: mode)
-            viewModel.previewItems = items
-            viewModel.highlightedPreviewIndex = nil
-        } else {
+    private func updatePreviewState(mode: WheelMode, letterDirection: WheelDirection, actionDirection: WheelDirection) {
+        if viewModel.bothDialsAtHome {
+            // Also with a locked group: the suggestions keep their place until a dial moves
             viewModel.previewItems = []
             viewModel.highlightedPreviewIndex = nil
+        } else if letterDirection != .none {
+            // Left-dial hold, or a locked group: show characters for that group
+            let items = previewItems(for: letterDirection, mode: mode)
+            viewModel.previewItems = items
+            let activeDirection = wheelDirection(for: stateMachine.activeCharacterDirection)
+            viewModel.highlightedPreviewIndex = items.firstIndex(where: { $0.direction == activeDirection })
+        } else {
+            // Right-dial-only hold: show character at this position across all left-dial groups
+            viewModel.previewItems = rightDialPreviewItems(for: actionDirection, mode: mode)
+            viewModel.highlightedPreviewIndex = nil
         }
     }
 
-    private func previewItems(for direction: WheelDirection, mode: WheelMode) -> [KeyboardPreviewItem]? {
-        guard direction != .none else { return nil }
-
-        let layoutType: LayoutType
-        if isCustomLayout {
-            layoutType = .custom
-        } else if isEfficiencyLayout {
-            layoutType = .efficiency
-        } else {
-            layoutType = .logical
-        }
-
-        let items = KeyboardPreviewItem.letters(
+    private func previewItems(for direction: WheelDirection, mode: WheelMode) -> [KeyboardPreviewItem] {
+        KeyboardPreviewItem.letters(
             for: direction,
             mode: mode,
-            layout: layoutType,
+            layout: stateMachine.currentLayoutType,
             customLayout: stateMachine.activeCustomLayout,
             sixSectionMode: viewModel.sixSectionMode,
             colorPaletteKey: currentColorPaletteKey,
             logic: keyboardLogic
         )
-        return items.isEmpty ? nil : items
     }
 
     /// Right-dial-only preview: returns the character at the given right-dial position
@@ -1213,15 +1112,6 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
 
         let sharedRightDir = sharedDirection(for: direction)
         let sharedM = sharedMode(for: mode)
-        let layoutType: LayoutType
-        if isCustomLayout {
-            layoutType = .custom
-        } else if isEfficiencyLayout {
-            layoutType = .efficiency
-        } else {
-            layoutType = .logical
-        }
-
         let allLeftDirs: [WheelDirection] = isSix ? [.n, .ne, .se, .s, .sw, .nw] : [.n, .ne, .e, .se, .s, .sw, .w, .nw]
         var result: [KeyboardPreviewItem] = []
         var itemId = 0
@@ -1231,7 +1121,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
                 leftDir: sharedDirection(for: leftDir),
                 rightDir: sharedRightDir,
                 mode: sharedM,
-                layout: layoutType,
+                layout: stateMachine.currentLayoutType,
                 customLayout: stateMachine.activeCustomLayout
             )
             if !text.isEmpty {
