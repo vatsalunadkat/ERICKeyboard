@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Keyboard UI
 - **Number Pad (Android and iOS)** - The new `123` button in the top bar opens a number pad in the place of the dials: the digits, a period, a comma, and a backspace that speeds up when you hold it. A second page has more symbols. `ABC` goes back to the dials, and the keyboard height does not change. ERICK never learns a word or a number with digits from the number pad, so it does not store a PIN or suggest it later.
+- **Letters of Your Language on the iOS Dial (iOS)** - With a keyboard language such as Spanish, the dial, the preview bar and the preview under Text and Dial Size now show its special letters, such as é and á. Before, their places looked empty, although a swipe typed the letter.
 - **Text and Dial Size (Android and iOS)** - New settings under Accessibility make the labels on the dials, the preview and the suggestions, and the dials themselves larger, each on its own. High Emphasis Preview gives the preview a strong border, dims the other labels while you use a dial, and makes the active character larger where the bar has room. A new screen in the app shows the result on real dials, also when the keyboard is not turned on yet. The keyboard keeps its height, and nothing changes until you choose a size.
 - **Keyboard Height (Android and iOS)** - A new slider in Settings, Appearance, sets the keyboard height from 75% to 150% in steps of 5%. The default, 100%, keeps the current size. The dials stay round, so in portrait on a phone, where they already fill the width, a taller keyboard adds space around them and does not make them larger.
 - **Room for Android's Keyboard Buttons (Android)** - The keyboard now ends above the hide and switch buttons that Android draws at the bottom of the screen. Before, they covered part of the bottom row.
@@ -33,7 +34,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **New Vibrations** - With **Haptic Feedback** on, a chord without a character, an accepted suggestion, Shift, Caps Lock, Symbols and the emoji panel now vibrate too. A held backspace gives a lighter pulse for each deletion than before, and now also rumbles the controller that holds it.
 
 ### Stability
-- **Letters of Your Language on the iOS Dial (iOS)** - With a keyboard language such as Spanish, the dial, the preview bar and the preview under Text and Dial Size now show its special letters, such as é and á. Before, their places looked empty, although a swipe typed the letter.
 - **iOS Keyboard Opens Again** - The iOS keyboard crashed each time it opened, because the shared code read a value before it was set. Android was not affected.
 
 ## [v2.2.0] - Current
