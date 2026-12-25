@@ -4,12 +4,20 @@
     android:layout_height="wrap_content"
     android:background="@color/keyboard_background">
 
+    <!-- The user's photo. The root's padding keeps it above the navigation bar -->
+    <com.vatoo.erick.KeyboardBackgroundView
+        android:id="@+id/keyboard_background_photo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Top bar: emoji button (left) | preview/suggestions (center) | settings (right) -->
+        <!-- Top bar: emoji and number pad buttons (left) | preview/suggestions (center) | settings (right) -->
         <FrameLayout
             android:id="@+id/live_preview_container"
             android:layout_width="match_parent"
@@ -30,85 +38,71 @@
                 android:focusable="true"
                 android:importantForAccessibility="yes" />
 
-            <LinearLayout
-                android:id="@+id/live_preview_capsule"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:orientation="horizontal"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="4dp"
-                android:elevation="6dp"
-                android:visibility="gone"
-                android:background="@drawable/preview_capsule_bg" />
+            <TextView
+                android:id="@+id/btn_numpad"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_gravity="start|center_vertical"
+                android:layout_marginStart="40dp"
+                android:gravity="center"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:maxLines="1"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <include layout="@layout/keyboard_live_preview" />
 
             <!-- Suggestion Bar -->
+            <include layout="@layout/keyboard_suggestion_bar" />
+
+            <!-- Takes the place of the suggestion bar while a word is being blocked -->
             <LinearLayout
-                android:id="@+id/suggestion_bar"
+                android:id="@+id/block_prompt"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="horizontal"
                 android:gravity="center"
                 android:visibility="gone"
-                android:paddingStart="44dp"
-                android:paddingEnd="44dp">
+                android:layout_marginStart="80dp"
+                android:layout_marginEnd="44dp">
 
                 <TextView
-                    android:id="@+id/suggestion_label"
-                    android:layout_width="72dp"
-                    android:layout_height="match_parent"
-                    android:gravity="center_vertical"
-                    android:textSize="10sp"
-                    android:textColor="@color/suggestion_text"
-                    android:paddingEnd="8dp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/suggestion_1"
+                    android:id="@+id/block_prompt_text"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:textSize="16sp"
-                    android:textColor="@color/suggestion_text"
+                    android:textSize="13sp"
+                    android:maxLines="2"
+                    android:ellipsize="end"
+                    android:accessibilityLiveRegion="polite" />
+
+                <TextView
+                    android:id="@+id/block_prompt_confirm"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:minWidth="48dp"
+                    android:paddingHorizontal="8dp"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
                     android:background="?android:attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true" />
 
-                <View
-                    android:layout_width="1dp"
-                    android:layout_height="24dp"
-                    android:layout_gravity="center_vertical"
-                    android:background="@color/suggestion_divider" />
-
                 <TextView
-                    android:id="@+id/suggestion_2"
-                    android:layout_width="0dp"
+                    android:id="@+id/block_prompt_cancel"
+                    android:layout_width="wrap_content"
                     android:layout_height="match_parent"
-                    android:layout_weight="1"
                     android:gravity="center"
-                    android:textSize="16sp"
-                    android:textColor="@color/suggestion_text"
-                    android:background="?android:attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true" />
-
-                <View
-                    android:layout_width="1dp"
-                    android:layout_height="24dp"
-                    android:layout_gravity="center_vertical"
-                    android:background="@color/suggestion_divider" />
-
-                <TextView
-                    android:id="@+id/suggestion_3"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:textSize="16sp"
-                    android:textColor="@color/suggestion_text"
+                    android:minWidth="48dp"
+                    android:paddingHorizontal="8dp"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
                     android:background="?android:attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true" />
@@ -128,35 +122,7 @@
                 android:padding="8dp" />
         </FrameLayout>
 
-        <com.vatoo.erick.DialAreaLayout
-            android:id="@+id/keyboard_content_container"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clipChildren="false"
-            android:clipToPadding="false">
-
-            <LinearLayout
-                android:id="@+id/joystick_row"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="horizontal"
-                android:padding="8dp">
-
-                <com.vatoo.erick.JoystickView
-                    android:id="@+id/left_joystick"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1.10"
-                    android:layout_marginEnd="8dp" />
-
-                <com.vatoo.erick.JoystickView
-                    android:id="@+id/right_joystick"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1.00"
-                    android:layout_marginStart="8dp" />
-            </LinearLayout>
-        </com.vatoo.erick.DialAreaLayout>
+        <include layout="@layout/keyboard_dial_area" />
     </LinearLayout>
 
     <TextView

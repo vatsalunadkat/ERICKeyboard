@@ -83,10 +83,10 @@ It can also help everyday users who want larger touch targets, controller suppor
 When ERICK opens, you will see:
 
 - **Two circular dials** (joysticks) side by side while the main typing keyboard is active
-- A **top row** with an emoji button on the left, a live preview or 3-word suggestion strip in the center, and the settings button on the right
+- A **top row** with an emoji button and a `123` button on the left, a live preview or 3-word suggestion strip in the center, and the settings button on the right
 - A **floating mode badge** below the top row whenever Shift, Caps Lock, or Symbols is active
 
-When the emoji keyboard is open, the top row stays in place and the dial area is reused by the emoji panel.
+When the emoji keyboard or the number pad is open, the top row stays in place and the panel takes the place of the dials.
 
 ---
 
@@ -181,6 +181,31 @@ Release the dial at any point to stop deleting.
 - Long-press a supported human emoji to open the skin-tone chooser. You can pick the default yellow option or one of the 5 Fitzpatrick tone variants.
 - ERICK remembers the last tone you chose for that base emoji until the current keyboard view is recreated.
 - The bottom bar includes `ABC` to return to the dial keyboard and `⌫` for backspace. Holding `⌫` uses the same accelerating backspace timing as the dial backspace action.
+
+---
+
+## Number Pad
+
+Use the number pad for phone numbers, PINs, and other text with many digits.
+
+### Opening and Closing
+
+- Tap the `123` button on the left side of the top row to open the number pad. It takes the place of the dials, and the keyboard height does not change.
+- The same button changes to `ABC` while the number pad is open. Tap `ABC` to return to the typing mode you were using before.
+- The emoji button still opens the emoji keyboard, and `123` opens the number pad from there.
+
+### Keys
+
+| Page | Row 1 | Row 2 | Row 3 | Row 4 |
+|---|---|---|---|---|
+| Numbers | `1` `2` `3` `+` | `4` `5` `6` `-` | `7` `8` `9` `,` | `.` `0` `⌫` `#+=` |
+| Symbols | `(` `)` `*` `+` | `/` `#` `%` `-` | `=` `:` `$` `,` | `.` Space `⌫` `123` |
+
+- `#+=` opens the page with symbols, and `123` in the bottom row goes back to the numbers. The number pad always opens on the numbers.
+- Tap `⌫` to delete one character. Hold it to delete faster, with the same timing as the dial backspace action.
+- Two quick taps on Space type two spaces. They do not type a period.
+- ERICK never learns a word or a number with digits from the number pad, so it does not suggest your PIN or card number later.
+- A game controller does not work on the number pad. Tap `ABC` first.
 
 ---
 
@@ -312,7 +337,7 @@ ERICK includes a built-in prediction engine that runs entirely offline.
 
 ### How Predictions Appear
 
-A **suggestion bar** displays up to 3 word suggestions above the dials. Suggestions update in real time as you type each character, pause while the emoji keyboard is open, and resume when you return with `ABC`.
+A **suggestion bar** displays up to 3 word suggestions above the dials. Suggestions update in real time as you type each character, pause while the emoji keyboard or the number pad is open, and resume when you return with `ABC`.
 
 ### Types of Suggestions
 
@@ -328,6 +353,60 @@ A **suggestion bar** displays up to 3 word suggestions above the dials. Suggesti
 - **Default suggestions** vary by the active keyboard language and the active prediction trust profile.
 - Learned words and learned bigrams are stored separately per keyboard language.
 - All predictions run fully offline with zero data collection.
+
+### Blocking a Word
+
+- **Long-press a suggestion**, then tap **Block** to never see that word as a suggestion again, or **Cancel** to keep it. The bar shows "Blocked" for a moment.
+- With a screen reader, the action on a suggestion is named **Block this word**.
+- A blocked word stays blocked in every language, in upper and lower case. You can still type it.
+- To unblock a word, to add words yourself, or to clear the list, open **Settings → Prediction → Blocked Words**.
+- On iOS, add words in the ERICK app. The keyboard's own settings can unblock words and clear the list.
+
+### Your Learned Words
+
+Open **Settings → Prediction → Learned Words** to see the words ERICK learned and how often you typed them. On iOS, open the settings in the ERICK app.
+
+- **Language**: the list shows one language at a time. A change in one language does not change another one.
+- **Search words** filters the list. Upper and lower case do not matter.
+- **Add** a word that you want ERICK to suggest. It is one word, without spaces or hyphens.
+- **Delete** a word with the bin beside it on Android, or swipe the word to the left on iOS. ERICK also forgets the word pairs with it. If the word is in the built-in dictionary, ERICK can still suggest it: [block it](#blocking-a-word) to stop that.
+- **Clear All Learned Words** forgets all words and word pairs of the language that you see. ERICK asks first, because you cannot undo it.
+- On iOS, the list stays empty while **Allow Full Access** is off, because the keyboard cannot share its words with the app.
+
+#### Export and Import
+
+- **Export** saves the words and word pairs of the language that you see in a file, and opens the share sheet. The file is plain text and can hold names and other private words. ERICK never sends it: you choose where it goes.
+- **Import** adds the words of such a file to the language that the file names. If a word is there already, the higher count stays. Nothing is deleted.
+- ERICK tells you how many words and word pairs it merged, and how many entries it skipped. If it cannot use the file, it says why, and changes nothing.
+
+#### The File Format
+
+The file is JSON in UTF-8, and you can edit it with a text editor:
+
+```json
+{
+  "format": "erick-learned-words",
+  "version": 1,
+  "language": "ENGLISH",
+  "words": [
+    {"word": "erick", "count": 7, "added": true},
+    {"word": "hello", "count": 3, "added": false}
+  ],
+  "pairs": [
+    {"first": "hello", "second": "erick", "count": 4}
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `format` | Always `erick-learned-words` |
+| `version` | Always `1` |
+| `language` | `ENGLISH`, `SPANISH`, `PORTUGUESE`, `FRENCH`, `GERMAN`, `ITALIAN`, `NORWEGIAN_BOKMAL`, `DANISH`, `SWEDISH`, or `FINNISH` |
+| `words` | The learned words. `word` is one word of up to 64 characters, without spaces or hyphens. `count` is how often you typed it, a whole number from 1; a number above 1000000 counts as 1000000. `added` puts the word higher in the suggestions; without it, ERICK uses `false`. ERICK also sets it for a typed word that is not in its dictionary. |
+| `pairs` | Two words that you typed one after the other, with their `count`. Both must be in `words`; ERICK skips a pair with another word. ERICK uses the pairs to suggest the next word. |
+
+The order of the fields does not matter, and ERICK ignores fields that it does not know. It skips an entry that is not valid. The file can be up to 5 MB.
 
 ---
 
@@ -374,7 +453,7 @@ Settings are organized into collapsible sections with short summaries so you can
 ### Dial Mode
 
 - Switch between **8-section** and **6-section** dial geometry.
-- Use this first if you need larger directional targets.
+- Use this first if you need larger directional targets. [Text and Dial Size](#text-and-dial-size) makes the dials themselves larger.
 
 ### Layout
 
@@ -389,7 +468,14 @@ Settings are organized into collapsible sections with short summaries so you can
 - **Keyboard Height**: a slider from 75% (Compact) to 150% (Large) in steps of 5%; the default is 100%
   - The dials stay round. In portrait on a phone they already fill the width, so a height above 100% adds space around them and does not make them larger. A smaller height can make them smaller.
   - Above 100%, the keyboard stops at 60% of the screen height, so in landscape the slider may have little or no effect above 100%.
-  - The top bar keeps its height, and the emoji keyboard has the same height as the dials.
+  - The top bar keeps its height, and the emoji keyboard and the number pad have the same height as the dials.
+- **Background Image**: a photo of your own behind the whole keyboard, also behind the emoji keyboard and the number pad
+  - Tap **Choose Image** and pick a photo. ERICK shows the middle of it, and a small preview in the settings. On iOS, do this in the ERICK app: the keyboard's own settings can change the overlay and remove the image, but not choose or blur it.
+  - **Overlay Opacity** puts a see-through layer between the photo and the keyboard, from 0% to 80%. It starts at 40%. Below 20%, text can be hard to read, and the settings say so.
+  - **Overlay Style** sets the color of that layer. **Auto** is light in a light theme and dark in a dark theme. You can also choose **Dark** or **Light**.
+  - **Blur** goes from 0 to 20 and starts at 0. It makes a busy photo calmer.
+  - **Remove Image** deletes ERICK's copy of the photo and brings back the normal background.
+  - The photo also replaces the black background of the AMOLED Black theme. It does not show in the ERICK app itself.
 - **Font**: System Default, OpenDyslexic, Verdana, Georgia, Atkinson Hyperlegible (iOS only)
 
 ### Accessibility
@@ -406,6 +492,7 @@ Settings are organized into collapsible sections with short summaries so you can
 | **Custom** | Create your own 8-color palette |
 
 - **Left-Handed Mode** - mirrors the joystick positions
+- **Text and Dial Size** - larger labels, a larger preview, and larger dials, each on its own (see [Text and Dial Size](#text-and-dial-size)). In the keyboard's own settings on iOS, the same four settings are directly under Accessibility, without the preview
 
 ### Feedback
 
@@ -418,7 +505,7 @@ Settings are organized into collapsible sections with short summaries so you can
 | **Utility Keys** | Space, Enter, Shift, a single Backspace, cursor keys | One longer pulse | Medium |
 | **Suggestions** | You tap a suggestion | Two short pulses | Light |
 | **Errors** | A chord has no character | One long pulse | Strong |
-| **Mode Changes** | You switch Caps Lock, Symbols or the emoji panel | One short pulse, then a longer one | Medium |
+| **Mode Changes** | You switch Caps Lock, Symbols, the emoji panel or the number pad, or change the page of the pad | One short pulse, then a longer one | Medium |
 | **Held Delete** | Each deletion while you hold Backspace | One very short pulse | Light |
 
 An iPhone cannot make a pulse longer, so there each type has its own kind of tap instead, for example a crisp one for Utility Keys and a soft one for Held Delete, and an error is three quick heavy taps. On an Android phone that cannot change its vibration strength, Light, Medium and Strong feel the same.
@@ -431,6 +518,11 @@ An iPhone cannot make a pulse longer, so there each type has its own kind of tap
 - **Auto-Capitalize** - automatically shifts after sentence boundaries, Enter/newline, and new empty fields; enabled by default
 - **Double-Space for Period** - two quick Space swipes type a period and a space; enabled by default
 
+### Prediction
+
+- **Blocked Words** - the words ERICK never suggests; add, unblock, or clear them (see [Blocking a Word](#blocking-a-word))
+- **Learned Words** - the words ERICK learned from you; search, add, delete, clear, export, or import them (see [Your Learned Words](#your-learned-words))
+
 ### Controller
 
 - **Android**: Adjust controller dead zone, invert the Y-axis if needed, and open **Controller Diagnostics** for live stick feedback. The diagnostics screen also includes a local **Confusion Drill** that records only aggregate expected-versus-resolved direction buckets for the current session, with no typed text or raw stick traces stored. When **Haptic Feedback** is enabled, supported controllers can also rumble on controller-typed input.
@@ -442,11 +534,37 @@ An iPhone cannot make a pulse longer, so there each type has its own kind of tap
 
 ---
 
+## Text and Dial Size
+
+Open the ERICK app, then **Settings → Accessibility → Text and Dial Size**. The top of the screen shows the keyboard with the sizes you choose. Touch the dials to try them: nothing is typed, and the keyboard does not have to be turned on.
+
+| Setting | Choices | Use it when |
+|---|---|---|
+| **Label Size** | Default, Large, Extra Large | the letters and action names on the dials are hard to read |
+| **Preview and Suggestion Size** | Default, Large, Extra Large | the characters or the suggested words in the top bar are hard to read |
+| **Dial Size** | Default, Large, Maximum | you often miss a direction |
+| **High Emphasis Preview** | on or off | you lose sight of the active character |
+
+- The settings do not change each other, and the keyboard keeps its height.
+- A label grows only as far as its segment allows, so in the narrow segments near the center it grows less, or not at all.
+- The top bar keeps its height too, so a long word grows less than a short one.
+- Larger dials use the empty space around them. How much they grow depends on your phone.
+- High Emphasis Preview gives the preview a strong border, and dims the other labels while you use a dial. It also makes the active character larger where the bar has room. With an Extra Large preview, or with very large system text on Android, the character already fills the height of the bar and does not grow more.
+
+**With other settings:**
+
+- **6-Section Dial Mode**: for the largest targets, turn it on. Its segments are larger than a dial size can make them, and labels have more room to grow. You can use both together.
+- **One-Handed**: the sizes work the same way. High Emphasis Preview helps you see the locked row.
+- **Controller**: you do not touch the dials, so a larger preview helps more than larger dials.
+
+---
+
 ## Accessibility Features
 
 ERICK includes:
 
 - **Large touch targets** - two dials instead of dozens of tiny keys
+- **Text and dial sizes** - larger labels, preview, suggestions, and dials, each on its own, and a high emphasis preview
 - **Left-handed mode** - mirrors the joystick layout so the character dial sits under the dominant thumb
 - **Colorblind-safe palettes** - 6 palettes designed for different types of color vision, plus a custom palette editor
 - **Dyslexia-friendly fonts** - OpenDyslexic (both platforms), Atkinson Hyperlegible (iOS)
@@ -487,7 +605,9 @@ ERICK is designed to work fully offline.
 - No analytics or tracking SDKs
 - No keystroke collection
 
-Your typed text stays on your device.
+Your typed text stays on your device. The one exception is a file that you make yourself: when you [export your learned words](#export-and-import), you choose where the file goes.
+
+If you choose a background image, ERICK keeps a small copy of that one photo on your device, without its location data and outside backups. It cannot see your other photos.
 
 ---
 
@@ -507,7 +627,8 @@ Your typed text stays on your device.
 
 - Suggestions appear while typing letters. They do not activate for symbols or numbers.
 - Predictions show in the suggestion bar when both dials are at rest.
-- Suggestions pause while the emoji keyboard is open. Tap `ABC` to return to the dial keyboard.
+- Suggestions pause while the emoji keyboard or the number pad is open. Tap `ABC` to return to the dial keyboard.
+- If one word is missing, check **Settings → Prediction → Blocked Words**.
 
 ### Controller input is not working
 
@@ -523,7 +644,7 @@ Your typed text stays on your device.
 ### Backspace deletes too much
 
 - Accelerating backspace kicks in after holding for 300 ms. For single-character deletion, perform a quick swipe-and-release in the W direction.
-- The emoji keyboard's `⌫` button uses the same hold timing.
+- The `⌫` buttons of the emoji keyboard and the number pad use the same hold timing.
 
 ### One-Handed mode feels unusual
 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -106,12 +107,16 @@ internal fun MainSettingsContent(
     onClose: () -> Unit,
     onManageCustomLayouts: () -> Unit,
     onEditCustomLayout: (CustomLayout) -> Unit,
-    onEditCustomPalette: () -> Unit
+    onEditCustomPalette: () -> Unit,
+    onManageBlockedWords: () -> Unit,
+    onManageLearnedWords: () -> Unit,
+    onOpenTextAndDialSize: () -> Unit
 ) {
     val appLanguage = LocalAppLanguageKey.current
     fun t(english: String): String = erickText(appLanguage, english)
     val languageOptions = keyboardLanguageOptions(appLanguage)
     var showSetupWizard by remember { mutableStateOf(false) }
+    val backgroundPhotoPicker = rememberBackgroundPhotoPicker(preferencesManager)
 
     if (showSetupWizard) {
         SetupWizardDialog(
@@ -374,6 +379,18 @@ internal fun MainSettingsContent(
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
+                BackgroundImageSection(
+                    preferencesManager = preferencesManager,
+                    picker = backgroundPhotoPicker,
+                    isDarkTheme = when (themeMode) {
+                        PreferencesManager.THEME_DARK, PreferencesManager.THEME_AMOLED -> true
+                        PreferencesManager.THEME_LIGHT -> false
+                        else -> isSystemInDarkTheme()
+                    }
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
                 val keyboardHeightPercentage = "${KeyboardHeightScale.percentage(keyboardHeightScale)}%"
                 Text(
                     text = "${t("Keyboard Height")}: $keyboardHeightPercentage",
@@ -592,6 +609,13 @@ internal fun MainSettingsContent(
                         scope.launch { preferencesManager.setLeftHandedMode(checked) }
                     }
                 )
+
+                OutlinedButton(
+                    onClick = onOpenTextAndDialSize,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(t("Text and Dial Size"))
+                }
             }
 
             CollapsibleSection(
@@ -752,6 +776,22 @@ internal fun MainSettingsContent(
                     enabled = true,
                     onClick = { scope.launch { preferencesManager.setPredictionDomain(PreferencesManager.PREDICTION_DOMAIN_GAMING) } }
                 )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedButton(
+                    onClick = onManageBlockedWords,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(t("Blocked Words"))
+                }
+
+                OutlinedButton(
+                    onClick = onManageLearnedWords,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(t("Learned Words"))
+                }
             }
 
             CollapsibleSection(
@@ -816,7 +856,7 @@ internal fun MainSettingsContent(
                     text = t("Does not collect any text you type") + "\n" +
                         t("Does not store passwords or personal data") + "\n" +
                         t("Does not transmit any data from your device") + "\n" +
-                        t("Only stores your keyboard preferences locally") + "\n" +
+                        t("Only stores your keyboard preferences and your background image locally") + "\n" +
                         t("Has no internet permissions") + "\n" +
                         t("Is source available for transparency"),
                     style = MaterialTheme.typography.bodyMedium
@@ -1098,13 +1138,13 @@ private fun predictionDomainDisplayName(predictionDomain: String, languageKey: S
     else -> erickText(languageKey, "General")
 }
 
-private data class KeyboardLanguageOption(
+internal data class KeyboardLanguageOption(
     val value: String,
     val label: String,
     val subtitle: String
 )
 
-private fun keyboardLanguageOptions(languageKey: String) = listOf(
+internal fun keyboardLanguageOptions(languageKey: String) = listOf(
     KeyboardLanguageOption(PreferencesManager.LANGUAGE_ENGLISH, bilingualLanguageDisplayName(PreferencesManager.LANGUAGE_ENGLISH), erickText(languageKey, "Full logical and efficiency support.")),
     KeyboardLanguageOption(PreferencesManager.LANGUAGE_SPANISH, bilingualLanguageDisplayName(PreferencesManager.LANGUAGE_SPANISH), erickText(languageKey, "Includes accented vowels, ü, ñ, and inverted punctuation.")),
     KeyboardLanguageOption(PreferencesManager.LANGUAGE_PORTUGUESE, bilingualLanguageDisplayName(PreferencesManager.LANGUAGE_PORTUGUESE), erickText(languageKey, "Includes accented vowels, tilde vowels, and ç.")),

@@ -175,6 +175,8 @@ classDiagram
         +acceptSuggestion(suggestion, textBeforeCursor, textAfterCursor): SuggestionAcceptance
         +updateSuggestions()
         +setKeyboardLanguage(language: KeyboardLanguage)
+        +setBlockedWords(words: Set~String~)
+        +refreshPredictionProfile()
         +setLayoutType(type: LayoutType)
         +setCustomLayout(layout: CustomLayout)
         +setControllerDeadZone(dz: Float)
@@ -193,6 +195,7 @@ classDiagram
         +getSuggestions(currentWord, limit): List~String~
         +getNextWordSuggestions(prevWord, limit): List~String~
         +getDefaultSuggestions(limit): List~String~
+        +setBlockedWords(words: Set~String~)
         +learnWord(word, count, userAdded)
         +learnBigram(previousWord, nextWord, count)
         +exportLearnedProfile(): String
@@ -219,6 +222,18 @@ classDiagram
         <<object>>
         +serialize(profiles: Map): String
         +deserialize(serialized: String): Map
+    }
+
+    class LearnedWords {
+        <<object>>
+        +words(bundle, language): List~LearnedWord~
+        +search(words, query): List~LearnedWord~
+        +addWord(bundle, language, word): String
+        +deleteWord(bundle, language, word): String
+        +clearWords(bundle, language): String
+        +exportFile(bundle, language): String
+        +readFile(text): LearnedWordsFile
+        +merge(bundle, file): String
     }
 
     class KeyboardActionDelegate {
@@ -268,6 +283,7 @@ classDiagram
     KeyboardStateMachine --> KeyboardLogic : uses
     KeyboardStateMachine --> WordPredictionEngine : uses
     KeyboardStateMachine --> PredictionProfileBundle : persists
+    LearnedWords --> PredictionProfileBundle : changes the stored text
     KeyboardStateMachine --> KeyboardActionDelegate : calls delegate
     KeyboardLogic --> KeyboardLanguageProfiles : resolves overlays
     WordPredictionEngine --> KeyboardLanguageProfiles : loads resources
@@ -534,7 +550,7 @@ Located in `android/shared/src/commonMain/kotlin/`
 - `KeyboardActionDelegate`: Platform callback for key events (`commitText`, `sendInputAction`, `replaceTextBeforeCursor`, `onModeChanged`, `onHapticFeedback`, `onSuggestionsUpdated`, `getCurrentWordPrefix`)
 - `Direction`: 8-way directional enum (N, NE, E, SE, S, SW, W, NW, NONE); 6-section mode uses N, NE, SE, S, SW, NW (no E, W)
 - `DialSectionMode`: Dial geometry mode (EIGHT_SECTION / SIX_SECTION)
-- `KeyboardMode`: Keyboard mode (NORMAL, SHIFTED, CAPS_LOCKED, SYMBOLS, SYMBOLS_SHIFTED, EMOJI)
+- `KeyboardMode`: Keyboard mode (NORMAL, SHIFTED, CAPS_LOCKED, SYMBOLS, SYMBOLS_SHIFTED, EMOJI, NUMPAD)
 - `InputAction`: System actions (BACKSPACE, SPACE, ENTER, cursor moves, TOGGLE_SYMBOLS, TOGGLE_EMOJI, etc.). The emoji toggle is exposed through platform chrome rather than any dial binding.
 - `LayoutType`: Layout selection (LOGICAL, EFFICIENCY, CUSTOM)
 - `InputMode`: Input mode selection (INSTANT / Quick Type, CONFIRM / Steady Type, ASSISTED / One-Handed)
@@ -556,6 +572,7 @@ Located in `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt`
 - `getSuggestions(currentWord, limit)`: Completions + corrections for a partial word
 - `getNextWordSuggestions(previousWord, limit)`: Bigram-based next-word predictions
 - `getDefaultSuggestions(limit)`: Fallback suggestions for start of input
+- `setBlockedWords(words)`: Words that no suggestion shows (see [Word Blocklist](#word-blocklist-erick-164))
 - `acceptSuggestion(suggestion)`: Returns (charsToDelete, wordToInsert) for proper replacement
 
 ### 2.5. CustomLayout & CustomLayoutSerializer (Shared Module)
@@ -583,17 +600,17 @@ Located in `android/app/src/main/java/com/vatoo/erick/`
 - Input view creation and management
 - Connection to text fields via InputConnection
 - Integration with KeyboardStateMachine
-- Top-row rendering with emoji button, preview or suggestions, and settings button
+- Top-row rendering with emoji and number pad buttons, preview or suggestions, and settings button
 - Floating shift, caps, and symbols badge rendering
-- Emoji panel swapping and recent-emoji persistence
+- Emoji panel and number pad swapping, and recent-emoji persistence
 - Physical controller support (InputManager polling)
 - Theme support (light/dark mode, colorblind palettes, fonts)
 - Accelerating backspace behavior
 
 **Key Features**:
-- Custom XML layout (`keyboard_simple.xml`) with Canvas-based `JoystickView` plus a shared-catalog-backed `EmojiPanelView`
-- Left emoji or `ABC` button toggles `KeyboardMode.EMOJI` without changing keyboard height
-- Preview capsule and suggestion bar share the center slot and both hide while the emoji panel is open
+- Custom XML layout (`keyboard_simple.xml`) with Canvas-based `JoystickView` plus a shared-catalog-backed `EmojiPanelView` and a `NumpadPanelView`
+- Left emoji or `ABC` button toggles `KeyboardMode.EMOJI`, and the `123` or `ABC` button beside it toggles `KeyboardMode.NUMPAD`, without changing keyboard height
+- Preview capsule and suggestion bar share the center slot and both hide while the emoji panel or the number pad is open
 - Floating shift, caps, and symbols badge sits below the top row instead of inside it
 - Smart suggestion insertion (replaces partial word, adds space for next-word predictions)
 - Settings button for quick access to preferences
@@ -632,6 +649,7 @@ Located in `android/app/src/main/java/com/vatoo/erick/`
 **Settings Available**:
 - **Layout Mode**: Logical (A–Z), Efficiency, Custom
 - **Theme**: System Default, Light, Dark, AMOLED Black (radio buttons). The AMOLED Black surface colors are in `AmoledColors.kt` and, on iOS, `AmoledColors.swift`; the app's own screens treat it as dark
+- **Background Image**: a photo behind the keyboard, with overlay opacity, overlay style, and blur (see [Background Image](#background-image-erick-170))
 - **Font**: System, Verdana, Georgia, OpenDyslexic
 - **Custom Colors**: Pastel palette, Create Your Own (full color editor with HSV/hex/RGB)
 - **Accessibility**:
@@ -675,11 +693,11 @@ Located in `ios/ERICK/`
 - Forwards joystick directions to shared state machine
 
 **Key Features**:
-- SwiftUI-based UI hierarchy (KeyboardContainerView → top bar + floating badge + JoystickView or EmojiPanelView)
-- Left emoji or `ABC` button toggles `KeyboardMode.EMOJI`, while the centered badge reflects shifted, caps-locked, or symbols states
+- SwiftUI-based UI hierarchy (KeyboardContainerView → top bar + floating badge + JoystickView, EmojiPanelView or NumpadPanelView)
+- Left emoji or `ABC` button toggles `KeyboardMode.EMOJI`, and the `123` or `ABC` button beside it toggles `KeyboardMode.NUMPAD`, while the centered badge reflects shifted, caps-locked, or symbols states
 - `EmojiPanelView` uses the shared Unicode/CLDR catalog, 11 category tabs, long-press skin tones, and App Group-backed recents
-- Live preview capsule with color-coded character display outside emoji mode
-- 3-suggestion bar for word completions and next-word predictions outside emoji mode
+- Live preview capsule with color-coded character display outside the emoji and number pad modes
+- 3-suggestion bar for word completions and next-word predictions outside the emoji and number pad modes
 - Controller polling via `DisplayLink` for analog stick input
 - Settings persistence via App Group UserDefaults (`group.com.vatoo.erick`)
 
@@ -696,7 +714,7 @@ Located in `ios/ERICK/`
 **Purpose**: In-app and keyboard extension settings UI.
 
 **Settings Available** (mirrors Android):
-- Layout mode, theme, font, colorblind palette, custom color palette, input mode, haptic feedback and its strengths (keyboard extension only), typing sounds, left-handed mode, custom layout
+- Layout mode, theme, background image, font, colorblind palette, custom color palette, input mode, haptic feedback and its strengths (keyboard extension only), typing sounds, left-handed mode, custom layout
 - Keyboard extension uses accordion-style collapsible sections (matching Android), with animated chevron and compact radio rows
 - Host app uses standard SwiftUI Form with Section
 - Persisted via App Group UserDefaults (shared between host app and keyboard extension)
@@ -778,7 +796,7 @@ The state machine prevents accidental inputs and ensures proper chord completion
 `KeyboardStateMachine` shifts the next letter at the start of a sentence. The feature is on by default and has a toggle in settings on both platforms.
 
 - **When it shifts**: the text before the cursor (the last 128 characters, read through `KeyboardActionDelegate.getTextBeforeCursor`) is empty, ends with a newline, holds only whitespace other than a newline (spaces, tabs), or ends with `.`, `!`, or `?` followed by such whitespace (`shouldAutoCapitalize`). A newline followed by spaces or tabs is not a sentence start: the rule trims trailing whitespace but keeps newlines, so an indented new line gets no shift. The punctuation alone, with nothing after it, is enough in the checks after a Space, Enter, or Backspace action, when the setting is switched on, and in every `refreshAutoCapitalization()` call. The state machine's own check right after it commits text (a typed character or an accepted suggestion) is stricter and needs the whitespace.
-- **What it changes**: only `NORMAL` to `SHIFTED`. It never acts in `CAPS_LOCKED`, `SYMBOLS`, `SYMBOLS_SHIFTED`, or `EMOJI`.
+- **What it changes**: only `NORMAL` to `SHIFTED`. It never acts in `CAPS_LOCKED`, `SYMBOLS`, `SYMBOLS_SHIFTED`, or `EMOJI`. In `NUMPAD` it changes the mode the dials return to.
 - **Taking it back**: a shift it applied (`autoShiftActive`) returns to `NORMAL` once the capital letter is committed, or as soon as the context no longer calls for a capital.
 - **Manual override**: when the user turns off a shift that auto-capitalization applied, the state machine remembers that context (`autoShiftSuppressedContext`) and does not shift there again until the context changes.
 - **Setting**: `auto_capitalization`, default on. Android stores it in DataStore (`PreferencesManager.autoCapitalization`), and `MyInputMethodService` passes it to `setAutoCapitalizationEnabled`. iOS stores it in the App Group defaults from both `SettingsView.swift` files, and `KeyboardViewController` passes it on.
@@ -802,7 +820,7 @@ Two Space swipes within 300 ms (`DOUBLE_SPACE_WINDOW_MS` in `KeyboardStateMachin
 A slider in settings, Appearance, sets the keyboard height from 75% to 150% of the default, in steps of 5%.
 
 - **The rule**: `KeyboardHeightScale.kt` in the shared module owns the limits, the rounding, and `targetHeight`. The height it returns is for the whole keyboard with its top bar. Above 100% it stops at 60% of the screen height, but never below the default height. At 100% or less, the screen height does not matter.
-- **Android**: `DialAreaLayout` holds the dials and the emoji panel. It measures the dials for the default height, applies the rule, and takes off the top bar, which stays 40dp (`keyboard_top_bar_height`). Both children fill it, so the emoji panel always has the height of the dial area.
+- **Android**: `DialAreaLayout` holds the dials, the emoji panel and the number pad. It measures the dials for the default height, applies the rule, and takes off the top bar, which stays 40dp (`keyboard_top_bar_height`). All children fill it, so a panel always has the height of the dial area.
 - **iOS**: `KeyboardViewController.updateKeyboardHeight` sets the constant of the height constraint. The default is 280 points. The priority stays 999, so the limits of the system win.
 - **Dials**: they stay round and use the space they have. In portrait on a phone they already fill the width, so above 100% the dial area gets taller and the dials do not grow.
 - **Setting**: `keyboard_height_scale`, default `1.0`. A change applies while the keyboard is open.
@@ -818,7 +836,7 @@ With the `haptic_feedback` switch on, each action gives the vibration of its typ
 | Utility keys | Medium | 25 ms | platform, in `sendInputAction` and `replaceTextBeforeCursor`; state machine for Shift and a single deletion |
 | Suggestions | Light | 18 ms, 60 ms pause, 18 ms | platform, in `onSuggestionTapped` |
 | Errors | Strong | 100 ms | state machine, for a chord without a character |
-| Mode changes | Medium | 18 ms, 120 ms pause, 40 ms | state machine, for Caps Lock, Symbols and the emoji panel |
+| Mode changes | Medium | 18 ms, 120 ms pause, 40 ms | state machine, for Caps Lock, Symbols, the emoji panel, and the number pad and its page key |
 | Held delete | Light | 12 ms for each deletion | state machine; platform for the backspace of the emoji panel |
 
 - **Reports**: the state machine calls `KeyboardActionDelegate.onHapticFeedback` for what the platform cannot tell. A `BACKSPACE` or `DELETE_WORD` in `sendInputAction` gives no feedback of its own, because only the caller knows whether the backspace is held. This way one action never gives feedback twice.
@@ -827,6 +845,67 @@ With the `haptic_feedback` switch on, each action gives the vibration of its typ
 - **iOS**: `HapticPlayer.swift` uses UIKit impact generators, which have no pulse length. The type selects the generator style (letters and suggestions `.light`, utility keys `.rigid`, mode changes `.light` then `.heavy`, held delete `.soft`), and the level sets the intensity: 0.5, 0.75 and 1.0 for Light, Medium and Strong. These values are its own, because the strengths of the shared pulses feel faint as an impact. The start times come from the shared pattern, except for an error: three `.heavy` impacts, 60 ms apart. A controller gets the pulses through Core Haptics (`performControllerHaptic` in `KeyboardViewController.swift`): the level sets the intensity, the type sets the sharpness, and a pulse longer than that of a letter is a continuous event.
 - **Settings**: `HapticSettings.kt` on Android and `HapticSettingsView.swift` in the iOS keyboard extension. The iOS host app has no feedback settings.
 - **Tests**: `HapticFeedbackTest.kt` for the patterns, defaults and stored keys, and `KeyboardStateMachineTest.kt` for the reports.
+
+### Word Blocklist (ERICK-164)
+
+The user can block a word, and no suggestion shows it again: not as a completion, a correction, a next word, or a default suggestion. The list applies to all languages. A blocked word can still be typed, and ERICK still learns it, so it comes back with its rank when the user unblocks it.
+
+- **One owner**: the platform storage owns the list, under the key `blocked_words`. Android changes it in one DataStore edit (`PreferencesManager.addBlockedWord`, `removeBlockedWord`, `clearBlockedWords`). iOS reads the App Group again before each change (`BlockedWordsStore.swift`, one copy per target), and the keyboard also reads it in `textDidChange`, so that a change in the host app reaches a keyboard on screen.
+- **One rule for a word**: `WordBlocklist.normalize` makes a word lower case, uses the straight apostrophe, and removes everything but letters, digits, and apostrophes from both ends. It returns null when nothing is left, when it is longer than 64 characters, or when another character is left inside (`two words`, `well-known`), because no suggestion can match such a text. `KeyboardStateMachine` uses the same `isWordCharacter`.
+- **Filtering**: `WordPredictionEngine` leaves blocked words out before each limit applies, so other words fill the free places. `KeyboardStateMachine.setBlockedWords` keeps the list when a new engine is made for another language, and updates the visible suggestions at once.
+- **On the keyboard**: a long-press on a suggestion shows `Block "word"?` in place of the suggestion bar, with Block and Cancel. After Block, the bar shows "Blocked" for 1.5 seconds. Dial input, new suggestions, the emoji panel, the number pad, or opening the keyboard again closes the question.
+- **In settings**: the Blocked Words screen, under Prediction, adds, unblocks, and clears words. The iOS keyboard's own settings have a short version without the text field, because a keyboard cannot type into itself.
+- **Tests**: `WordBlocklistTest.kt` and `KeyboardStateMachineTest.kt`.
+
+### Number Pad (ERICK-168)
+
+The `123` button in the top bar opens a number pad in the place of the dials (`KeyboardMode.NUMPAD`), and `ABC` closes it.
+
+- **The keys**: `NumpadLayout.kt` in the shared module owns the two pages as rows of `NumpadKey`. `NumpadPanelView` on each platform only draws them, keeps the current page, and starts on the first page each time the pad opens.
+- **Panels and dials**: the emoji panel and the pad use one `togglePanel` in `KeyboardStateMachine`. It remembers the last mode of the dials (`lastDialMode`), also when the user goes from one panel to the other. `isPanelOpen()` is the check that ignores the dials and the controller, and hides the suggestions.
+- **Typing**: `commitNumpadKey` commits the text, so the word buffer stays correct while the suggestions are hidden. Auto-capitalization moves the shift behind the pad (`dialMode`), so the dials come back in the right mode. A space on the pad is not recorded for the double-space period.
+- **Backspace**: `pressNumpadBackspace` and `releaseNumpadBackspace` use the repeat of the dials (`startBackspaceRepeat`). A short tap deletes one character on release. `cancelNumpadBackspace` only stops the repeat: when the system cancels the touch, or when the pad closes.
+- **Pad digits are not learned**: a word that contains digits from the pad can be a PIN or a card number, so `finishBufferedWord` does not learn it (`wordHasNumpadDigits`). The mark stays until the word buffer has no digits. A word with a digit that the buffer reads back from the editor gets the mark too, because the editor does not say where its text comes from. Other words are learned as before.
+- **Tests**: `NumpadLayoutTest.kt` and `KeyboardStateMachineTest.kt`.
+
+### Learned Words (ERICK-162)
+
+The Learned Words screen, under Prediction in the settings, shows the learned words of one language with their counts. The user can search, add, delete, and clear them, export them to a JSON file, and import such a file. The User Guide describes the file.
+
+- **One place for each format**: `LearnedProfile.kt` parses and writes the stored text of one language, and `WordPredictionEngine` uses it. `PredictionProfileBundle.kt` joins the languages. `LearnedWordsFile.kt` reads and writes the JSON file, with the helpers of `JsonText.kt` that `CustomLayoutSerializer` uses too.
+- **Pure functions**: `LearnedWords` works on the stored text. A platform reads the text, calls a function, and stores the result, so both platforms follow the same rules. A word that the user enters follows the rule of the blocked words (`normalizeEnteredWord` in `WordText.kt`).
+- **Storage**: Android keeps the text in the SharedPreferences file `prediction_profile`, key `serialized_prediction_profile` (`PredictionProfileStore.kt`, for the keyboard and the screen). iOS keeps it in the App Group, key `prediction_profile`.
+- **The keyboard and the screen**: the keyboard holds the profiles in memory. Before it learns a word or changes the language, and when it opens, `KeyboardStateMachine` reads the stored text again. If another part changed it, the keyboard loads it into a new engine, so it never writes a deleted word back. If the user deleted the word that the keyboard still holds as typed text, the keyboard keeps the text but does not learn that word at the next finished word; after that it learns it as usual. The keyboard does not learn a word of more than 64 characters. After each save it reads the text back: where the platform cannot save (iOS without Full Access, the diagnostics screen on Android), the old text does not count as a change.
+- **Import**: the file names its language, and the words go there. The higher count wins, a set "added" flag stays set, and a count stops at 1000000. ERICK skips an entry that is not valid, a word of more than 64 characters, and a pair with a word that the file does not list. It refuses broken JSON, another format, a newer version, an unknown language, and a file larger than 5 MB, and then changes nothing.
+- **Export**: the file is plain text. Android writes it to the cache folder `learned_words`, the only folder that its `FileProvider` shares, and deletes it at the next visit to the screen. iOS deletes it when the share sheet closes.
+- **Order**: the file uses the plain order of the characters. Each platform sorts the shown list with its own rules for the chosen language, so that a word with an accent stands where a reader expects it.
+- **Not in the iOS keyboard**: its own settings do not have this screen. Without Full Access, the keyboard cannot give its words to the app, and the empty list says so.
+- **Tests**: `LearnedWordsTest.kt`, `CustomLayoutSerializerTest.kt`, and `KeyboardStateMachineTest.kt`.
+
+### Background Image (ERICK-170)
+
+The user can choose a photo in settings, Appearance. The keyboard shows it behind the dials, the top bar, the emoji panel, and the number pad, in every theme. It does not show in the app's own screens.
+
+- **The rules**: `KeyboardBackground.kt` in the shared module owns the limits and defaults of the overlay and the blur, the Auto style (a light overlay in a light theme, a dark one in a dark theme), the warning below 20% overlay, the size of the stored copy (short side up to 1080 pixels, long side up to 2160, never enlarged), and the strength of the blur for that size.
+- **Two stored copies**: `original.jpg` has no blur, and `shown.jpg` is the one the keyboard loads. A blur change starts from `original.jpg`. Both are drawn again on a new picture, so no location or other photo data is left. The keyboard keeps the photo in memory and reads the file again only when the setting `background_image_version` changes. A missing or broken file means the normal background.
+- **One folder for each version**: a new photo or a new blur writes both copies into a new folder, named after its version. Saving that number in `background_image_version` is the one step that makes the change, and then the other folders are deleted. When something fails, the new folder is deleted and the photo of before stays. The settings screen deletes what an interrupted change left behind when it opens. Remove Image clears the number first, then the folders.
+- **Android**: `BackgroundImageStore` writes to `filesDir/keyboard_background`. `PhotoBlur.kt` blurs in code, because `RenderEffect` needs API 31. Only Android uses it, and it is in the shared module because CI runs the tests of that module only. `KeyboardBackgroundView` draws the photo and the overlay. The backup rules in `res/xml` leave the folder out.
+- **iOS**: only the app chooses, stores, and blurs a photo (`BackgroundPhotoImporter`), because a keyboard extension gets little memory. The files are in the App Group folder `KeyboardBackground`, outside backups. The keyboard's own settings can change the overlay and remove the image. All keyboard controllers of a process share one photo in memory (`KeyboardViewController.loadedBackground`).
+- **Readable text**: over a photo, each text and button outside the dials has an almost solid surface in the color of the theme. An emoji has none, and gets a thin shadow in a dark theme.
+- **Tests**: `KeyboardBackgroundTest.kt` and `PhotoBlurTest.kt`.
+
+### Text and Dial Size (ERICK-149)
+
+Four settings under Accessibility: label size, preview and suggestion size, dial size, and High Emphasis Preview. Each one works alone, and with all of them at Default the keyboard draws as it did before them.
+
+- **Presets**: `DisplaySizePresets.kt` in the shared module owns the storage keys and the numbers of `TextSizePreset` and `DialSizePreset`. An unknown key gives Default.
+- **Labels**: `DialLabelFit` finds the largest scale at which the outline of a label stays inside its own segment. A segment is wider near the rim, so a label may also move outward. A label is never smaller than at Default. The platforms measure the outline and keep the result, because the dials draw at each move of a thumb.
+- **Top bar**: it stays 40 high. `TextFit` gives the largest text that fits, for the live preview, each suggestion, and the block question, and never less than at Default. On Android it measures in pixels after the system font size.
+- **Dials**: a larger dial fills more of its frame, and gets a part of the empty space around it. On Android, `DialAreaLayout` takes the same amount from the padding above and below the dials, so the keyboard keeps its height. On iOS, `DialRowFit` in the shared module places the dials. Where the height is the limit, a larger dial size keeps the size of the one before it, and never makes a dial smaller. The thumb and its largest movement follow the size of the dial.
+- **High emphasis**: `HighEmphasis` gives the colors of the dimmed segments and labels. A dimmed label keeps a contrast of 3:1 to its segment, in every palette.
+- **The preview in the app**: `KeyboardPreviewView` (Android) and `TextAndDialSizeView` (iOS) use the views of the keyboard without a state machine, so they cannot type. For that, the iOS app target compiles some files of the `ErickKeyBoard` folder, through an exception set in `project.pbxproj`.
+- **Settings**: `label_size`, `preview_size`, `dial_size`, and `high_emphasis_preview`. A change applies while the keyboard is open.
+- **Tests**: `DisplaySizePresetsTest.kt`, `DialRowFitTest.kt`, `DialLabelFitTest.kt`, `TextFitTest.kt`, and `HighEmphasisTest.kt`.
 
 ## Configuration and Preferences
 
@@ -846,6 +925,9 @@ Keys and defaults as defined in `PreferencesManager.kt`:
 | `left_handed_mode` | boolean | `false` |
 | `font_preference` | string | `system` |
 | `keyboard_height_scale` | float | `1.0` |
+| `label_size`, `preview_size` | string | `default` (also `large`, `extra_large`) |
+| `dial_size` | string | `default` (also `large`, `maximum`) |
+| `high_emphasis_preview` | boolean | `false` |
 | `custom_layout_id` | string | empty, no custom layout selected |
 | `custom_layouts_json` | string | defined but neither read nor written; the layouts are saved by `AndroidCustomLayoutStorage` in the SharedPreferences file `custom_layouts`, key `layouts_json` |
 | `haptic_feedback` | boolean | `false` |
@@ -861,6 +943,11 @@ Keys and defaults as defined in `PreferencesManager.kt`:
 | `controller_dead_zone` | float | `0.25` |
 | `controller_y_axis_inverted` | boolean | `false` |
 | `recent_emojis` | string | `[]` |
+| `blocked_words` | string set (a string array on iOS) | empty |
+| `background_image_version` | long (an integer on iOS) | not set, no photo |
+| `background_overlay_percent` | int | `40` |
+| `background_overlay_style` | string | `auto` (also `dark`, `light`) |
+| `background_blur` | int | `0` |
 | `onboarding_completed`, `onboarding_dismissed` | boolean | `false` |
 | `onboarding_step` | int | `0` |
 | `practice_attempted_lessons`, `practice_completed_lessons` | string set | empty |
@@ -984,22 +1071,42 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/settings.gradle.kts` - Module declarations
 
 ### Shared Module (Kotlin Multiplatform)
-- `android/shared/src/commonMain/kotlin/KeyboardStateMachine.kt` - Core state logic, word buffer, suggestion orchestration, symbols and emoji mode transitions, KeyboardFactory
+- `android/shared/src/commonMain/kotlin/KeyboardStateMachine.kt` - Core state logic, word buffer, suggestion orchestration, symbols, emoji and number pad mode transitions, KeyboardFactory
 - `android/shared/src/commonMain/kotlin/KeyboardLogic.kt` - Chord resolution, layout maps (Logical, Efficiency, Custom)
 - `android/shared/src/commonMain/kotlin/KeyboardContracts.kt` - Platform interfaces (Direction, KeyboardMode, LayoutType, InputAction, KeyboardActionDelegate)
 - `android/shared/src/commonMain/kotlin/KeyboardHeightScale.kt` - Limits, rounding, and target height for the keyboard height setting
 - `android/shared/src/commonMain/kotlin/HapticFeedback.kt` - Haptic action types, levels, defaults and patterns
+- `android/shared/src/commonMain/kotlin/KeyboardBackground.kt` - Limits, defaults, and rules for the photo behind the keyboard
+- `android/shared/src/commonMain/kotlin/PhotoBlur.kt` - The blur of the photo, for Android only
+- `android/shared/src/commonMain/kotlin/DisplaySizePresets.kt` - Label, preview and dial size presets
+- `android/shared/src/commonMain/kotlin/DialRowFit.kt` - The sizes and places of the dials on the iOS keyboard
+- `android/shared/src/commonMain/kotlin/DialLabelFit.kt`, `android/shared/src/commonMain/kotlin/TextFit.kt` - How far a label on a dial and a text in the top bar can grow
+- `android/shared/src/commonMain/kotlin/HighEmphasis.kt` - Colors and sizes of the High Emphasis Preview
+- `android/shared/src/commonMain/kotlin/NumpadLayout.kt` - Pages, rows and keys of the number pad
 - `android/shared/src/commonMain/kotlin/EmojiCatalogPayload.kt` - Shared Unicode/CLDR emoji payload bridge used by Android and iOS
 - `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt` - Trie, bigrams, autocorrect
+- `android/shared/src/commonMain/kotlin/WordBlocklist.kt` - How a blocked word is normalized
+- `android/shared/src/commonMain/kotlin/WordText.kt` - What counts as one word
+- `android/shared/src/commonMain/kotlin/LearnedProfile.kt` - The learned words and word pairs of one language, and their stored text
+- `android/shared/src/commonMain/kotlin/LearnedWords.kt` - What the Learned Words screen does with the stored text
+- `android/shared/src/commonMain/kotlin/LearnedWordsFile.kt` - The JSON file of the export and the import
+- `android/shared/src/commonMain/kotlin/JsonText.kt` - JSON helpers for the learned words file and the custom layouts
 - `android/shared/src/commonMain/kotlin/ColorPalettes.kt` - 7 accessibility color palettes incl. custom (ColorPaletteType, ColorEntry)
 - `android/shared/src/commonMain/kotlin/CustomLayout.kt` - Custom layout data model, manager, storage interface
 - `android/shared/src/commonMain/kotlin/CustomLayoutSerializer.kt` - JSON serialization for custom layouts
 - `android/shared/src/commonMain/resources/emoji_data.json` - Vendored Unicode/CLDR-derived emoji plus emoticons dataset
 
 ### Android Source Files
-- `android/app/src/main/java/com/vatoo/erick/MyInputMethodService.kt` - IME service (top bar, emoji panel, suggestions, controller, theming)
-- `android/app/src/main/java/com/vatoo/erick/DialAreaLayout.kt` - Area below the top bar; applies the keyboard height setting to the dials and the emoji panel
+- `android/app/src/main/java/com/vatoo/erick/MyInputMethodService.kt` - IME service (top bar, emoji panel, number pad, suggestions, controller, theming)
+- `android/app/src/main/java/com/vatoo/erick/DialAreaLayout.kt` - Area below the top bar; applies the keyboard height setting to the dials, the emoji panel and the number pad, and the dial size to the space around the dials
+- `android/app/src/main/java/com/vatoo/erick/LivePreviewView.kt`, `android/app/src/main/java/com/vatoo/erick/TopBarTexts.kt` - The live preview, and the text sizes of the suggestions and the block question
+- `android/app/src/main/java/com/vatoo/erick/KeyboardStyle.kt` - What the stored preferences mean for the drawing (theme, font, palette, layout)
 - `android/app/src/main/java/com/vatoo/erick/EmojiPanelView.kt` - Shared-catalog-backed emoji grid, tabs, tone picker, and bottom bar
+- `android/app/src/main/java/com/vatoo/erick/NumpadPanelView.kt` - The number pad, drawn from `NumpadLayout`
+- `android/app/src/main/java/com/vatoo/erick/KeyboardBackgroundView.kt` - Draws the photo and its overlay behind the keyboard
+- `android/app/src/main/java/com/vatoo/erick/KeyboardSurfaces.kt` - Colors of the surfaces and of the overlay
+- `android/app/src/main/java/com/vatoo/erick/BackgroundImageStore.kt` - The stored copies of the photo
+- `android/app/src/main/java/com/vatoo/erick/BackgroundImageSection.kt` - The photo picker and the background image settings
 - `android/app/src/main/java/com/vatoo/erick/EmoticonsAdapter.kt` - Android adapter for the emoticons grid
 - `android/app/src/main/java/com/vatoo/erick/JoystickView.kt` - Canvas-based touch input with radial dials
 - `android/app/src/main/java/com/vatoo/erick/MainActivity.kt` - Onboarding/setup flow
@@ -1007,6 +1114,11 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/app/src/main/java/com/vatoo/erick/SettingsScreen.kt` - Jetpack Compose settings (CollapsibleSection accordion)
 - `android/app/src/main/java/com/vatoo/erick/HapticSettings.kt` - Rows with the vibration strength for each action type
 - `android/app/src/main/java/com/vatoo/erick/HapticPlayer.kt` - Plays a haptic pattern on the phone or a controller
+- `android/app/src/main/java/com/vatoo/erick/BlockedWordsScreen.kt` - The list of blocked words in settings
+- `android/app/src/main/java/com/vatoo/erick/LearnedWordsScreen.kt` - The learned words in settings, with export and import
+- `android/app/src/main/java/com/vatoo/erick/LearnedWordsFiles.kt` - Writes the exported file and reads the imported one
+- `android/app/src/main/java/com/vatoo/erick/PredictionProfileStore.kt` - The stored text of the learned words, for the keyboard and the screen
+- `android/app/src/main/java/com/vatoo/erick/TextAndDialSizeScreen.kt`, `android/app/src/main/java/com/vatoo/erick/KeyboardPreviewView.kt` - The Text and Dial Size screen and its keyboard preview
 - `android/app/src/main/java/com/vatoo/erick/SettingsViewModel.kt` - Settings MVVM state holder
 - `android/app/src/main/java/com/vatoo/erick/PreferencesManager.kt` - DataStore preferences, recent emoji storage, and AndroidCustomLayoutStorage
 - `android/app/src/main/java/com/vatoo/erick/RecentEmojisProviderImpl.kt` - Android recent-emoji persistence bridge
@@ -1014,19 +1126,32 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 
 ### iOS Source Files
 - `ios/ERICK/ErickKeyBoard/KeyboardViewController.swift` - Keyboard extension entry point (KeyboardViewModel, KeyboardContainerView, EmojiPanelView)
-- `ios/ERICK/ErickKeyBoard/KeyboardContainerView.swift` - SwiftUI top bar, floating mode badge, and joystick or emoji panel swap
+- `ios/ERICK/ErickKeyBoard/KeyboardContainerView.swift` - SwiftUI top bar, floating mode badge, and joystick, emoji panel or number pad swap
 - `ios/ERICK/ErickKeyBoard/KeyboardViewModel.swift` - Extension view state including current keyboard mode and recent emojis
 - `ios/ERICK/ErickKeyBoard/JoystickView.swift` - SwiftUI joystick (WheelDirection, WheelMode)
+- `ios/ERICK/ErickKeyBoard/KeyboardDialRow.swift` - Both dials and the space around them, also for the preview in the host app
+- `ios/ERICK/ErickKeyBoard/KeyboardTopBarViews.swift` - The live preview, the suggestion bar and the block question
+- `ios/ERICK/ErickKeyBoard/KeyboardFonts.swift` - Measures texts and the outline of labels
+- `ios/ERICK/ERICK/TextAndDialSizeView.swift` - The Text and Dial Size screen of the host app
 - `ios/ERICK/ErickKeyBoard/EmojiPanelView.swift` - SwiftUI emoji grid with tabs, tone picker, and bottom bar
+- `ios/ERICK/ErickKeyBoard/NumpadPanelView.swift` - The number pad, drawn from `NumpadLayout`
 - `ios/ERICK/ErickKeyBoard/EmojiCellView.swift` - SwiftUI cell view for one emoji or emoticon entry
 - `ios/ERICK/ErickKeyBoard/EmojiCatalog.swift` - Shared-payload loader and category lookup for iOS emoji mode
 - `ios/ERICK/ErickKeyBoard/RecentEmojisStore.swift` - App Group-backed recent emoji persistence helper
+- `ios/ERICK/ErickKeyBoard/BlockedWordsStore.swift`, `ios/ERICK/ERICK/BlockedWordsStore.swift` - App Group-backed list of blocked words, one copy per target
+- `ios/ERICK/ErickKeyBoard/BlockedWordsView.swift`, `ios/ERICK/ERICK/BlockedWordsView.swift` - The blocked words screens of the keyboard and the host app
+- `ios/ERICK/ErickKeyBoard/BackgroundImageStore.swift`, `ios/ERICK/ERICK/BackgroundImageStore.swift` - App Group-backed photo behind the keyboard, one copy per target
+- `ios/ERICK/ErickKeyBoard/BackgroundImageSection.swift`, `ios/ERICK/ERICK/BackgroundImageSection.swift` - The background image settings of the keyboard and the host app
+- `ios/ERICK/ErickKeyBoard/SaveOnReleaseSlider.swift`, `ios/ERICK/ERICK/SaveOnReleaseSlider.swift` - A slider that saves when the user lets go, one copy per target
+- `ios/ERICK/ERICK/BackgroundPhotoImporter.swift` - Makes the stored copies of the photo (host app only)
 - `ios/ERICK/ErickKeyBoard/SettingsView.swift` - Extension settings (CollapsibleSettingsSection, custom layout editor)
 - `ios/ERICK/ErickKeyBoard/HapticSettingsView.swift` - Rows with the vibration strength for each action type
 - `ios/ERICK/ErickKeyBoard/HapticPlayer.swift` - Plays a haptic pattern on the phone
 - `ios/ERICK/ErickKeyBoard/IOSCustomLayoutStorage.swift` - App Group-based custom layout persistence
 - `ios/ERICK/ERICK/ContentView.swift` - Host app onboarding (StepCard, ControllerStatusCard)
 - `ios/ERICK/ERICK/SettingsView.swift` - Host app settings
+- `ios/ERICK/ERICK/LearnedWordsView.swift` - The learned words in the host app settings, with export and import
+- `ios/ERICK/ERICK/LearnedWordsStore.swift` - The stored text of the learned words in the App Group, and the files of the export and the import
 - `ios/ERICK/ERICK/ERICKApp.swift` - SwiftUI app entry point
 - `ios/ERICK/ERICK/ControllerBridge.swift` - GameController ↔ App Group bridge for extension
 - `ios/ERICK/ERICK/IOSCustomLayoutStorage.swift` - Custom layout storage (host app target)
@@ -1034,6 +1159,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 
 ### Resource Files
 - `android/app/src/main/res/xml/method.xml` - IME metadata
+- `android/app/src/main/res/xml/file_paths.xml` - The one folder that the share sheet can read
 - `android/app/src/main/res/layout/keyboard_simple.xml` - Keyboard XML layout (joystick + preview + suggestions)
 - `android/app/src/main/res/drawable/erick_logo.png` - App logo
 - `android/app/src/main/res/values/strings.xml` - String resources

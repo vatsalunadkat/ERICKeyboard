@@ -13,13 +13,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Appearance
+- **Background Image (Android and iOS)** - Choose a photo in Settings, Appearance, and ERICK shows it behind the dials, the top bar, the emoji keyboard and the number pad. An overlay from 0% to 80%, a blur, and a dark or light overlay style keep the text readable. ERICK keeps a small copy on the device, without its location data, needs no new permission, and cannot see your other photos. Remove Image deletes the copy.
 - **AMOLED Black theme (Android and iOS)** - A fourth Theme choice with a pure black keyboard for OLED screens. It uses the dark theme's text and icons, keeps the direction colors, and leaves the app's own screens in the normal dark theme.
 
 ### Typing Quality
 - **Double-Space for Period (Android and iOS)** - Two quick Space swipes after a word now type a period and a space, and the next letter is a capital when Auto-Capitalize is on. The new toggle in Settings, Input Mode, is on by default, also for people who update.
+- **Block a Word (Android and iOS)** - Long-press a suggestion and choose Block, and ERICK never suggests that word again, in any language. You can still type it. The new Blocked Words screen in Settings, Prediction, adds words, unblocks them, or clears the list.
+- **Learned Words (Android and iOS)** - The new Learned Words screen in Settings, Prediction, shows the words ERICK learned in each language and how often you typed them. You can search, add, delete, or clear them, and export them to a JSON file and import it on another device. The file is plain text, and ERICK never sends it: you choose where it goes.
+- **Spelling Corrections With Few Matches** - When ERICK has fewer than three suggestions for what you typed, it now also shows the corrections it found. Before, it left them out unless they filled all three places.
 
 ### Keyboard UI
+- **Number Pad (Android and iOS)** - The new `123` button in the top bar opens a number pad in the place of the dials: the digits, a period, a comma, and a backspace that speeds up when you hold it. A second page has more symbols. `ABC` goes back to the dials, and the keyboard height does not change. ERICK never learns a word or a number with digits from the number pad, so it does not store a PIN or suggest it later.
+- **Text and Dial Size (Android and iOS)** - New settings under Accessibility make the labels on the dials, the preview and the suggestions, and the dials themselves larger, each on its own. High Emphasis Preview gives the preview a strong border, dims the other labels while you use a dial, and makes the active character larger where the bar has room. A new screen in the app shows the result on real dials, also when the keyboard is not turned on yet. The keyboard keeps its height, and nothing changes until you choose a size.
 - **Keyboard Height (Android and iOS)** - A new slider in Settings, Appearance, sets the keyboard height from 75% to 150% in steps of 5%. The default, 100%, keeps the current size. The dials stay round, so in portrait on a phone, where they already fill the width, a taller keyboard adds space around them and does not make them larger.
+- **Room for Android's Keyboard Buttons (Android)** - The keyboard now ends above the hide and switch buttons that Android draws at the bottom of the screen. Before, they covered part of the bottom row.
 
 ### Feedback
 - **Vibration for Each Type of Action (Android and iOS)** - With **Haptic Feedback** on, **Customize Haptics** in the keyboard's settings sets letters, utility keys, suggestions, errors, mode changes and held delete to Off, Light, Medium or Strong. Each type has its own pattern, and supported controllers follow the same choices. On Android, letters and utility keys keep their earlier vibration by default. On iPhone, each type has its own feel, and letters are softer than before by default: set **Letters** to Strong for the former strength.

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.vatoo.erick.DialAreaLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/keyboard_content_container"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <LinearLayout
+        android:id="@+id/joystick_row"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:padding="8dp">
+
+        <com.vatoo.erick.JoystickView
+            android:id="@+id/left_joystick"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.10"
+            android:layout_marginEnd="8dp" />
+
+        <com.vatoo.erick.JoystickView
+            android:id="@+id/right_joystick"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.00"
+            android:layout_marginStart="8dp" />
+    </LinearLayout>
+</com.vatoo.erick.DialAreaLayout>

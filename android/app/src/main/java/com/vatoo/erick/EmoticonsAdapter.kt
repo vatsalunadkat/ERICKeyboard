@@ -25,11 +25,15 @@ class EmoticonsAdapter(
 ) : RecyclerView.Adapter<EmoticonsAdapter.EmojiCellViewHolder>() {
     private val items = mutableListOf<EmojiCellUiModel>()
 
-    var isDarkMode: Boolean = false
-        set(value) {
-            field = value
-            notifyDataSetChanged()
-        }
+    private var isDarkMode: Boolean = false
+    private var photoSurfaceColor: Int? = null
+
+    /** [photoSurfaceColor] is the surface behind a text over the user's photo, or null without a photo. */
+    fun setStyle(isDarkMode: Boolean, photoSurfaceColor: Int?) {
+        this.isDarkMode = isDarkMode
+        this.photoSurfaceColor = photoSurfaceColor
+        notifyDataSetChanged()
+    }
 
     fun submitItems(newItems: List<EmojiCellUiModel>) {
         items.clear()
@@ -56,7 +60,7 @@ class EmoticonsAdapter(
     }
 
     override fun onBindViewHolder(holder: EmojiCellViewHolder, position: Int) {
-        holder.bind(items[position], isDarkMode, onItemClick, onItemLongPress)
+        holder.bind(items[position], isDarkMode, photoSurfaceColor, onItemClick, onItemLongPress)
     }
 
     override fun getItemCount(): Int = items.size
@@ -65,6 +69,7 @@ class EmoticonsAdapter(
         fun bind(
             item: EmojiCellUiModel,
             isDarkMode: Boolean,
+            photoSurfaceColor: Int?,
             onItemClick: (EmojiCellUiModel) -> Unit,
             onItemLongPress: (TextView, EmojiCellUiModel) -> Unit,
         ) {
@@ -73,6 +78,7 @@ class EmoticonsAdapter(
             textView.textSize = if (item.isEmoticon) 16f else 24f
             textView.typeface = Typeface.DEFAULT
             textView.setTextColor(if (isDarkMode) Color.WHITE else Color.BLACK)
+            applyPhotoStyle(item, isDarkMode, photoSurfaceColor)
             textView.setOnClickListener { onItemClick(item) }
             textView.setOnLongClickListener {
                 if (!item.supportsTone) {
@@ -81,6 +87,27 @@ class EmoticonsAdapter(
                     onItemLongPress(textView, item)
                     true
                 }
+            }
+        }
+
+        /** Over a photo, an emoticon gets a surface like any other text. An emoji stays on the photo. */
+        private fun applyPhotoStyle(item: EmojiCellUiModel, isDarkMode: Boolean, photoSurfaceColor: Int?) {
+            val context = textView.context
+            if (photoSurfaceColor != null && item.isEmoticon) {
+                textView.background = insetSurface(
+                    color = photoSurfaceColor,
+                    cornerRadius = context.dpToPx(10).toFloat(),
+                    horizontalInset = context.dpToPx(2),
+                    verticalInset = context.dpToPx(2),
+                )
+            } else {
+                textView.setBackgroundResource(android.R.drawable.list_selector_background)
+            }
+            // White text without a surface needs a thin shadow
+            if (photoSurfaceColor != null && !item.isEmoticon && isDarkMode) {
+                textView.setShadowLayer(context.dpToPx(2).toFloat(), 0f, 0f, Color.BLACK)
+            } else {
+                textView.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
             }
         }
     }

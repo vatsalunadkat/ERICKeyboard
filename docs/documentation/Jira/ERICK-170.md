@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | In Progress |
 | **Type** | Story |
 | **Priority** | Low |
 | **Story Points** | 8 |
-| **Assignee** | Vatsal Unadkat |
+| **Assignee** | Samiksha Bisen |
 | **Sprint** | Backlog |
 | **Parent Epic** | ERICK-42 Keyboard UI & Visual Design |
 | **Labels** | feature, theme, ui, android, ios, settings, personalization |
@@ -125,6 +125,32 @@ Appearance
 - [ ] Performance: keyboard open/close time is not noticeably affected
 - [ ] Works on both Android and iOS
 - [ ] Emoji panel and other overlays (numpad if present) also show the background
+
+---
+
+## Implementation Notes
+
+- **Auto style:** Auto puts a light overlay on the photo in a light theme and a dark one in a dark theme. Section 2 above says the opposite, but an overlay in the color of the theme keeps the text readable.
+- The rules are in the shared `KeyboardBackground.kt`: limits, defaults, the Auto style, the warning, and the size of the stored copy.
+- ERICK stores two small JPEG copies, one without a blur and one as shown, without location or other photo data. They stay out of backups.
+- Android opens the system photo picker and needs no permission. On iOS only the app can choose and blur a photo, because a keyboard gets little memory. The keyboard's own settings can change the overlay and remove the image.
+- Over a photo, each text and button outside the dials has an almost solid surface. The dials do not change.
+- The setting has no "None" row: Remove Image does the same.
+- The boxes above are open until a check by hand on both platforms.
+
+### To do at the release
+
+`docs/privacy-policy.html` goes live as soon as it is merged, so it does not name the photo yet. At the release, add this paragraph under "Settings stored on your device" and set a new effective date:
+
+> If you choose a background image, ERICK also keeps a small copy of that one photo on your device, without its location data and outside backups. ERICK cannot see your other photos. "Remove Image" in the settings deletes the copy.
+
+Three other places say that ERICK stores no personal data, and a photo can be personal data. Change them at the same time (line numbers of the page without the new paragraph):
+
+- Line 171, "What the app does not collect": "does not collect, store, or send your typed text, passwords, personal data"
+- Line 213, "Data retention and deletion": "does not collect or store any personal data"
+- Lines 234 and 235, "International users": "no personal data is collected, processed, or stored"
+
+The privacy text inside both apps has the same sentence, "Does not store passwords or personal data", in all ten languages. It needs the same change (`MainSettingsContent.kt` on Android, `SettingsView.swift` of the app on iOS). The learned words can also hold personal data, such as names.
 
 ---
 

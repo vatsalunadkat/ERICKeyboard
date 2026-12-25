@@ -95,6 +95,19 @@ struct HelpView: View {
                 }
 
                 ExpandableHelpSection(
+                    title: erickText("Text and Dial Size", languageKey: keyboardLanguage),
+                    summary: erickText("Make the labels, the preview, or the dials larger in Settings, Accessibility.", languageKey: keyboardLanguage),
+                    isExpanded: binding(for: .displaySizes)
+                ) {
+                    HelpBullet(text: erickText("Choose a larger label size when the letters on the dials are hard to read.", languageKey: keyboardLanguage))
+                    HelpBullet(text: erickText("Choose a larger preview size when the characters or the suggestions in the top bar are hard to read.", languageKey: keyboardLanguage))
+                    HelpBullet(text: erickText("Choose a larger dial size when you often miss a direction.", languageKey: keyboardLanguage))
+                    HelpBullet(text: erickText("For the largest targets, turn on 6-Section Dial Mode. Its segments are larger than a dial size can make them.", languageKey: keyboardLanguage))
+                    HelpBullet(text: erickText("In One-Handed mode the sizes work the same way. High Emphasis Preview helps you see the locked row.", languageKey: keyboardLanguage))
+                    HelpBullet(text: erickText("With a controller you do not touch the dials, so a larger preview helps more than larger dials.", languageKey: keyboardLanguage))
+                }
+
+                ExpandableHelpSection(
                     title: erickText("Controller Typing", languageKey: keyboardLanguage),
                     summary: erickText("A controller mirrors the two dials with both analog sticks.", languageKey: keyboardLanguage),
                     isExpanded: binding(for: .controller)
@@ -160,6 +173,7 @@ private enum HelpSectionID: Hashable {
     case utility
     case modes
     case layouts
+    case displaySizes
     case controller
 }
 

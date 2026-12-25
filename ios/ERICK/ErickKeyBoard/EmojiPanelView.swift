@@ -87,6 +87,7 @@ struct EmojiPanelView: View {
     let recentEmojis: [String]
     let isDarkMode: Bool
     let isPureBlack: Bool
+    let hasPhoto: Bool
     let languageKey: String
     var onCommitText: (String) -> Void
     var onReturnToKeyboard: () -> Void
@@ -101,6 +102,7 @@ struct EmojiPanelView: View {
         recentEmojis: [String],
         isDarkMode: Bool,
         isPureBlack: Bool,
+        hasPhoto: Bool,
         languageKey: String,
         onCommitText: @escaping (String) -> Void,
         onReturnToKeyboard: @escaping () -> Void,
@@ -110,6 +112,7 @@ struct EmojiPanelView: View {
         self.recentEmojis = recentEmojis
         self.isDarkMode = isDarkMode
         self.isPureBlack = isPureBlack
+        self.hasPhoto = hasPhoto
         self.languageKey = languageKey
         self.onCommitText = onCommitText
         self.onReturnToKeyboard = onReturnToKeyboard
@@ -162,6 +165,7 @@ struct EmojiPanelView: View {
                                     isEmoticon: cell.isEmoticon,
                                     isDarkMode: isDarkMode,
                                     isPureBlack: isPureBlack,
+                                    hasPhoto: hasPhoto,
                                     onTap: {
                                         activeTonePicker = nil
                                         onCommitText(cell.committedText)

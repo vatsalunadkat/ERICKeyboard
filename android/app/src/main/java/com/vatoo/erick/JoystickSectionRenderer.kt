@@ -1,7 +1,6 @@
 package com.vatoo.erick
 
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import com.vatoo.erick.shared.ColorPaletteType
@@ -26,7 +25,8 @@ internal fun drawSixSectionLeftDial(
     activeSegmentPaint: Paint,
     segmentLinePaint: Paint,
     mainDirectionLinePaint: Paint,
-    borderPaint: Paint
+    borderPaint: Paint,
+    highEmphasis: Boolean
 ) {
     val outerBounds = RectF(centerX - baseRadius, centerY - baseRadius, centerX + baseRadius, centerY + baseRadius)
     val innerBounds = RectF(centerX - splitRadius, centerY - splitRadius, centerX + splitRadius, centerY + splitRadius)
@@ -46,6 +46,7 @@ internal fun drawSixSectionLeftDial(
         activeDirection = activeDirection,
         colorPaletteType = colorPaletteType,
         activeSegmentPaint = activeSegmentPaint,
+        highEmphasis = highEmphasis,
         useSixSectionPalette = true
     )
     drawLayerSegments(
@@ -61,6 +62,7 @@ internal fun drawSixSectionLeftDial(
         activeDirection = activeDirection,
         colorPaletteType = colorPaletteType,
         activeSegmentPaint = activeSegmentPaint,
+        highEmphasis = highEmphasis,
         useSixSectionPalette = true
     )
 
@@ -112,7 +114,8 @@ internal fun drawEightSectionLeftDial(
     activeSegmentPaint: Paint,
     segmentLinePaint: Paint,
     mainDirectionLinePaint: Paint,
-    borderPaint: Paint
+    borderPaint: Paint,
+    highEmphasis: Boolean
 ) {
     val outerBounds = RectF(centerX - baseRadius, centerY - baseRadius, centerX + baseRadius, centerY + baseRadius)
     val middleBounds = RectF(centerX - middleRingOuterRadius, centerY - middleRingOuterRadius, centerX + middleRingOuterRadius, centerY + middleRingOuterRadius)
@@ -133,6 +136,7 @@ internal fun drawEightSectionLeftDial(
         activeDirection = activeDirection,
         colorPaletteType = colorPaletteType,
         activeSegmentPaint = activeSegmentPaint,
+        highEmphasis = highEmphasis,
         useSixSectionPalette = false
     )
     drawLayerSegments(
@@ -148,6 +152,7 @@ internal fun drawEightSectionLeftDial(
         activeDirection = activeDirection,
         colorPaletteType = colorPaletteType,
         activeSegmentPaint = activeSegmentPaint,
+        highEmphasis = highEmphasis,
         useSixSectionPalette = false
     )
     drawLayerSegments(
@@ -163,6 +168,7 @@ internal fun drawEightSectionLeftDial(
         activeDirection = activeDirection,
         colorPaletteType = colorPaletteType,
         activeSegmentPaint = activeSegmentPaint,
+        highEmphasis = highEmphasis,
         useSixSectionPalette = false
     )
 
@@ -210,6 +216,7 @@ private fun drawLayerSegments(
     activeDirection: Direction,
     colorPaletteType: ColorPaletteType,
     activeSegmentPaint: Paint,
+    highEmphasis: Boolean,
     useSixSectionPalette: Boolean
 ) {
     for (i in directions.indices) {
@@ -219,12 +226,12 @@ private fun drawLayerSegments(
 
         for (j in 0 until blockCount) {
             val blockStart = startAngle + j * blockSweepAngle
-            val blockColor = colorForDirection(
+            val blockHex = colorHexForDirection(
                 direction = paletteDirections[paletteOffset + j],
                 colorPaletteType = colorPaletteType,
                 useSixSectionPalette = useSixSectionPalette
             )
-            activeSegmentPaint.color = if (isInactive) darkenColor(blockColor, 0.4f) else blockColor
+            activeSegmentPaint.color = segmentColor(blockHex, isInactive, highEmphasis)
             activeSegmentPaint.alpha = 255
             canvas.drawArc(bounds, blockStart, blockSweepAngle, true, activeSegmentPaint)
         }
@@ -345,17 +352,16 @@ private fun drawSectionBorders(
     }
 }
 
-private fun colorForDirection(
+private fun colorHexForDirection(
     direction: Direction,
     colorPaletteType: ColorPaletteType,
     useSixSectionPalette: Boolean
-): Int {
-    val colorHex = if (useSixSectionPalette) {
+): String {
+    return if (useSixSectionPalette) {
         ColorPalettes.getColorForDirectionHex6(direction, colorPaletteType)
     } else {
         ColorPalettes.getColorForDirectionHex(direction, colorPaletteType)
     }
-    return Color.parseColor(colorHex)
 }
 
 private fun boundaryAdjacentDirection(

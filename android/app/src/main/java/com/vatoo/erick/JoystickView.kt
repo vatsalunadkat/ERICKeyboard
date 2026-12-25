@@ -9,9 +9,11 @@ import android.util.AttributeSet
 import android.view.View
 import com.vatoo.erick.shared.ColorPaletteType
 import com.vatoo.erick.shared.ColorPalettes
+import com.vatoo.erick.shared.DialSizePreset
 import com.vatoo.erick.shared.Direction
 import com.vatoo.erick.shared.KeyboardMode
 import com.vatoo.erick.shared.LayoutType
+import com.vatoo.erick.shared.TextSizePreset
 import kotlin.math.atan2
 import kotlin.math.hypot
 
@@ -84,6 +86,28 @@ class JoystickView @JvmOverloads constructor(
             }
         }
     var sixSectionMode: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                invalidate()
+            }
+        }
+    var labelSize: TextSizePreset = TextSizePreset.DEFAULT
+        set(value) {
+            if (field != value) {
+                field = value
+                invalidate()
+            }
+        }
+    var dialSize: DialSizePreset = DialSizePreset.DEFAULT
+        set(value) {
+            if (field != value) {
+                field = value
+                updateRadii()
+                resetThumb()
+            }
+        }
+    var highEmphasis: Boolean = false
         set(value) {
             if (field != value) {
                 field = value
@@ -325,10 +349,17 @@ class JoystickView @JvmOverloads constructor(
         super.onSizeChanged(w, h, oldw, oldh)
         centerX = w / 2f
         centerY = h / 2f
-        baseRadius = (Math.min(w, h) / 2f) * 0.90f
-        thumbRadius = baseRadius * 0.22f
+        updateRadii()
 
         resetThumb()
+    }
+
+    private fun updateRadii() {
+        val frameRadius = Math.min(width, height) / 2f
+        val fill = dialSize.fillFraction(DEFAULT_FILL, LARGEST_FILL)
+        // The view clips what it draws, so the outer half of the border needs a place inside the frame
+        baseRadius = minOf(frameRadius * fill, frameRadius - borderPaint.strokeWidth / 2f).coerceAtLeast(0f)
+        thumbRadius = baseRadius * 0.22f
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -340,6 +371,7 @@ class JoystickView @JvmOverloads constructor(
                 centerX = centerX,
                 centerY = centerY,
                 baseRadius = baseRadius,
+                thumbRadius = thumbRadius,
                 sixSectionMode = sixSectionMode,
                 directions = directions,
                 directions6 = directions6Drawing,
@@ -350,7 +382,9 @@ class JoystickView @JvmOverloads constructor(
                 rightSegmentLinePaint = rightSegmentLinePaint,
                 labelTextPaint = labelTextPaint,
                 iconStrokePaint = iconStrokePaint,
-                iconFillPaint = iconFillPaint
+                iconFillPaint = iconFillPaint,
+                labelScale = labelSize.labelScale,
+                highEmphasis = highEmphasis
             )
         } else if (sixSectionMode) {
             // Left Dial: 6-Section Mode — 2 Concentric Layers with 3 blocks each per section
@@ -373,7 +407,8 @@ class JoystickView @JvmOverloads constructor(
                 activeSegmentPaint = activeSegmentPaint,
                 segmentLinePaint = segmentLinePaint,
                 mainDirectionLinePaint = mainDirectionLinePaint,
-                borderPaint = borderPaint
+                borderPaint = borderPaint,
+                highEmphasis = highEmphasis
             )
 
             // 7. Draw Characters
@@ -391,6 +426,7 @@ class JoystickView @JvmOverloads constructor(
                 canvas = canvas,
                 centerX = centerX,
                 centerY = centerY,
+                thumbRadius = thumbRadius,
                 innerHoleRadius = innerHoleRadius,
                 splitRadius = r1,
                 baseRadius = baseRadius,
@@ -399,7 +435,9 @@ class JoystickView @JvmOverloads constructor(
                 currentCharsMap = currentCharsMap,
                 activeDirection = activeDirection,
                 colorPaletteType = colorPaletteType,
-                charTextPaint = charTextPaint
+                charTextPaint = charTextPaint,
+                labelScale = labelSize.labelScale,
+                highEmphasis = highEmphasis
             )
         } else {
             // Left Dial: 3 Concentric Layers with discrete blocks
@@ -425,7 +463,8 @@ class JoystickView @JvmOverloads constructor(
                 activeSegmentPaint = activeSegmentPaint,
                 segmentLinePaint = segmentLinePaint,
                 mainDirectionLinePaint = mainDirectionLinePaint,
-                borderPaint = borderPaint
+                borderPaint = borderPaint,
+                highEmphasis = highEmphasis
             )
 
             // 8. Draw Characters
@@ -441,6 +480,7 @@ class JoystickView @JvmOverloads constructor(
                 canvas = canvas,
                 centerX = centerX,
                 centerY = centerY,
+                thumbRadius = thumbRadius,
                 innerHoleRadius = innerHoleRadius,
                 innerRingOuterRadius = r1,
                 middleRingOuterRadius = r2,
@@ -450,7 +490,9 @@ class JoystickView @JvmOverloads constructor(
                 currentCharsMap = currentCharsMap,
                 activeDirection = activeDirection,
                 colorPaletteType = colorPaletteType,
-                charTextPaint = charTextPaint
+                charTextPaint = charTextPaint,
+                labelScale = labelSize.labelScale,
+                highEmphasis = highEmphasis
             )
         }
 
@@ -555,5 +597,9 @@ class JoystickView @JvmOverloads constructor(
 
     private companion object {
         val DIAL_BASE_COLOR = Color.parseColor("#121212")
+
+        /** The parts of its frame that the dial fills at the smallest and at the largest dial size. */
+        const val DEFAULT_FILL = 0.90f
+        const val LARGEST_FILL = 0.98f
     }
 }

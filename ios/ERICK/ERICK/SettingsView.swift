@@ -5,6 +5,8 @@ struct SettingsView: View {
     static let appGroupDefaults = UserDefaults(suiteName: "group.com.vatoo.erick") ?? .standard
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @StateObject private var backgroundImage = BackgroundImageModel()
 
     @AppStorage("layout_type", store: SettingsView.appGroupDefaults) private var layoutType: String = "logical"
     @AppStorage("dark_theme", store: SettingsView.appGroupDefaults) private var darkTheme: Bool = false
@@ -91,6 +93,8 @@ struct SettingsView: View {
                 }
                 // A menu: four labels do not fit a segmented control on a small phone
                 .pickerStyle(.menu)
+
+                BackgroundImageSection(model: backgroundImage, languageKey: keyboardLanguage, isDarkTheme: isKeyboardThemeDark)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(erickText("Keyboard Height", languageKey: keyboardLanguage)): \(keyboardHeightPercentage)%")
@@ -180,6 +184,10 @@ struct SettingsView: View {
                 }
 
                 Toggle(erickText("Left-Handed Mode", languageKey: keyboardLanguage), isOn: $leftHandedMode)
+
+                NavigationLink(erickText("Text and Dial Size", languageKey: keyboardLanguage)) {
+                    TextAndDialSizeView()
+                }
             }
 
             Section(
@@ -243,6 +251,15 @@ struct SettingsView: View {
                 }
             }
 
+            Section(header: Text(erickText("Prediction", languageKey: keyboardLanguage))) {
+                NavigationLink(erickText("Blocked Words", languageKey: keyboardLanguage)) {
+                    BlockedWordsView()
+                }
+                NavigationLink(erickText("Learned Words", languageKey: keyboardLanguage)) {
+                    LearnedWordsView()
+                }
+            }
+
             Section(header: Text(erickText("Privacy & Security", languageKey: keyboardLanguage))) {
                 Button {
                     infoSheet = .privacy
@@ -257,6 +274,7 @@ struct SettingsView: View {
                 }
             }
         }
+        .modifier(BackgroundImageUpdates(model: backgroundImage, languageKey: keyboardLanguage))
         .navigationTitle(recoverableEnglishTitle(for: keyboardLanguage, english: "Keyboard Settings"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -275,6 +293,14 @@ struct SettingsView: View {
         }
         .sheet(item: $infoSheet) { sheet in
             SettingsInfoSheetView(sheet: sheet, languageKey: keyboardLanguage)
+        }
+    }
+
+    private var isKeyboardThemeDark: Bool {
+        switch themeMode {
+        case "dark", "amoled": return true
+        case "light": return false
+        default: return colorScheme == .dark
         }
     }
 
@@ -360,7 +386,7 @@ private struct SettingsInfoSheetView: View {
                         SettingsBulletRow(text: erickText("It does not collect the text you type", languageKey: languageKey))
                         SettingsBulletRow(text: erickText("It does not store passwords or personal data", languageKey: languageKey))
                         SettingsBulletRow(text: erickText("It does not transmit typing data from your device", languageKey: languageKey))
-                        SettingsBulletRow(text: erickText("It stores only keyboard preferences locally", languageKey: languageKey))
+                        SettingsBulletRow(text: erickText("It stores only keyboard preferences and your background image locally", languageKey: languageKey))
                         SettingsBulletRow(text: erickText("It requests no internet permission for typing data", languageKey: languageKey))
                         SettingsBulletRow(text: erickText("The project is open source for inspection", languageKey: languageKey))
                     }
@@ -843,39 +869,8 @@ private func settingsLanguageSelfDisplayName(for keyboardLanguage: String) -> St
     }
 }
 
-private func bilingualSettingsLanguageDisplayName(for keyboardLanguage: String) -> String {
+func bilingualSettingsLanguageDisplayName(for keyboardLanguage: String) -> String {
     let selfName = settingsLanguageSelfDisplayName(for: keyboardLanguage)
     let englishName = englishLanguageDisplayName(for: keyboardLanguage)
     return selfName.caseInsensitiveCompare(englishName) == .orderedSame ? englishName : "\(selfName) (\(englishName))"
-}
-
-extension Color {
-    init(hex: String) {
-        let hexValue = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
-        var int: UInt64 = 0
-        Scanner(string: hexValue).scanHexInt64(&int)
-        let a: UInt64
-        let r: UInt64
-        let g: UInt64
-        let b: UInt64
-
-        switch hexValue.count {
-        case 3:
-            (a, r, g, b) = (255, (int >> 8) * 17, (int >> 4 & 0xF) * 17, (int & 0xF) * 17)
-        case 6:
-            (a, r, g, b) = (255, int >> 16, int >> 8 & 0xFF, int & 0xFF)
-        case 8:
-            (a, r, g, b) = (int >> 24, int >> 16 & 0xFF, int >> 8 & 0xFF, int & 0xFF)
-        default:
-            (a, r, g, b) = (1, 1, 1, 0)
-        }
-
-        self.init(
-            .sRGB,
-            red: Double(r) / 255,
-            green: Double(g) / 255,
-            blue: Double(b) / 255,
-            opacity: Double(a) / 255
-        )
-    }
 }

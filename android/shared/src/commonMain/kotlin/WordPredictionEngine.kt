@@ -12,12 +12,11 @@ class WordPredictionEngine {
     private var wordCount = 0
     // Bigram map: previousWord -> nextWord -> frequency
     private val bigrams = mutableMapOf<String, MutableMap<String, Int>>()
-    private val learnedWordFrequencies = mutableMapOf<String, Int>()
-    private val userDictionaryWords = mutableSetOf<String>()
-    private val learnedBigrams = mutableMapOf<String, MutableMap<String, Int>>()
+    private var learned = LearnedProfile()
     // Default suggestions when no context is available
     private var defaultSuggestions = listOf("I", "The", "Hello")
     private var activeDomain: PredictionDomain = PredictionDomain.GENERAL
+    private var blockedWords = emptySet<String>()
 
     // ── Trie data structure ──
 
@@ -51,9 +50,9 @@ class WordPredictionEngine {
         val normalized = normalizeWord(word)
         if (normalized.isBlank()) return
         insert(normalized, frequency = 1)
-        learnedWordFrequencies[normalized] = (learnedWordFrequencies[normalized] ?: 0) + count.coerceAtLeast(1)
+        learned.wordCounts[normalized] = (learned.wordCounts[normalized] ?: 0) + count.coerceAtLeast(1)
         if (userAdded) {
-            userDictionaryWords += normalized
+            learned.addedWords += normalized
         }
     }
 
@@ -65,13 +64,20 @@ class WordPredictionEngine {
         val previous = normalizeWord(previousWord)
         val next = normalizeWord(nextWord)
         if (previous.isBlank() || next.isBlank()) return
-        val map = learnedBigrams.getOrPut(previous) { mutableMapOf() }
+        val map = learned.pairCounts.getOrPut(previous) { mutableMapOf() }
         map[next] = (map[next] ?: 0) + count.coerceAtLeast(1)
     }
 
     fun setPredictionDomain(domain: PredictionDomain) {
         activeDomain = domain
     }
+
+    /** Replaces the words that no suggestion may show. They stay in the dictionary and the learned profile. */
+    fun setBlockedWords(words: Set<String>) {
+        blockedWords = words.mapNotNull(WordBlocklist::normalize).toSet()
+    }
+
+    private fun isBlocked(word: String): Boolean = word.lowercase() in blockedWords
 
     fun contains(word: String): Boolean {
         val lower = word.lowercase().trim()
@@ -119,7 +125,7 @@ class WordPredictionEngine {
         maxCollect: Int
     ) {
         if (results.size >= maxCollect) return
-        if (node.isWord) {
+        if (node.isWord && !isBlocked(current.toString())) {
             results.add(current.toString() to node.frequency)
         }
         // Visit children in alphabetical order for deterministic results
@@ -142,8 +148,8 @@ class WordPredictionEngine {
         if (word.isBlank()) return emptyList()
         val lower = word.lowercase().trim()
 
-        // If the word is already correct, no corrections needed
-        if (contains(lower)) return emptyList()
+        // If the word is already correct, no corrections needed. A blocked word may be a learned typo.
+        if (contains(lower) && !isBlocked(lower)) return emptyList()
 
         val candidates = mutableListOf<Pair<String, Int>>() // word -> frequency
         collectCorrectionCandidates(root, StringBuilder(), lower, maxDistance, candidates)
@@ -169,7 +175,7 @@ class WordPredictionEngine {
     ) {
         if (node.isWord) {
             val dist = editDistance(current.toString(), target)
-            if (dist <= maxDistance) {
+            if (dist <= maxDistance && !isBlocked(current.toString())) {
                 results.add(current.toString() to node.frequency)
             }
         }
@@ -204,11 +210,10 @@ class WordPredictionEngine {
             val completionSet = completions.toSet()
             val corrections = getCorrections(lower, limit, maxDistance = 1)
                 .filter { it !in completionSet && it != lower }
-            val combined = (completions + corrections).take(limit)
-            if (combined.size >= limit) return combined
+            return (completions + corrections).take(limit)
         }
 
-        return completions.take(limit)
+        return completions
     }
 
     /**
@@ -221,12 +226,13 @@ class WordPredictionEngine {
         bigrams[lower]?.forEach { (word, frequency) ->
             combined[word] = frequency
         }
-        learnedBigrams[lower]?.forEach { (word, frequency) ->
+        learned.pairCounts[lower]?.forEach { (word, frequency) ->
             combined[word] = (combined[word] ?: 0) + (frequency * 1_000)
         }
         domainPacks[activeDomain]?.nextWordBoosts?.get(lower)?.forEach { (word, frequency) ->
             combined[word] = (combined[word] ?: 0) + frequency
         }
+        combined.keys.removeAll(::isBlocked)
         if (combined.isEmpty()) return getDefaultSuggestions(limit)
         return combined.entries
             .sortedByDescending { it.value }
@@ -241,80 +247,17 @@ class WordPredictionEngine {
     fun getDefaultSuggestions(limit: Int = 3): List<String> {
         return (domainPacks[activeDomain]?.defaultSuggestions.orEmpty() + defaultSuggestions)
             .distinct()
+            .filterNot(::isBlocked)
             .take(limit)
     }
 
-    fun exportLearnedProfile(): String {
-        val wordLines = learnedWordFrequencies.keys
-            .sorted()
-            .map { word ->
-                val learnedCount = learnedWordFrequencies[word] ?: 0
-                val userFlag = if (word in userDictionaryWords) 1 else 0
-                "$word\t$learnedCount\t$userFlag"
-            }
+    internal fun hasLearned(word: String): Boolean = word in learned.wordCounts
 
-        val bigramLines = learnedBigrams.keys
-            .sorted()
-            .flatMap { previousWord ->
-                learnedBigrams[previousWord].orEmpty()
-                    .entries
-                    .sortedBy { it.key }
-                    .map { entry -> "$previousWord\t${entry.key}\t${entry.value}" }
-            }
-
-        return buildString {
-            appendLine("[meta]")
-            appendLine("version\t2")
-            appendLine("[words]")
-            wordLines.forEach { appendLine(it) }
-            appendLine("[bigrams]")
-            bigramLines.forEach { appendLine(it) }
-        }
-    }
+    fun exportLearnedProfile(): String = learned.serialize()
 
     fun importLearnedProfile(serializedProfile: String) {
-        learnedWordFrequencies.clear()
-        userDictionaryWords.clear()
-        learnedBigrams.clear()
-
-        var currentSection = ""
-        serializedProfile.lineSequence().forEach { rawLine ->
-            val line = rawLine.trim()
-            when {
-                line.isEmpty() -> Unit
-                line == "[meta]" -> currentSection = "meta"
-                line == "[words]" -> currentSection = "words"
-                line == "[bigrams]" -> currentSection = "bigrams"
-                currentSection == "meta" -> Unit
-                currentSection == "words" -> {
-                    val parts = line.split('\t')
-                    if (parts.size >= 3) {
-                        val word = parts[0]
-                        val learnedCount = parts[1].toIntOrNull() ?: 0
-                        val userFlag = parts[2] == "1"
-                        if (word.isNotBlank() && learnedCount > 0) {
-                            insert(word, frequency = 1)
-                            learnedWordFrequencies[word] = learnedCount
-                            if (userFlag) {
-                                userDictionaryWords += word
-                            }
-                        }
-                    }
-                }
-                currentSection == "bigrams" -> {
-                    val parts = line.split('\t')
-                    if (parts.size >= 3) {
-                        val previousWord = parts[0]
-                        val nextWord = parts[1]
-                        val frequency = parts[2].toIntOrNull() ?: 0
-                        if (previousWord.isNotBlank() && nextWord.isNotBlank() && frequency > 0) {
-                            val map = learnedBigrams.getOrPut(previousWord) { mutableMapOf() }
-                            map[nextWord] = frequency
-                        }
-                    }
-                }
-            }
-        }
+        learned = LearnedProfile.parse(serializedProfile)
+        learned.wordCounts.keys.forEach { insert(it, frequency = 1) }
     }
 
     private fun normalizeWord(word: String): String {
@@ -322,8 +265,8 @@ class WordPredictionEngine {
     }
 
     private fun scoreWordCandidate(word: String, baseFrequency: Int, exactMatch: Boolean): Int {
-        val learnedFrequency = learnedWordFrequencies[word] ?: 0
-        val userBoost = if (word in userDictionaryWords) 50_000 else 0
+        val learnedFrequency = learned.wordCounts[word] ?: 0
+        val userBoost = if (word in learned.addedWords) 50_000 else 0
         val exactBoost = if (exactMatch) 20_000 else 0
         val domainBoost = domainPacks[activeDomain]?.wordBoosts?.get(word) ?: 0
         return exactBoost + userBoost + domainBoost + (learnedFrequency * 1_000) + baseFrequency

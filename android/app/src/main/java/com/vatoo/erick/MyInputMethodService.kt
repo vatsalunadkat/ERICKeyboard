@@ -8,12 +8,10 @@ import android.view.View
 import android.view.InputDevice
 import kotlin.math.abs
 import android.text.InputType
-import kotlin.math.roundToInt
 import android.view.inputmethod.EditorInfo
-import com.vatoo.erick.shared.ColorEntry
-import com.vatoo.erick.shared.ColorPaletteType
 import com.vatoo.erick.shared.CustomLayoutManager
 import com.vatoo.erick.shared.DialSectionMode
+import com.vatoo.erick.shared.DialSizePreset
 import com.vatoo.erick.shared.HapticLevel
 import com.vatoo.erick.shared.HapticType
 import com.vatoo.erick.shared.InputAction
@@ -24,6 +22,7 @@ import com.vatoo.erick.shared.KeyboardLanguage
 import com.vatoo.erick.shared.KeyboardStateMachine
 import com.vatoo.erick.shared.LayoutType
 import com.vatoo.erick.shared.PredictionDomain
+import com.vatoo.erick.shared.TextSizePreset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,19 +38,21 @@ import android.widget.ImageButton
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.content.res.ColorStateList
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.RippleDrawable
 import android.util.TypedValue
-import android.view.Gravity
-import android.view.animation.AccelerateDecelerateInterpolator
-import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import com.vatoo.erick.shared.ColorPalettes
 import com.vatoo.erick.shared.Direction
 import com.vatoo.erick.shared.KeyboardMode
+import com.vatoo.erick.shared.NumpadKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -59,22 +60,30 @@ import kotlinx.coroutines.launch
 // Note: If this shows red, use Alt+Enter to import classes from the Shared module (InputAction, KeyboardStateMachine, etc.)
 
 class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
-
+    private lateinit var backgroundView: KeyboardBackgroundView
     private lateinit var leftJoystick: JoystickView
     private lateinit var rightJoystick: JoystickView
     private lateinit var previewContainer: FrameLayout
     private lateinit var keyboardContentContainer: DialAreaLayout
     private lateinit var joystickRow: LinearLayout
-    private lateinit var previewCapsule: LinearLayout
+    private lateinit var previewCapsule: LivePreviewView
     private lateinit var shiftIndicator: TextView
     private lateinit var emojiButton: TextView
     private lateinit var emojiPanel: EmojiPanelView
+    private lateinit var numpadButton: TextView
+    private lateinit var numpadPanel: NumpadPanelView
     private lateinit var suggestionBar: LinearLayout
     private lateinit var suggestionLabel: TextView
     private lateinit var suggestion1: TextView
     private lateinit var suggestion2: TextView
     private lateinit var suggestion3: TextView
-    private var lastHighlightedIndex: Int = -1
+    private lateinit var blockPrompt: LinearLayout
+    private lateinit var blockPromptText: TextView
+    private lateinit var blockPromptConfirm: TextView
+    private lateinit var blockPromptCancel: TextView
+    // The suggestion the bar asks about, and the timer that runs while the bar shows "Blocked"
+    private var wordToBlock: String? = null
+    private var blockedMessageJob: Job? = null
     private var pendingSuggestions: List<String> = emptyList()
     private var currentPredictionDomain: PredictionDomain = PredictionDomain.GENERAL
     private var currentLanguageKey: String = PreferencesManager.LANGUAGE_ENGLISH
@@ -105,6 +114,13 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     private var currentThemeMode: String = PreferencesManager.THEME_SYSTEM
     private var currentFontPreference: String = PreferencesManager.FONT_SYSTEM
     private var keyboardHeightScale: Float = KeyboardHeightScale.DEFAULT
+    // The photo stays in memory, and the file is only read again when the version in the settings changes
+    private var backgroundImage = BackgroundImageSettings()
+    private var backgroundPhoto: Bitmap? = null
+    private var labelSize: TextSizePreset = TextSizePreset.DEFAULT
+    private var previewSize: TextSizePreset = TextSizePreset.DEFAULT
+    private var dialSize: DialSizePreset = DialSizePreset.DEFAULT
+    private var highEmphasisPreview: Boolean = false
     private var keyboardRootView: View? = null
     private var hapticEnabled: Boolean = false
     private var hapticLevels: Map<HapticType, HapticLevel> = emptyMap()
@@ -114,9 +130,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     private val audioManager: AudioManager by lazy {
         getSystemService(AUDIO_SERVICE) as AudioManager
     }
-    private val predictionProfilePreferences by lazy {
-        getSharedPreferences("prediction_profile", MODE_PRIVATE)
-    }
+    private val predictionProfileStore by lazy { PredictionProfileStore(this) }
 
     override fun onCreate() {
         super.onCreate()
@@ -136,11 +150,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         preferencesManager.layoutType.combine(preferencesManager.customLayoutId) { layout, customId ->
             Pair(layout, customId)
         }.onEach { (layout, customId) ->
-            val layoutType = when (layout) {
-                PreferencesManager.LAYOUT_EFFICIENCY -> LayoutType.EFFICIENCY
-                PreferencesManager.LAYOUT_CUSTOM -> LayoutType.CUSTOM
-                else -> LayoutType.LOGICAL
-            }
+            val layoutType = layoutTypeFor(layout)
             stateMachine.setLayoutType(layoutType)
             if (layoutType == LayoutType.CUSTOM && customId.isNotEmpty()) {
                 customLayoutManager.loadAll()  // Reload in case layouts were edited in settings
@@ -180,20 +190,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         }.launchIn(serviceScope)
 
         preferencesManager.colorblindMode.combine(preferencesManager.colorPalette) { enabled, palette ->
-            if (enabled) {
-                when (palette) {
-                    PreferencesManager.PALETTE_DEUTERANOPIA -> ColorPaletteType.DEUTERANOPIA
-                    PreferencesManager.PALETTE_PROTANOPIA -> ColorPaletteType.PROTANOPIA
-                    PreferencesManager.PALETTE_TRITANOPIA -> ColorPaletteType.TRITANOPIA
-                    else -> ColorPaletteType.OKABE_ITO
-                }
-            } else {
-                when (palette) {
-                    PreferencesManager.PALETTE_PASTEL -> ColorPaletteType.PASTEL
-                    PreferencesManager.PALETTE_CUSTOM -> ColorPaletteType.CUSTOM
-                    else -> ColorPaletteType.DEFAULT
-                }
-            }
+            paletteTypeFor(enabled, palette)
         }.onEach { paletteType ->
             stateMachine.setColorPalette(paletteType)
             if (::leftJoystick.isInitialized) leftJoystick.colorPaletteType = paletteType
@@ -202,17 +199,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
         // Monitor custom palette color changes
         preferencesManager.customPaletteColors.onEach { colorsStr ->
-            val hexList = colorsStr.split(",").map { it.trim() }
-            val names = listOf("Color 1", "Color 2", "Color 3", "Color 4", "Color 5", "Color 6", "Color 7", "Color 8")
-            val entries = hexList.mapIndexed { i, hex ->
-                ColorEntry(names.getOrElse(i) { "Color ${i + 1}" }, hex)
-            }
-            if (entries.size == 8) {
-                ColorPalettes.setCustomPalette(entries)
-            }
-            if (entries.size >= 6) {
-                ColorPalettes.setCustomPalette6(entries.take(6))
-            }
+            applyCustomPalette(colorsStr)
             if (::leftJoystick.isInitialized) leftJoystick.invalidate()
             if (::rightJoystick.isInitialized) rightJoystick.invalidate()
         }.launchIn(serviceScope)
@@ -220,6 +207,16 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         // Monitor theme mode changes
         preferencesManager.themeMode.onEach { mode ->
             currentThemeMode = mode
+            applyKeyboardTheme()
+        }.launchIn(serviceScope)
+
+        // Monitor the photo behind the keyboard and its overlay
+        val backgroundImageStore = BackgroundImageStore(this, preferencesManager)
+        preferencesManager.backgroundImage.onEach { settings ->
+            if (settings.version != backgroundImage.version) {
+                backgroundPhoto = backgroundImageStore.loadShownPhoto(settings.version)
+            }
+            backgroundImage = settings
             applyKeyboardTheme()
         }.launchIn(serviceScope)
 
@@ -235,6 +232,24 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             if (::keyboardContentContainer.isInitialized) keyboardContentContainer.heightScale = scale
         }.launchIn(serviceScope)
 
+        // Monitor the display sizes
+        preferencesManager.labelSize.onEach { size ->
+            labelSize = size
+            applyDisplaySizes()
+        }.launchIn(serviceScope)
+        preferencesManager.previewSize.onEach { size ->
+            previewSize = size
+            applyDisplaySizes()
+        }.launchIn(serviceScope)
+        preferencesManager.dialSize.onEach { size ->
+            dialSize = size
+            applyDisplaySizes()
+        }.launchIn(serviceScope)
+        preferencesManager.highEmphasisPreview.onEach { enabled ->
+            highEmphasisPreview = enabled
+            applyDisplaySizes()
+        }.launchIn(serviceScope)
+
         // Monitor haptic + sound preferences
         preferencesManager.hapticFeedback.onEach { hapticEnabled = it }.launchIn(serviceScope)
         preferencesManager.hapticLevels.onEach { hapticLevels = it }.launchIn(serviceScope)
@@ -246,6 +261,9 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         preferencesManager.doubleSpacePeriod.onEach { enabled ->
             doubleSpacePeriodPreference = enabled
             applyDoubleSpacePeriod()
+        }.launchIn(serviceScope)
+        preferencesManager.blockedWords.onEach { words ->
+            stateMachine.setBlockedWords(words)
         }.launchIn(serviceScope)
 
         // Monitor 6-section dial mode preference
@@ -287,10 +305,14 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                 else -> KeyboardLanguage.ENGLISH
             }
             stateMachine.setKeyboardLanguage(keyboardLanguage)
-            if (::suggestionBar.isInitialized) updateSuggestionBar()
+            if (::suggestionBar.isInitialized) {
+                updateBlockActionLabels()
+                updateSuggestionBar()
+            }
             if (::emojiPanel.isInitialized) {
                 emojiPanel.setLanguageKey(languageKey)
-                updateEmojiModeUi(stateMachine.currentMode)
+                numpadPanel.setLanguageKey(languageKey)
+                updatePanelUi(stateMachine.currentMode)
             }
         }.launchIn(serviceScope)
 
@@ -330,6 +352,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     override fun onCreateInputView(): View {
         val view = layoutInflater.inflate(R.layout.keyboard_simple, null)
 
+        backgroundView = view.findViewById(R.id.keyboard_background_photo)
         leftJoystick = view.findViewById(R.id.left_joystick)
         rightJoystick = view.findViewById(R.id.right_joystick)
 
@@ -369,11 +392,16 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         previewCapsule = view.findViewById(R.id.live_preview_capsule)
         shiftIndicator = view.findViewById(R.id.shift_indicator)
         emojiButton = view.findViewById(R.id.btn_emoji)
+        numpadButton = view.findViewById(R.id.btn_numpad)
         suggestionBar = view.findViewById(R.id.suggestion_bar)
         suggestionLabel = view.findViewById(R.id.suggestion_label)
         suggestion1 = view.findViewById(R.id.suggestion_1)
         suggestion2 = view.findViewById(R.id.suggestion_2)
         suggestion3 = view.findViewById(R.id.suggestion_3)
+        blockPrompt = view.findViewById(R.id.block_prompt)
+        blockPromptText = view.findViewById(R.id.block_prompt_text)
+        blockPromptConfirm = view.findViewById(R.id.block_prompt_confirm)
+        blockPromptCancel = view.findViewById(R.id.block_prompt_cancel)
 
         emojiPanel = EmojiPanelView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
@@ -405,18 +433,51 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             })
         }
         keyboardContentContainer.addView(emojiPanel)
+
+        numpadPanel = NumpadPanelView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
+            )
+            visibility = View.GONE
+            setLanguageKey(currentLanguageKey)
+            setListener(object : NumpadPanelView.Listener {
+                override fun onKey(key: NumpadKey) = stateMachine.commitNumpadKey(key)
+
+                override fun onBackspacePressStarted() = stateMachine.pressNumpadBackspace()
+
+                override fun onBackspacePressEnded() = stateMachine.releaseNumpadBackspace()
+
+                override fun onBackspacePressCancelled() = stateMachine.cancelNumpadBackspace()
+            })
+        }
+        keyboardContentContainer.addView(numpadPanel)
         keyboardContentContainer.post {
-            updateEmojiModeUi(stateMachine.currentMode)
+            updatePanelUi(stateMachine.currentMode)
         }
 
         // Wire suggestion tap handlers
         suggestion1.setOnClickListener { onSuggestionTapped(0) }
         suggestion2.setOnClickListener { onSuggestionTapped(1) }
         suggestion3.setOnClickListener { onSuggestionTapped(2) }
+        suggestion1.setOnLongClickListener { askToBlockSuggestion(0) }
+        suggestion2.setOnLongClickListener { askToBlockSuggestion(1) }
+        suggestion3.setOnLongClickListener { askToBlockSuggestion(2) }
+        updateBlockActionLabels()
+        blockPromptConfirm.setOnClickListener { blockWord() }
+        blockPromptCancel.setOnClickListener {
+            dismissBlockPrompt()
+            updateSuggestionBar()
+        }
 
         keyboardRootView = view
         applyKeyboardTheme()
         applyKeyboardFont()
+        applyDisplaySizes()
+        // The texts in the top bar are fitted to its width
+        previewContainer.addOnLayoutChangeListener { bar, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) bar.post { updateLivePreview() }
+        }
 
         leftJoystick.setOnTouchListener { v, event ->
             v.performClick()
@@ -434,6 +495,10 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             stateMachine.toggleEmojiPanel()
         }
 
+        numpadButton.setOnClickListener {
+            stateMachine.toggleNumpad()
+        }
+
         //Setting
         val settingsBtn = view.findViewById<ImageButton>(R.id.btn_settings)
         settingsBtn?.setOnClickListener {
@@ -443,9 +508,12 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             startActivity(intent)
         }
 
-        // Add bottom padding for 3-button navigation bar overlap
+        // Keep the keyboard above the navigation bar and above the hide and switch buttons that Android draws there
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
-            val navBarInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            // Android reports the bar with those two buttons as a caption bar
+            val navBarInsets = insets.getInsets(
+                WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.captionBar()
+            )
             v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, navBarInsets.bottom)
             insets
         }
@@ -469,7 +537,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             val effectiveLeftY = if (controllerYAxisInverted) -leftY else leftY
             val effectiveRightY = if (controllerYAxisInverted) -rightY else rightY
 
-            if (stateMachine.currentMode == KeyboardMode.EMOJI) {
+            if (stateMachine.isPanelOpen()) {
                 leftJoystick.resetThumb()
                 rightJoystick.resetThumb()
                 updateLivePreview()
@@ -537,7 +605,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
     // --- Core: translate Android touch events and dispatch to the state machine ---
     private fun dispatchTouchToStateMachine(event: MotionEvent, isLeft: Boolean, joystick: JoystickView) {
-        if (stateMachine.currentMode == KeyboardMode.EMOJI) {
+        if (stateMachine.isPanelOpen()) {
             joystick.resetThumb()
             updateLivePreview()
             return
@@ -574,16 +642,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         updateLivePreview()
     }
 
-    private fun isEffectiveDarkMode(): Boolean {
-        return when (currentThemeMode) {
-            PreferencesManager.THEME_DARK, PreferencesManager.THEME_AMOLED -> true
-            PreferencesManager.THEME_LIGHT -> false
-            else -> {
-                val nightMode = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
-                nightMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
-            }
-        }
-    }
+    private fun isEffectiveDarkMode(): Boolean = isDarkTheme(this, currentThemeMode)
 
     private fun isPureBlackTheme(): Boolean = currentThemeMode == PreferencesManager.THEME_AMOLED
 
@@ -591,38 +650,24 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         val root = keyboardRootView ?: return
         val isDark = isEffectiveDarkMode()
         val isPureBlack = isPureBlackTheme()
+        val hasPhoto = backgroundPhoto != null
 
         // Keyboard background
-        root.setBackgroundColor(
-            when {
-                isPureBlack -> AmoledColors.BACKGROUND
-                isDark -> Color.parseColor("#1E1E1E")
-                else -> Color.parseColor("#ECEFF1")
-            },
-        )
+        root.setBackgroundColor(keyboardBackgroundColor(isDark, isPureBlack))
+        backgroundView.show(backgroundPhoto, backgroundOverlayColor(backgroundImage, isDark))
 
-        // Preview capsule background
-        if (::previewCapsule.isInitialized) {
-            previewCapsule.background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                cornerRadius = 999f * resources.displayMetrics.density
-                setColor(
-                    when {
-                        isPureBlack -> AmoledColors.RAISED
-                        isDark -> Color.argb(245, 50, 50, 50)
-                        else -> Color.argb(245, 255, 255, 255)
-                    },
-                )
-            }
-            // Rebuild preview views so stroke color matches new theme
-            previewCapsule.removeAllViews()
-        }
+        if (::previewCapsule.isInitialized) previewCapsule.setTheme(isDark, isPureBlack)
 
-        applySuggestionBarSurface(isPureBlack)
+        applySuggestionBarSurface(isDark, isPureBlack, hasPhoto)
 
-        // Settings gear: white in AMOLED Black, the drawable's own tint otherwise
+        // Settings gear: the drawable's own gray is too dark for AMOLED Black and for the dark surface over a photo
         root.findViewById<ImageButton>(R.id.btn_settings)?.let { gear ->
-            if (isPureBlack) gear.setColorFilter(AmoledColors.TEXT) else gear.clearColorFilter()
+            when {
+                isPureBlack -> gear.setColorFilter(AmoledColors.TEXT)
+                isDark && hasPhoto -> gear.setColorFilter(Color.parseColor("#BDBDBD"))
+                else -> gear.clearColorFilter()
+            }
+            gear.background = if (hasPhoto) createButtonSurface(isDark, isPureBlack) else null
         }
 
         // Joystick views
@@ -638,12 +683,22 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         }
 
         if (::emojiButton.isInitialized) {
-            emojiButton.setTextColor(if (isDark) Color.WHITE else Color.parseColor("#333333"))
+            val buttonColor = if (isDark) Color.WHITE else Color.parseColor("#333333")
+            listOf(emojiButton, numpadButton).forEach { button ->
+                button.setTextColor(buttonColor)
+                if (hasPhoto) {
+                    button.background = createButtonSurface(isDark, isPureBlack)
+                } else {
+                    button.setBackgroundResource(themeResource(button, android.R.attr.selectableItemBackgroundBorderless))
+                }
+            }
         }
 
         if (::emojiPanel.isInitialized) {
             emojiPanel.setDarkMode(isDark)
             emojiPanel.setPureBlack(isPureBlack)
+            emojiPanel.setHasPhoto(hasPhoto)
+            numpadPanel.setTheme(isDark, isPureBlack, hasPhoto)
         }
 
         // Re-apply shift indicator colors for the new theme
@@ -652,64 +707,56 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         }
     }
 
-    private fun applySuggestionBarSurface(isPureBlack: Boolean) {
-        if (!::suggestionBar.isInitialized) return
-
-        // The bar has a surface of its own only in AMOLED Black. The side insets equal the
-        // XML padding and leave the emoji and settings buttons uncovered.
-        suggestionBar.background = if (isPureBlack) {
-            val sideInset = (44 * resources.displayMetrics.density).roundToInt()
-            val surface = GradientDrawable().apply {
-                cornerRadius = 999f * resources.displayMetrics.density
-                setColor(AmoledColors.RAISED)
-            }
-            InsetDrawable(surface, sideInset, 0, sideInset, 0)
-        } else {
-            null
-        }
-
-        val dividerColor = if (isPureBlack) AmoledColors.RAISED_BORDER else getColor(R.color.suggestion_divider)
-        for (index in 0 until suggestionBar.childCount) {
-            val child = suggestionBar.getChildAt(index)
-            if (child !is TextView) child.setBackgroundColor(dividerColor)
-        }
+    /** The surface of a top bar button over a photo. The space around it keeps the buttons apart. */
+    private fun createButtonSurface(isDark: Boolean, isPureBlack: Boolean): Drawable {
+        val density = resources.displayMetrics.density
+        val inset = (2 * density).toInt()
+        val surface = insetSurface(raisedSurfaceColor(isDark, isPureBlack), 10 * density, inset, inset)
+        val pressedColor = if (isDark) Color.argb(60, 255, 255, 255) else Color.argb(40, 0, 0, 0)
+        return RippleDrawable(ColorStateList.valueOf(pressedColor), surface, null)
     }
 
-    private fun resolveTypeface(): Typeface? {
-        return when (currentFontPreference) {
-            PreferencesManager.FONT_VERDANA -> Typeface.SANS_SERIF
-            PreferencesManager.FONT_GEORGIA -> Typeface.SERIF
-            PreferencesManager.FONT_OPENDYSLEXIC -> {
-                try {
-                    ResourcesCompat.getFont(this, R.font.opendyslexic_regular)
-                } catch (_: Exception) {
-                    null
-                }
-            }
-            else -> null // system default
-        }
+    private fun themeResource(view: View, attribute: Int): Int =
+        TypedValue().also { view.context.theme.resolveAttribute(attribute, it, true) }.resourceId
+
+    private fun applySuggestionBarSurface(isDark: Boolean, isPureBlack: Boolean, hasPhoto: Boolean) {
+        if (!::suggestionBar.isInitialized) return
+        applyBarSurface(suggestionBar, isDark, isPureBlack, hasPhoto)
+        applyBarSurface(blockPrompt, isDark, isPureBlack, hasPhoto)
+        applySuggestionDividers(suggestionBar, isPureBlack)
     }
 
     private fun applyKeyboardFont() {
-        val tf = resolveTypeface()
+        val tf = typefaceFor(this, currentFontPreference)
         if (::leftJoystick.isInitialized) leftJoystick.customTypeface = tf
         if (::rightJoystick.isInitialized) rightJoystick.customTypeface = tf
-        // Preview bar TextViews will pick up the font on next updateLivePreview() rebuild
-        if (::previewCapsule.isInitialized) {
-            previewCapsule.removeAllViews()
-        }
+        if (::previewCapsule.isInitialized) previewCapsule.customTypeface = tf
         if (::emojiPanel.isInitialized) {
             emojiPanel.setTextTypeface(tf)
+            numpadPanel.setTextTypeface(tf)
         }
+        updateLivePreview()
+    }
+
+    private fun applyDisplaySizes() {
+        if (!::leftJoystick.isInitialized || !::previewCapsule.isInitialized) return
+        listOf(leftJoystick, rightJoystick).forEach { joystick ->
+            joystick.labelSize = labelSize
+            joystick.dialSize = dialSize
+            joystick.highEmphasis = highEmphasisPreview
+        }
+        keyboardContentContainer.dialSize = dialSize
+        previewCapsule.previewSize = previewSize
+        previewCapsule.highEmphasis = highEmphasisPreview
         updateLivePreview()
     }
 
     private fun updateLivePreview() {
         if (!::leftJoystick.isInitialized || !::rightJoystick.isInitialized || !::previewContainer.isInitialized) return
-        if (stateMachine.currentMode == KeyboardMode.EMOJI) {
-            previewCapsule.visibility = View.GONE
+        if (stateMachine.isPanelOpen()) {
+            previewCapsule.hide()
             suggestionBar.visibility = View.GONE
-            lastHighlightedIndex = -1
+            dismissBlockPrompt()
             return
         }
 
@@ -723,9 +770,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         val visualPreviewDirs = stateMachine.getPreviewDirections()
 
         // Determine preview data: left-dial hold, right-dial hold, or nothing
-        data class PreviewChar(val text: String, val colorHex: String, val dirForColor: Direction)
-        val previewChars = mutableListOf<PreviewChar>()
-        var highlightIndex = -1
+        val previewChars = mutableListOf<LivePreviewView.Character>()
+        var highlightIndex = LivePreviewView.NO_HIGHLIGHT
 
         if (letterDir != Direction.NONE) {
             // Left-dial hold: keep characters in logical chord order even when the 6-section
@@ -738,7 +784,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                 val charStr = charsByDirection[dirForChar].orEmpty()
                 if (charStr.isBlank()) continue
                 val colorHex = if (stateMachine.getDialSectionMode() == DialSectionMode.SIX_SECTION) ColorPalettes.getColorForDirectionHex6(dirForChar, stateMachine.currentPaletteType) else ColorPalettes.getColorForDirectionHex(dirForChar, stateMachine.currentPaletteType)
-                previewChars.add(PreviewChar(charStr, colorHex, dirForChar))
+                previewChars.add(LivePreviewView.Character(charStr, colorHex))
                 if (dirForChar == colorDir && colorDir != Direction.NONE) {
                     highlightIndex = previewChars.size - 1
                 }
@@ -749,84 +795,22 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             val colorHex = if (stateMachine.getDialSectionMode() == DialSectionMode.SIX_SECTION) ColorPalettes.getColorForDirectionHex6(colorDir, stateMachine.currentPaletteType) else ColorPalettes.getColorForDirectionHex(colorDir, stateMachine.currentPaletteType)
             for (dir in visualPreviewDirs) {
                 val ch = positionCharsByDirection[dir] ?: continue
-                previewChars.add(PreviewChar(ch, colorHex, colorDir))
+                previewChars.add(LivePreviewView.Character(ch, colorHex))
             }
             // No specific highlight for right-dial-only preview
         }
 
         if (previewChars.isEmpty()) {
-            previewCapsule.visibility = View.GONE
-            lastHighlightedIndex = -1
+            previewCapsule.hide()
             updateSuggestionBar()
             return
         }
 
-        previewCapsule.visibility = View.VISIBLE
         // Hide suggestions while preview is active
         if (::suggestionBar.isInitialized) suggestionBar.visibility = View.GONE
+        dismissBlockPrompt()
 
-        // Rebuild capsule child views if count changed
-        if (previewCapsule.childCount != previewChars.size) {
-            previewCapsule.removeAllViews()
-            val spacingPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 8f, resources.displayMetrics).toInt()
-            val isDark = isEffectiveDarkMode()
-            for (i in previewChars.indices) {
-                val tv = OutlinedTextView(this).apply {
-                    textSize = 17f
-                    val baseTf = resolveTypeface() ?: Typeface.DEFAULT
-                    typeface = Typeface.create(baseTf, Typeface.BOLD)
-                    gravity = Gravity.CENTER
-                    minWidth = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 20f, resources.displayMetrics).toInt()
-                    includeFontPadding = true
-                    strokeColor = if (isDark) Color.WHITE else Color.BLACK
-                    strokeWidthPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1.2f, resources.displayMetrics)
-                }
-                val lp = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    if (i > 0) marginStart = spacingPx
-                }
-                previewCapsule.addView(tv, lp)
-            }
-        }
-
-        // Update each character view
-        for (i in previewChars.indices) {
-            val tv = previewCapsule.getChildAt(i) as? TextView ?: continue
-            val pc = previewChars[i]
-            tv.text = pc.text
-            tv.setTextColor(Color.parseColor(pc.colorHex))
-
-            val isHighlighted = (i == highlightIndex)
-            val targetSize = if (isHighlighted) 21f else 17f
-            val targetScale = if (isHighlighted) 1.08f else 1.0f
-            val targetTypeface = if (isHighlighted) {
-                val baseTf = resolveTypeface() ?: Typeface.DEFAULT
-                Typeface.create(baseTf, Typeface.BOLD)
-            } else {
-                val baseTf = resolveTypeface() ?: Typeface.DEFAULT
-                Typeface.create(baseTf, Typeface.BOLD)
-            }
-
-            // Animate size and scale
-            if ((i == lastHighlightedIndex || i == highlightIndex) && lastHighlightedIndex != highlightIndex) {
-                tv.animate()
-                    .scaleX(targetScale)
-                    .scaleY(targetScale)
-                    .setDuration(120)
-                    .setInterpolator(AccelerateDecelerateInterpolator())
-                    .start()
-                tv.textSize = targetSize
-            } else {
-                tv.scaleX = targetScale
-                tv.scaleY = targetScale
-                tv.textSize = targetSize
-            }
-            tv.typeface = targetTypeface
-        }
-
-        lastHighlightedIndex = highlightIndex
+        previewCapsule.show(previewChars, highlightIndex)
     }
 
     private fun getLetterJoystick(): JoystickView {
@@ -947,12 +931,14 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         if (::rightJoystick.isInitialized) {
             rightJoystick.keyboardMode = mode
         }
-        updateEmojiModeUi(mode)
+        updatePanelUi(mode)
         updateShiftIndicator(mode)
         updateLivePreview()
     }
 
     override fun onSuggestionsUpdated(suggestions: List<String>) {
+        // The question is about a suggestion on the bar; new suggestions make it out of date
+        if (wordToBlock != null && suggestions != pendingSuggestions) dismissBlockPrompt()
         pendingSuggestions = suggestions
         updateSuggestionBar()
     }
@@ -973,13 +959,11 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     }
 
     override fun loadPredictionProfile(): String {
-        return predictionProfilePreferences.getString("serialized_prediction_profile", "") ?: ""
+        return predictionProfileStore.load()
     }
 
     override fun savePredictionProfile(serializedProfile: String) {
-        predictionProfilePreferences.edit()
-            .putString("serialized_prediction_profile", serializedProfile)
-            .apply()
+        predictionProfileStore.save(serializedProfile)
     }
 
     private fun onSuggestionTapped(index: Int) {
@@ -1003,8 +987,14 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
     private fun updateSuggestionBar() {
         if (!::suggestionBar.isInitialized) return
-        if (stateMachine.currentMode == KeyboardMode.EMOJI) {
+        if (stateMachine.isPanelOpen()) {
             suggestionBar.visibility = View.GONE
+            dismissBlockPrompt()
+            return
+        }
+        if (!stateMachine.areBothDialsAtHome()) dismissBlockPrompt()
+        if (wordToBlock != null || blockedMessageJob != null) {
+            showBlockPrompt()
             return
         }
         val showSuggestions = stateMachine.areBothDialsAtHome() && pendingSuggestions.isNotEmpty()
@@ -1028,12 +1018,72 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                     views[i].visibility = View.INVISIBLE
                 }
             }
+            fitSuggestions(suggestionBar, views, previewSize)
         } else {
             suggestionBar.visibility = View.GONE
         }
     }
 
     private fun suggestionContextLabel(): String = ""
+
+    // --- Block a suggested word (ERICK-164) ---
+
+    /** Asks before it blocks, so that a long-press by accident changes nothing. */
+    private fun askToBlockSuggestion(index: Int): Boolean {
+        val suggestion = pendingSuggestions.getOrNull(index) ?: return false
+        dismissBlockPrompt()
+        wordToBlock = suggestion
+        updateSuggestionBar()
+        return true
+    }
+
+    private fun blockWord() {
+        val word = wordToBlock ?: return
+        wordToBlock = null
+        serviceScope.launch { preferencesManager.addBlockedWord(word) }
+        blockedMessageJob = serviceScope.launch {
+            delay(BLOCKED_MESSAGE_MS)
+            dismissBlockPrompt()
+            updateSuggestionBar()
+        }
+        updateSuggestionBar()
+    }
+
+    private fun dismissBlockPrompt() {
+        wordToBlock = null
+        blockedMessageJob?.cancel()
+        blockedMessageJob = null
+        if (::blockPrompt.isInitialized) blockPrompt.visibility = View.GONE
+    }
+
+    /** Shows the question for [wordToBlock], or "Blocked" when the user has answered it. */
+    private fun showBlockPrompt() {
+        val word = wordToBlock
+        val textColor = if (isEffectiveDarkMode()) Color.WHITE else Color.parseColor("#333333")
+        blockPromptText.text = if (word != null) {
+            "${erickText(currentLanguageKey, "Block")} \"$word\"?"
+        } else {
+            erickText(currentLanguageKey, "Blocked")
+        }
+        blockPromptConfirm.text = erickText(currentLanguageKey, "Block")
+        blockPromptCancel.text = erickText(currentLanguageKey, "Cancel")
+        listOf(blockPromptText, blockPromptConfirm, blockPromptCancel).forEach { it.setTextColor(textColor) }
+        val buttonVisibility = if (word != null) View.VISIBLE else View.GONE
+        blockPromptConfirm.visibility = buttonVisibility
+        blockPromptCancel.visibility = buttonVisibility
+        fitBlockPrompt(blockPrompt, blockPromptText, listOf(blockPromptConfirm, blockPromptCancel), previewSize)
+        previewCapsule.visibility = View.GONE
+        suggestionBar.visibility = View.GONE
+        blockPrompt.visibility = View.VISIBLE
+    }
+
+    /** Names the long-press for screen readers. */
+    private fun updateBlockActionLabels() {
+        val label = erickText(currentLanguageKey, "Block this word")
+        listOf(suggestion1, suggestion2, suggestion3).forEach { view ->
+            ViewCompat.replaceAccessibilityAction(view, AccessibilityActionCompat.ACTION_LONG_CLICK, label, null)
+        }
+    }
 
     private fun updateShiftIndicator(mode: KeyboardMode) {
         if (!::shiftIndicator.isInitialized) return
@@ -1065,16 +1115,22 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         }
     }
 
-    private fun updateEmojiModeUi(mode: KeyboardMode) {
+    private fun updatePanelUi(mode: KeyboardMode) {
         if (!::emojiButton.isInitialized) return
 
         val isEmojiMode = mode == KeyboardMode.EMOJI
+        val isNumpadMode = mode == KeyboardMode.NUMPAD
         emojiButton.text = if (isEmojiMode) "ABC" else "😀"
         emojiButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isEmojiMode) 12f else 20f)
         emojiButton.typeface = if (isEmojiMode) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         emojiButton.contentDescription = erickText(
             currentLanguageKey,
             if (isEmojiMode) "emoji_button_back_abc" else "emoji_button_open",
+        )
+        numpadButton.text = if (isNumpadMode) "ABC" else "123"
+        numpadButton.contentDescription = erickText(
+            currentLanguageKey,
+            if (isNumpadMode) "Return to keyboard" else "Open number pad",
         )
 
         if (::emojiPanel.isInitialized) {
@@ -1084,8 +1140,12 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             emojiPanel.visibility = if (isEmojiMode) View.VISIBLE else View.GONE
             emojiPanel.setRecentEmojis(recentEmojisProvider.recentEmojis.value)
         }
+        if (::numpadPanel.isInitialized) {
+            if (!isNumpadMode) numpadPanel.showFirstPage()
+            numpadPanel.visibility = if (isNumpadMode) View.VISIBLE else View.GONE
+        }
         if (::joystickRow.isInitialized) {
-            joystickRow.visibility = if (isEmojiMode) View.GONE else View.VISIBLE
+            joystickRow.visibility = if (isEmojiMode || isNumpadMode) View.GONE else View.VISIBLE
         }
 
         if (::leftJoystick.isInitialized) {
@@ -1184,7 +1244,9 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         info?.let { it.imeOptions = it.imeOptions or EditorInfo.IME_FLAG_NO_EXTRACT_UI }
         super.onStartInputView(info, restarting)
         if (::stateMachine.isInitialized) {
+            stateMachine.refreshPredictionProfile()
             stateMachine.refreshAutoCapitalization()
+            dismissBlockPrompt()
             updateLivePreview()
         }
     }
@@ -1196,6 +1258,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     }
 
     private companion object {
+        const val BLOCKED_MESSAGE_MS = 1_500L
+
         val LITERAL_TEXT_VARIATIONS = setOf(
             InputType.TYPE_TEXT_VARIATION_PASSWORD,
             InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,

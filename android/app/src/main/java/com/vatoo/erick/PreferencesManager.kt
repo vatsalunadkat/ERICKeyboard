@@ -7,17 +7,31 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.vatoo.erick.shared.CustomLayoutStorage
+import com.vatoo.erick.shared.DialSizePreset
 import com.vatoo.erick.shared.HapticLevel
 import com.vatoo.erick.shared.HapticType
+import com.vatoo.erick.shared.KeyboardBackground
 import com.vatoo.erick.shared.KeyboardHeightScale
+import com.vatoo.erick.shared.TextSizePreset
+import com.vatoo.erick.shared.WordBlocklist
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+
+/** The photo behind the keyboard. [version] names the folder with the stored copies, and 0 means that there is none. */
+data class BackgroundImageSettings(
+    val version: Long = 0,
+    val overlayPercent: Int = KeyboardBackground.DEFAULT_OVERLAY_PERCENT,
+    val overlayStyle: String = KeyboardBackground.OVERLAY_AUTO,
+    val blur: Int = KeyboardBackground.DEFAULT_BLUR,
+)
 
 class PreferencesManager(private val context: Context) {
     companion object {
@@ -32,6 +46,10 @@ class PreferencesManager(private val context: Context) {
         private val CUSTOM_LAYOUTS_JSON_KEY = stringPreferencesKey("custom_layouts_json")
         private val FONT_PREFERENCE_KEY = stringPreferencesKey("font_preference")
         private val KEYBOARD_HEIGHT_SCALE_KEY = floatPreferencesKey("keyboard_height_scale")
+        private val LABEL_SIZE_KEY = stringPreferencesKey("label_size")
+        private val PREVIEW_SIZE_KEY = stringPreferencesKey("preview_size")
+        private val DIAL_SIZE_KEY = stringPreferencesKey("dial_size")
+        private val HIGH_EMPHASIS_PREVIEW_KEY = booleanPreferencesKey("high_emphasis_preview")
         private val CUSTOM_PALETTE_COLORS_KEY = stringPreferencesKey("custom_palette_colors")
         private val HAPTIC_FEEDBACK_KEY = booleanPreferencesKey("haptic_feedback")
         private val TYPING_SOUNDS_KEY = booleanPreferencesKey("typing_sounds")
@@ -48,6 +66,11 @@ class PreferencesManager(private val context: Context) {
         private val PRACTICE_ATTEMPTED_LESSONS_KEY = stringSetPreferencesKey("practice_attempted_lessons")
         private val PRACTICE_COMPLETED_LESSONS_KEY = stringSetPreferencesKey("practice_completed_lessons")
         private val RECENT_EMOJIS_KEY = stringPreferencesKey("recent_emojis")
+        private val BLOCKED_WORDS_KEY = stringSetPreferencesKey("blocked_words")
+        private val BACKGROUND_IMAGE_VERSION_KEY = longPreferencesKey("background_image_version")
+        private val BACKGROUND_OVERLAY_PERCENT_KEY = intPreferencesKey("background_overlay_percent")
+        private val BACKGROUND_OVERLAY_STYLE_KEY = stringPreferencesKey("background_overlay_style")
+        private val BACKGROUND_BLUR_KEY = intPreferencesKey("background_blur")
 
         const val LAYOUT_LOGICAL = "logical"
         const val LAYOUT_EFFICIENCY = "efficiency"
@@ -148,6 +171,18 @@ class PreferencesManager(private val context: Context) {
             KeyboardHeightScale.normalize(preferences[KEYBOARD_HEIGHT_SCALE_KEY] ?: KeyboardHeightScale.DEFAULT)
         }
 
+    val labelSize: Flow<TextSizePreset> = context.dataStore.data
+        .map { preferences -> TextSizePreset.fromKey(preferences[LABEL_SIZE_KEY]) }
+
+    val previewSize: Flow<TextSizePreset> = context.dataStore.data
+        .map { preferences -> TextSizePreset.fromKey(preferences[PREVIEW_SIZE_KEY]) }
+
+    val dialSize: Flow<DialSizePreset> = context.dataStore.data
+        .map { preferences -> DialSizePreset.fromKey(preferences[DIAL_SIZE_KEY]) }
+
+    val highEmphasisPreview: Flow<Boolean> = context.dataStore.data
+        .map { preferences -> preferences[HIGH_EMPHASIS_PREVIEW_KEY] ?: false }
+
     val customPaletteColors: Flow<String> = context.dataStore.data
         .map { preferences ->
             preferences[CUSTOM_PALETTE_COLORS_KEY] ?: DEFAULT_CUSTOM_COLORS
@@ -233,6 +268,22 @@ class PreferencesManager(private val context: Context) {
             preferences[RECENT_EMOJIS_KEY] ?: "[]"
         }
 
+    val blockedWords: Flow<Set<String>> = context.dataStore.data
+        .map { preferences ->
+            preferences[BLOCKED_WORDS_KEY] ?: emptySet()
+        }
+
+    val backgroundImage: Flow<BackgroundImageSettings> = context.dataStore.data
+        .map { preferences ->
+            BackgroundImageSettings(
+                version = preferences[BACKGROUND_IMAGE_VERSION_KEY] ?: 0,
+                overlayPercent = KeyboardBackground.overlayPercent(preferences[BACKGROUND_OVERLAY_PERCENT_KEY]),
+                overlayStyle = KeyboardBackground.overlayStyle(preferences[BACKGROUND_OVERLAY_STYLE_KEY]),
+                blur = KeyboardBackground.blur(preferences[BACKGROUND_BLUR_KEY]),
+            )
+        }
+        .distinctUntilChanged()
+
     suspend fun setLayoutType(layoutType: String) {
         context.dataStore.edit { preferences ->
             preferences[LAYOUT_TYPE_KEY] = layoutType
@@ -290,6 +341,30 @@ class PreferencesManager(private val context: Context) {
     suspend fun setKeyboardHeightScale(scale: Float) {
         context.dataStore.edit { preferences ->
             preferences[KEYBOARD_HEIGHT_SCALE_KEY] = KeyboardHeightScale.normalize(scale)
+        }
+    }
+
+    suspend fun setLabelSize(size: TextSizePreset) {
+        context.dataStore.edit { preferences ->
+            preferences[LABEL_SIZE_KEY] = size.key
+        }
+    }
+
+    suspend fun setPreviewSize(size: TextSizePreset) {
+        context.dataStore.edit { preferences ->
+            preferences[PREVIEW_SIZE_KEY] = size.key
+        }
+    }
+
+    suspend fun setDialSize(size: DialSizePreset) {
+        context.dataStore.edit { preferences ->
+            preferences[DIAL_SIZE_KEY] = size.key
+        }
+    }
+
+    suspend fun setHighEmphasisPreview(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[HIGH_EMPHASIS_PREVIEW_KEY] = enabled
         }
     }
 
@@ -410,6 +485,52 @@ class PreferencesManager(private val context: Context) {
     suspend fun setRecentEmojis(serializedRecentEmojis: String) {
         context.dataStore.edit { preferences ->
             preferences[RECENT_EMOJIS_KEY] = serializedRecentEmojis
+        }
+    }
+
+    suspend fun addBlockedWord(word: String) {
+        val normalized = WordBlocklist.normalize(word) ?: return
+        context.dataStore.edit { preferences ->
+            preferences[BLOCKED_WORDS_KEY] = preferences[BLOCKED_WORDS_KEY].orEmpty() + normalized
+        }
+    }
+
+    suspend fun removeBlockedWord(word: String) {
+        context.dataStore.edit { preferences ->
+            preferences[BLOCKED_WORDS_KEY] = preferences[BLOCKED_WORDS_KEY].orEmpty() - word
+        }
+    }
+
+    suspend fun clearBlockedWords() {
+        context.dataStore.edit { preferences ->
+            preferences.remove(BLOCKED_WORDS_KEY)
+        }
+    }
+
+    /** Only [BackgroundImageStore] calls this, after it has written the files of this version. */
+    suspend fun setBackgroundImage(version: Long, blur: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[BACKGROUND_IMAGE_VERSION_KEY] = version
+            preferences[BACKGROUND_BLUR_KEY] = KeyboardBackground.blur(blur)
+        }
+    }
+
+    /** Only [BackgroundImageStore] calls this, before it deletes the files. */
+    suspend fun removeBackgroundImage() {
+        context.dataStore.edit { preferences ->
+            preferences.remove(BACKGROUND_IMAGE_VERSION_KEY)
+        }
+    }
+
+    suspend fun setBackgroundOverlayPercent(percent: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[BACKGROUND_OVERLAY_PERCENT_KEY] = KeyboardBackground.overlayPercent(percent)
+        }
+    }
+
+    suspend fun setBackgroundOverlayStyle(style: String) {
+        context.dataStore.edit { preferences ->
+            preferences[BACKGROUND_OVERLAY_STYLE_KEY] = KeyboardBackground.overlayStyle(style)
         }
     }
 

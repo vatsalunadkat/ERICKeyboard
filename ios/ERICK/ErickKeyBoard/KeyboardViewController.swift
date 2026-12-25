@@ -30,7 +30,13 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     private var hasRegisteredControllerObservers = false
     private var isDispatchingControllerInput = false
     private let recentEmojisStore = RecentEmojisStore()
+    private let blockedWordsStore = BlockedWordsStore()
+    private var lastStoredBlockedWords: Set<String> = []
+    private static let blockedMessageDuration: TimeInterval = 1.5
+    private var blockedMessageToken = UUID()
     private var emojiBackspaceToken = UUID()
+    /// One photo for the whole process, because iOS can keep the controllers of earlier keyboards in memory.
+    private static var loadedBackground: (version: Int, photo: UIImage?) = (0, nil)
     private var heightConstraint: NSLayoutConstraint?
     
     private static let appGroupId = "group.com.vatoo.erick"
@@ -58,6 +64,12 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             self?.handleSettingsChanged()
         } onSuggestionTapped: { [weak self] index in
             self?.onSuggestionTapped(index)
+        } onSuggestionLongPressed: { [weak self] index in
+            self?.askToBlockSuggestion(index)
+        } onBlockConfirmed: { [weak self] in
+            self?.blockPromptedWord()
+        } onBlockCancelled: { [weak self] in
+            self?.dismissBlockPrompt()
         } onEmojiButtonTapped: { [weak self] in
             self?.toggleEmojiPanel()
         } onEmojiCommitText: { [weak self] text in
@@ -66,6 +78,16 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             self?.startEmojiBackspaceRepeat()
         } onEmojiBackspacePressEnded: { [weak self] in
             self?.stopEmojiBackspaceRepeat()
+        } onNumpadButtonTapped: { [weak self] in
+            self?.stateMachine.toggleNumpad()
+        } onNumpadKey: { [weak self] key in
+            self?.stateMachine.commitNumpadKey(key: key)
+        } onNumpadBackspacePressStarted: { [weak self] in
+            self?.stateMachine.pressNumpadBackspace()
+        } onNumpadBackspacePressEnded: { [weak self] in
+            self?.stateMachine.releaseNumpadBackspace()
+        } onNumpadBackspacePressCancelled: { [weak self] in
+            self?.stateMachine.cancelNumpadBackspace()
         }
         
         // Use UIHostingController to wrap SwiftUI into a traditional UIKit View
@@ -108,7 +130,14 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         controllerBridgeTimer?.invalidate()
         controllerBridgeTimer = nil
         stopEmojiBackspaceRepeat()
+        stateMachine.cancelNumpadBackspace()
         stopControllerHaptics()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        // A controller that stays in memory must not keep an earlier photo. viewWillAppear sets it again.
+        viewModel.backgroundPhoto = nil
     }
     
     // MARK: - GameController (DualShock 4, etc.)
@@ -390,13 +419,14 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     func onModeChanged(mode: KeyboardMode) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
-            if mode == .emoji || self.mirroredMode == .emoji {
+            let newMode = self.wheelMode(for: mode)
+            if newMode.isPanel || self.mirroredMode.isPanel {
                 self.mirroredLeftDirection = .none
                 self.mirroredRightDirection = .none
                 self.mirroredChordExecuted = false
                 self.stopEmojiBackspaceRepeat()
             }
-            self.mirroredMode = self.wheelMode(for: mode)
+            self.mirroredMode = newMode
             self.refreshViewState()
         }
     }
@@ -486,6 +516,10 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
 
     func onSuggestionsUpdated(suggestions: [String]) {
         DispatchQueue.main.async { [weak self] in
+            // The question is about a suggestion on the bar; new suggestions make it out of date
+            if case .confirm = self?.viewModel.blockPrompt, suggestions != self?.viewModel.suggestions {
+                self?.dismissBlockPrompt()
+            }
             self?.viewModel.suggestions = suggestions
             self?.viewModel.suggestionContextLabel = self?.suggestionContextLabel(for: suggestions) ?? ""
         }
@@ -545,6 +579,38 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         refreshViewState()
     }
 
+    // MARK: - Block a suggested word (ERICK-164)
+
+    /// Asks before it blocks, so that a long-press by accident changes nothing.
+    private func askToBlockSuggestion(_ index: Int) {
+        guard index < viewModel.suggestions.count else { return }
+        showBlockPrompt(.confirm(word: viewModel.suggestions[index]))
+    }
+
+    private func showBlockPrompt(_ prompt: BlockPrompt) {
+        viewModel.blockPrompt = prompt
+        UIAccessibility.post(notification: .announcement, argument: prompt.text(languageKey: keyboardLanguageKey))
+    }
+
+    private func blockPromptedWord() {
+        guard case .confirm(let word) = viewModel.blockPrompt else { return }
+        stateMachine.setBlockedWords(words: blockedWordsStore.add(word))
+        lastStoredBlockedWords = blockedWordsStore.load()
+        showBlockPrompt(.blocked)
+
+        let token = UUID()
+        blockedMessageToken = token
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.blockedMessageDuration) { [weak self] in
+            guard let self = self, self.blockedMessageToken == token else { return }
+            self.dismissBlockPrompt()
+        }
+    }
+
+    private func dismissBlockPrompt() {
+        blockedMessageToken = UUID()
+        viewModel.blockPrompt = nil
+    }
+
     private static let appGroupDefaults = UserDefaults(suiteName: "group.com.vatoo.erick") ?? .standard
 
     private var isEfficiencyLayout: Bool {
@@ -560,17 +626,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     }
 
     private var currentColorPaletteKey: String {
-        let enabled = Self.appGroupDefaults.bool(forKey: "colorblind_mode")
-        let palette = Self.appGroupDefaults.string(forKey: "color_palette") ?? "okabe_ito"
-        if enabled {
-            return palette
-        } else {
-            // When colorblind mode is off, still honor pastel and custom palette selections
-            if palette == "pastel" || palette == "custom" {
-                return palette
-            }
-            return "default"
-        }
+        ColorPaletteDefinitions.activeKey(from: Self.appGroupDefaults)
     }
 
     private var isLeftHandedMode: Bool {
@@ -591,8 +647,12 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         return Self.appGroupDefaults.bool(forKey: "double_space_period")
     }
 
+    private var keyboardLanguageKey: String {
+        return Self.appGroupDefaults.string(forKey: "keyboard_language") ?? "english"
+    }
+
     private func applyLayoutPreference() {
-        let languageKey = Self.appGroupDefaults.string(forKey: "keyboard_language") ?? "english"
+        let languageKey = keyboardLanguageKey
         let keyboardLanguage: KeyboardLanguage
         switch languageKey {
         case "spanish":
@@ -639,8 +699,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
                 let cl = manager.getById(id: customId)
                 stateMachine.activeCustomLayout = cl
                 if let cl = cl {
-                    viewModel.customNormalSections = Self.customLayoutToSections(cl.normalChordMap)
-                    viewModel.customShiftedSections = Self.customLayoutToSections(cl.shiftedChordMap)
+                    viewModel.customNormalSections = KeyboardViewModel.customLayoutToSections(cl.normalChordMap)
+                    viewModel.customShiftedSections = KeyboardViewModel.customLayoutToSections(cl.shiftedChordMap)
                 } else {
                     viewModel.customNormalSections = nil
                     viewModel.customShiftedSections = nil
@@ -680,9 +740,12 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             viewModel.isDarkMode = self.traitCollection.userInterfaceStyle == .dark
         }
         viewModel.isPureBlack = themeMode == "amoled"
+        applyBackgroundImage()
 
         // Apply font preference
         viewModel.fontPreference = Self.appGroupDefaults.string(forKey: "font_preference") ?? "system"
+
+        viewModel.applyDisplaySizes(from: Self.appGroupDefaults)
 
         // Apply input mode
         let inputModeStr = Self.appGroupDefaults.string(forKey: "input_mode") ?? "instant"
@@ -714,16 +777,34 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             predictionDomain = .general
         }
         stateMachine.setPredictionDomain(domain: predictionDomain)
+        lastStoredBlockedWords = blockedWordsStore.load()
+        stateMachine.setBlockedWords(words: lastStoredBlockedWords)
+    }
+
+    /// The photo stays in memory, and the file is only read again when the version in the settings changes.
+    private func applyBackgroundImage() {
+        let version = BackgroundImageStore.version
+        if version != Self.loadedBackground.version {
+            Self.loadedBackground = (version, BackgroundImageStore.loadShownPhoto(version: version))
+        }
+        viewModel.backgroundPhoto = Self.loadedBackground.photo
+        viewModel.backgroundOverlay = BackgroundImageStore.overlayColor(
+            percent: Self.appGroupDefaults.object(forKey: BackgroundImageStore.overlayPercentKey) as? Int,
+            style: Self.appGroupDefaults.string(forKey: BackgroundImageStore.overlayStyleKey),
+            isDarkTheme: viewModel.isDarkMode
+        )
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         applyLayoutPreference()
+        stateMachine.refreshPredictionProfile()
         updateKeyboardHeight()
         viewModel.recentEmojis = recentEmojisStore.load()
         setupControllerInput()
         startControllerBridgePolling()
         stateMachine.refreshAutoCapitalization()
+        dismissBlockPrompt()
         refreshViewState()
     }
 
@@ -739,8 +820,18 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         super.textDidChange(textInput)
         guard stateMachine != nil else { return }
         applyDoubleSpacePeriod()
+        applyBlockedWordsIfChanged()
         stateMachine.refreshAutoCapitalization()
         refreshViewState()
+    }
+
+    /// The host app can change the list while the keyboard is on screen. This runs for every letter, so it only
+    /// compares the stored list with the last one read, and a word that could not be stored stays blocked.
+    private func applyBlockedWordsIfChanged() {
+        let words = blockedWordsStore.load()
+        guard words != lastStoredBlockedWords else { return }
+        lastStoredBlockedWords = words
+        stateMachine.setBlockedWords(words: words)
     }
 
     /// Two spaces must stay two spaces in a password, an email address or a web address.
@@ -828,6 +919,9 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         viewModel.isEfficiency = isEfficiencyLayout
         viewModel.colorPaletteKey = currentColorPaletteKey
         viewModel.bothDialsAtHome = stateMachine.areBothDialsAtHome()
+        if !viewModel.bothDialsAtHome || mirroredMode.isPanel {
+            dismissBlockPrompt()
+        }
         viewModel.lockedLeftDirection = wheelDirection(for: stateMachine.lockedLeftDir)
         viewModel.suggestionContextLabel = suggestionContextLabel(for: viewModel.suggestions)
         updatePreviewState()
@@ -993,12 +1087,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     }
 
     private func previewItems(for direction: WheelDirection, mode: WheelMode) -> [KeyboardPreviewItem]? {
-        let isSix = viewModel.sixSectionMode
-        let palette = isSix ? ColorPaletteDefinitions.palette6(for: currentColorPaletteKey) : ColorPaletteDefinitions.palette(for: currentColorPaletteKey)
         guard direction != .none else { return nil }
 
-        let leftDir = sharedDirection(for: direction)
-        let sharedMode = sharedMode(for: mode)
         let layoutType: LayoutType
         if isCustomLayout {
             layoutType = .custom
@@ -1008,25 +1098,15 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             layoutType = .logical
         }
 
-        let directions = isSix ? WheelDirection.orderedDirections6 : WheelDirection.orderedDirections
-        let items = directions.enumerated().compactMap { index, rightDirection -> KeyboardPreviewItem? in
-            let text = keyboardLogic.getChordResult(
-                leftDir: leftDir,
-                rightDir: sharedDirection(for: rightDirection),
-                mode: sharedMode,
-                layout: layoutType,
-                customLayout: stateMachine.activeCustomLayout
-            )
-
-            guard !text.isEmpty else { return nil }
-            return KeyboardPreviewItem(
-                id: index,
-                direction: rightDirection,
-                text: text,
-                color: Color(hex: palette[index].hex)
-            )
-        }
-
+        let items = KeyboardPreviewItem.letters(
+            for: direction,
+            mode: mode,
+            layout: layoutType,
+            customLayout: stateMachine.activeCustomLayout,
+            sixSectionMode: viewModel.sixSectionMode,
+            colorPaletteKey: currentColorPaletteKey,
+            logic: keyboardLogic
+        )
         return items.isEmpty ? nil : items
     }
 
@@ -1073,18 +1153,6 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         return result
     }
 
-    /// Converts a KMP Direction-keyed chord map to an ordered [[String]] array for the SwiftUI JoystickView.
-    private static func customLayoutToSections(_ chordMap: [Direction: [String]]) -> [[String]] {
-        let dirOrder: [Direction] = [.n, .ne, .e, .se, .s, .sw, .w, .nw]
-        return dirOrder.map { dir in
-            let chars = chordMap[dir] ?? []
-            // Pad to 8 entries if shorter
-            var result = chars.map { $0 as String }
-            while result.count < 8 { result.append("") }
-            return result
-        }
-    }
-
     private func wheelDirectionIndex(_ dir: WheelDirection) -> Int {
         switch dir {
         case .n: return 0; case .ne: return 1; case .e: return 2; case .se: return 3
@@ -1123,6 +1191,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         case .symbols: return .symbols
         case .symbolsShifted: return .symbolsShifted
         case .emoji: return .emoji
+        case .numpad: return .numpad
         }
     }
 
@@ -1134,6 +1203,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         case .symbols: return .symbols
         case .symbolsShifted: return .symbolsShifted
         case .emoji: return .emoji
+        case .numpad: return .numpad
         default: return .normal
         }
     }
