@@ -16,6 +16,9 @@ class WordPredictionEngine {
     // Default suggestions when no context is available
     private var defaultSuggestions = listOf("I", "The", "Hello")
     private var activeDomain: PredictionDomain = PredictionDomain.GENERAL
+    // The words of the domain packs are English
+    private var usesDomainPacks = true
+    private val domainPack get() = if (usesDomainPacks) domainPacks[activeDomain] else null
     private var blockedWords = emptySet<String>()
 
     // ── Trie data structure ──
@@ -106,7 +109,7 @@ class WordPredictionEngine {
 
         // Collect all words under this prefix
         val results = mutableListOf<Pair<String, Int>>() // word -> frequency
-        collectWords(node, StringBuilder(lower), results, limit * 4) // collect extra for sorting
+        collectWords(node, StringBuilder(lower), results)
 
         return results
             .sortedWith(
@@ -121,19 +124,15 @@ class WordPredictionEngine {
     private fun collectWords(
         node: TrieNode,
         current: StringBuilder,
-        results: MutableList<Pair<String, Int>>,
-        maxCollect: Int
+        results: MutableList<Pair<String, Int>>
     ) {
-        if (results.size >= maxCollect) return
         if (node.isWord && !isBlocked(current.toString())) {
             results.add(current.toString() to node.frequency)
         }
-        // Visit children in alphabetical order for deterministic results
-        for ((ch, child) in node.children.entries.sortedBy { it.key }) {
+        for ((ch, child) in node.children) {
             current.append(ch)
-            collectWords(child, current, results, maxCollect)
+            collectWords(child, current, results)
             current.deleteAt(current.length - 1)
-            if (results.size >= maxCollect) return
         }
     }
 
@@ -229,7 +228,7 @@ class WordPredictionEngine {
         learned.pairCounts[lower]?.forEach { (word, frequency) ->
             combined[word] = (combined[word] ?: 0) + (frequency * 1_000)
         }
-        domainPacks[activeDomain]?.nextWordBoosts?.get(lower)?.forEach { (word, frequency) ->
+        domainPack?.nextWordBoosts?.get(lower)?.forEach { (word, frequency) ->
             combined[word] = (combined[word] ?: 0) + frequency
         }
         combined.keys.removeAll(::isBlocked)
@@ -245,7 +244,7 @@ class WordPredictionEngine {
      * (e.g., start of input or after punctuation).
      */
     fun getDefaultSuggestions(limit: Int = 3): List<String> {
-        return (domainPacks[activeDomain]?.defaultSuggestions.orEmpty() + defaultSuggestions)
+        return (domainPack?.defaultSuggestions.orEmpty() + defaultSuggestions)
             .distinct()
             .filterNot(::isBlocked)
             .take(limit)
@@ -268,7 +267,7 @@ class WordPredictionEngine {
         val learnedFrequency = learned.wordCounts[word] ?: 0
         val userBoost = if (word in learned.addedWords) 50_000 else 0
         val exactBoost = if (exactMatch) 20_000 else 0
-        val domainBoost = domainPacks[activeDomain]?.wordBoosts?.get(word) ?: 0
+        val domainBoost = domainPack?.wordBoosts?.get(word) ?: 0
         return exactBoost + userBoost + domainBoost + (learnedFrequency * 1_000) + baseFrequency
     }
 
@@ -420,6 +419,7 @@ class WordPredictionEngine {
             if (language == KeyboardLanguage.ENGLISH) {
                 loadDefaultDictionary(engine)
             } else {
+                engine.usesDomainPacks = false
                 loadLanguageResources(engine, KeyboardLanguageProfiles.profile(language))
             }
             return engine

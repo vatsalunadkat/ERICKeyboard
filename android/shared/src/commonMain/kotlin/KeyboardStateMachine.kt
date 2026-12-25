@@ -987,7 +987,13 @@ class KeyboardStateMachine(
         val isWordBeforeCursor = textBeforeCursor.endsWith(wordBuffer)
         val charsToDelete = if (isWordBeforeCursor) wordBuffer.length else 0
         val leadingText = if (charsToDelete == 0 && shouldPrependSpaceBeforeSuggestion(textBeforeCursor)) " " else ""
-        val trailingText = if (charsToDelete > 0 && shouldAppendTrailingSpace(textAfterCursor)) " " else ""
+        val needsTrailingSpace = if (charsToDelete > 0) {
+            shouldAppendTrailingSpace(textAfterCursor)
+        } else {
+            // A new word must not join the word behind the cursor
+            textAfterCursor.trimStart('\'').take(1).any(Char::isLetterOrDigit)
+        }
+        val trailingText = if (needsTrailingSpace) " " else ""
         val newTextBeforeCursor = textBeforeCursor.dropLast(charsToDelete) + leadingText + suggestion + trailingText
 
         lastCommit = null
