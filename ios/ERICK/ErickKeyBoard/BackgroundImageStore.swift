@@ -5,7 +5,7 @@ import SharedKeyboard
 /// The photo behind the keyboard: its stored copies and its settings, shared by the app and the keyboard through
 /// the App Group. Only the app makes the copies, because a keyboard gets little memory.
 nonisolated enum BackgroundImageStore {
-    /// A new number means that the stored file has changed, and 0 that there is no photo.
+    /// The number names the folder with the stored copies, and 0 means that there is no photo.
     static let versionKey = "background_image_version"
     static let overlayPercentKey = "background_overlay_percent"
     static let overlayStyleKey = "background_overlay_style"
@@ -15,19 +15,26 @@ nonisolated enum BackgroundImageStore {
 
     static var defaults: UserDefaults { UserDefaults(suiteName: appGroupId) ?? .standard }
 
-    static var folder: URL? {
+    /// Has one folder for each version. Only the version in the settings is in use.
+    static var rootFolder: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupId)?
             .appendingPathComponent("KeyboardBackground", isDirectory: true)
     }
 
+    static func folder(version: Int) -> URL? {
+        rootFolder?.appendingPathComponent(String(version), isDirectory: true)
+    }
+
     /// The photo as the keyboard shows it.
-    static var shownFile: URL? { folder?.appendingPathComponent("shown.jpg") }
+    static func shownFile(version: Int) -> URL? {
+        folder(version: version)?.appendingPathComponent("shown.jpg")
+    }
 
     static var version: Int { defaults.integer(forKey: versionKey) }
 
     /// Also false when the file is gone, as after a restore from a backup, which does not contain the photo.
-    static var hasPhoto: Bool {
-        guard version != 0, let shownFile else { return false }
+    static func hasPhoto(version: Int) -> Bool {
+        guard version != 0, let shownFile = shownFile(version: version) else { return false }
         return FileManager.default.fileExists(atPath: shownFile.path)
     }
 
@@ -35,13 +42,17 @@ nonisolated enum BackgroundImageStore {
         Int(KeyboardBackground.shared.overlayPercent(stored: stored.map { KotlinInt(int: Int32(clamping: $0)) }))
     }
 
+    static func isHardToRead(storedOverlayPercent: Int) -> Bool {
+        KeyboardBackground.shared.isHardToRead(overlayPercent: Int32(overlayPercent(stored: storedOverlayPercent)))
+    }
+
     static func blur(stored: Int?) -> Int {
         Int(KeyboardBackground.shared.blur(stored: stored.map { KotlinInt(int: Int32(clamping: $0)) }))
     }
 
     /// Nil when there is no photo or the file is broken.
-    static func loadShownPhoto() -> UIImage? {
-        guard version != 0, let shownFile else { return nil }
+    static func loadShownPhoto(version: Int) -> UIImage? {
+        guard version != 0, let shownFile = shownFile(version: version) else { return nil }
         return UIImage(contentsOfFile: shownFile.path)
     }
 
@@ -53,8 +64,8 @@ nonisolated enum BackgroundImageStore {
 
     static func remove() {
         defaults.removeObject(forKey: versionKey)
-        if let folder {
-            try? FileManager.default.removeItem(at: folder)
+        if let rootFolder {
+            try? FileManager.default.removeItem(at: rootFolder)
         }
     }
 }

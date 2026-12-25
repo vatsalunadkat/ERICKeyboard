@@ -138,6 +138,18 @@ Appearance
 - The setting has no "None" row: Remove Image does the same.
 - The boxes above are open until a check by hand on both platforms.
 
+### To do at the release
+
+`docs/privacy-policy.html` goes live as soon as it is merged, so it does not name the photo yet. At the release, add this paragraph under "Settings stored on your device" and set a new effective date:
+
+> If you choose a background image, ERICK also keeps a small copy of that one photo on your device, without its location data and outside backups. ERICK cannot see your other photos. "Remove Image" in the settings deletes the copy.
+
+Three other places say that ERICK stores no personal data, and a photo can be personal data. Change them at the same time (line numbers of the page without the new paragraph):
+
+- Line 171, "What the app does not collect": "does not collect, store, or send your typed text, passwords, personal data"
+- Line 213, "Data retention and deletion": "does not collect or store any personal data"
+- Lines 234 and 235, "International users": "no personal data is collected, processed, or stored"
+
 ---
 
 ## Out of Scope

@@ -6,6 +6,7 @@ struct SettingsView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @StateObject private var backgroundImage = BackgroundImageModel()
 
     @AppStorage("layout_type", store: SettingsView.appGroupDefaults) private var layoutType: String = "logical"
     @AppStorage("dark_theme", store: SettingsView.appGroupDefaults) private var darkTheme: Bool = false
@@ -93,7 +94,7 @@ struct SettingsView: View {
                 // A menu: four labels do not fit a segmented control on a small phone
                 .pickerStyle(.menu)
 
-                BackgroundImageSection(languageKey: keyboardLanguage, isDarkTheme: isKeyboardThemeDark)
+                BackgroundImageSection(model: backgroundImage, languageKey: keyboardLanguage, isDarkTheme: isKeyboardThemeDark)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(erickText("Keyboard Height", languageKey: keyboardLanguage)): \(keyboardHeightPercentage)%")
@@ -269,6 +270,7 @@ struct SettingsView: View {
                 }
             }
         }
+        .modifier(BackgroundImageUpdates(model: backgroundImage, languageKey: keyboardLanguage))
         .navigationTitle(recoverableEnglishTitle(for: keyboardLanguage, english: "Keyboard Settings"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

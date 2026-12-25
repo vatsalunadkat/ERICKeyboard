@@ -887,9 +887,10 @@ The Learned Words screen, under Prediction in the settings, shows the learned wo
 The user can choose a photo in settings, Appearance. The keyboard shows it behind the dials, the top bar, the emoji panel, and the number pad, in every theme. It does not show in the app's own screens.
 
 - **The rules**: `KeyboardBackground.kt` in the shared module owns the limits and defaults of the overlay and the blur, the Auto style (a light overlay in a light theme, a dark one in a dark theme), the warning below 20% overlay, the size of the stored copy (short side up to 1080 pixels, long side up to 2160, never enlarged), and the strength of the blur for that size.
-- **Two stored copies**: `original.jpg` has no blur, and `shown.jpg` is the one the keyboard loads. A blur change starts from `original.jpg`. Both are drawn again on a new picture, so no location or other photo data is left. Each file gets its name only when it is complete, and only then the setting `background_image_version` changes. The keyboard keeps the photo in memory and reads the file again only when that number changes. A missing or broken file means the normal background.
-- **Android**: `BackgroundImageStore` writes to `filesDir/keyboard_background`, and `PhotoBlur.kt` blurs in code, because `RenderEffect` needs API 31. `KeyboardBackgroundView` draws the photo and the overlay. The backup rules in `res/xml` leave the folder out.
-- **iOS**: only the app chooses, stores, and blurs a photo (`BackgroundPhotoImporter`), because a keyboard extension gets little memory. The files are in the App Group folder `KeyboardBackground`, outside backups. The keyboard's own settings can change the overlay and remove the image.
+- **Two stored copies**: `original.jpg` has no blur, and `shown.jpg` is the one the keyboard loads. A blur change starts from `original.jpg`. Both are drawn again on a new picture, so no location or other photo data is left. The keyboard keeps the photo in memory and reads the file again only when the setting `background_image_version` changes. A missing or broken file means the normal background.
+- **One folder for each version**: a new photo or a new blur writes both copies into a new folder, named after its version. Saving that number in `background_image_version` is the one step that makes the change, and then the other folders are deleted. When something fails, the new folder is deleted and the photo of before stays. The settings screen deletes what an interrupted change left behind when it opens. Remove Image clears the number first, then the folders.
+- **Android**: `BackgroundImageStore` writes to `filesDir/keyboard_background`. `PhotoBlur.kt` blurs in code, because `RenderEffect` needs API 31. Only Android uses it, and it is in the shared module because CI runs the tests of that module only. `KeyboardBackgroundView` draws the photo and the overlay. The backup rules in `res/xml` leave the folder out.
+- **iOS**: only the app chooses, stores, and blurs a photo (`BackgroundPhotoImporter`), because a keyboard extension gets little memory. The files are in the App Group folder `KeyboardBackground`, outside backups. The keyboard's own settings can change the overlay and remove the image. All keyboard controllers of a process share one photo in memory (`KeyboardViewController.loadedBackground`).
 - **Readable text**: over a photo, each text and button outside the dials has an almost solid surface in the color of the theme. An emoji has none, and gets a thin shadow in a dark theme.
 - **Tests**: `KeyboardBackgroundTest.kt` and `PhotoBlurTest.kt`.
 
@@ -1060,6 +1061,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/shared/src/commonMain/kotlin/KeyboardHeightScale.kt` - Limits, rounding, and target height for the keyboard height setting
 - `android/shared/src/commonMain/kotlin/HapticFeedback.kt` - Haptic action types, levels, defaults and patterns
 - `android/shared/src/commonMain/kotlin/KeyboardBackground.kt` - Limits, defaults, and rules for the photo behind the keyboard
+- `android/shared/src/commonMain/kotlin/PhotoBlur.kt` - The blur of the photo, for Android only
 - `android/shared/src/commonMain/kotlin/NumpadLayout.kt` - Pages, rows and keys of the number pad
 - `android/shared/src/commonMain/kotlin/EmojiCatalogPayload.kt` - Shared Unicode/CLDR emoji payload bridge used by Android and iOS
 - `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt` - Trie, bigrams, autocorrect
@@ -1081,7 +1083,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/app/src/main/java/com/vatoo/erick/NumpadPanelView.kt` - The number pad, drawn from `NumpadLayout`
 - `android/app/src/main/java/com/vatoo/erick/KeyboardBackgroundView.kt` - Draws the photo and its overlay behind the keyboard
 - `android/app/src/main/java/com/vatoo/erick/KeyboardSurfaces.kt` - Colors of the surfaces and of the overlay
-- `android/app/src/main/java/com/vatoo/erick/BackgroundImageStore.kt`, `android/app/src/main/java/com/vatoo/erick/PhotoBlur.kt` - The stored copies of the photo, and the blur
+- `android/app/src/main/java/com/vatoo/erick/BackgroundImageStore.kt` - The stored copies of the photo
 - `android/app/src/main/java/com/vatoo/erick/BackgroundImageSection.kt` - The photo picker and the background image settings
 - `android/app/src/main/java/com/vatoo/erick/EmoticonsAdapter.kt` - Android adapter for the emoticons grid
 - `android/app/src/main/java/com/vatoo/erick/JoystickView.kt` - Canvas-based touch input with radial dials

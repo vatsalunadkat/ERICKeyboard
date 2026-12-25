@@ -1,21 +1,76 @@
+import Combine
 import PhotosUI
 import SwiftUI
 import SharedKeyboard
 
-/// The rows for the photo behind the keyboard, in the Appearance section of the app's settings.
-struct BackgroundImageSection: View {
+/// The photo that the settings show, and the choice of a new one.
+@MainActor
+final class BackgroundImageModel: ObservableObject {
+    @Published var pickedItem: PhotosPickerItem?
+    @Published var photo: UIImage?
+    @Published var isStoring = false
+    @Published var hasFailed = false
+
+    func store(_ item: PhotosPickerItem) async {
+        isStoring = true
+        hasFailed = false
+        if let data = try? await item.loadTransferable(type: Data.self) {
+            hasFailed = !(await BackgroundPhotoImporter.shared.setPhoto(from: data))
+        } else {
+            hasFailed = true
+        }
+        isStoring = false
+    }
+
+    func remove() {
+        hasFailed = false
+        Task { await BackgroundPhotoImporter.shared.remove() }
+    }
+}
+
+/// Follows the changes for the rows below. It belongs on the whole form, because a form drops the rows that the user
+/// scrolls away, and a dropped row misses a picked photo or a removed one.
+struct BackgroundImageUpdates: ViewModifier {
+    @ObservedObject var model: BackgroundImageModel
     let languageKey: String
-    let isDarkTheme: Bool
 
     @AppStorage(BackgroundImageStore.versionKey, store: SettingsView.appGroupDefaults) private var version: Int = 0
     @AppStorage(BackgroundImageStore.overlayPercentKey, store: SettingsView.appGroupDefaults) private var overlayPercent: Int = Int(KeyboardBackground.shared.DEFAULT_OVERLAY_PERCENT)
+
+    func body(content: Content) -> some View {
+        content
+            .task { await BackgroundPhotoImporter.shared.deleteUnusedCopies() }
+            .task(id: version) {
+                // Nil also when the file is gone, as after a restore from a backup, which does not contain the photo
+                model.photo = BackgroundImageStore.loadShownPhoto(version: version)
+            }
+            .onChange(of: model.pickedItem) { _, item in
+                guard let item else { return }
+                model.pickedItem = nil
+                Task {
+                    await model.store(item)
+                    if model.hasFailed { announce("ERICK could not use this photo. Nothing has changed.") }
+                }
+            }
+            .onChange(of: BackgroundImageStore.isHardToRead(storedOverlayPercent: overlayPercent)) { _, isHardToRead in
+                if isHardToRead { announce("Text can be hard to read when the overlay is below 20%.") }
+            }
+    }
+
+    private func announce(_ english: String) {
+        AccessibilityNotification.Announcement(erickText(english, languageKey: languageKey)).post()
+    }
+}
+
+/// The rows for the photo behind the keyboard, in the Appearance section of the app's settings.
+struct BackgroundImageSection: View {
+    @ObservedObject var model: BackgroundImageModel
+    let languageKey: String
+    let isDarkTheme: Bool
+
+    @AppStorage(BackgroundImageStore.overlayPercentKey, store: SettingsView.appGroupDefaults) private var overlayPercent: Int = Int(KeyboardBackground.shared.DEFAULT_OVERLAY_PERCENT)
     @AppStorage(BackgroundImageStore.overlayStyleKey, store: SettingsView.appGroupDefaults) private var overlayStyle: String = KeyboardBackground.shared.OVERLAY_AUTO
     @AppStorage(BackgroundImageStore.blurKey, store: SettingsView.appGroupDefaults) private var blur: Int = Int(KeyboardBackground.shared.DEFAULT_BLUR)
-
-    @State private var pickedItem: PhotosPickerItem?
-    @State private var photo: UIImage?
-    @State private var isStoring = false
-    @State private var hasFailed = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -24,33 +79,23 @@ struct BackgroundImageSection: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
         }
-        // On one row only: a modifier on the whole body would run once for each row of the form
-        .task(id: version) {
-            // Nil also when the file is gone, as after a restore from a backup, which does not contain the photo
-            photo = BackgroundImageStore.loadShownPhoto()
-        }
-        .onChange(of: pickedItem) { _, item in
-            guard let item else { return }
-            pickedItem = nil
-            Task { await store(item) }
-        }
 
-        if let photo {
+        if let photo = model.photo {
             thumbnail(of: photo)
         }
 
-        PhotosPicker(selection: $pickedItem, matching: .images) {
+        PhotosPicker(selection: $model.pickedItem, matching: .images) {
             Text(t("Choose Image"))
         }
-        .disabled(isStoring)
+        .disabled(model.isStoring)
 
-        if hasFailed {
+        if model.hasFailed {
             Text(t("ERICK could not use this photo. Nothing has changed."))
                 .font(.caption)
                 .foregroundColor(.red)
         }
 
-        if photo != nil {
+        if model.photo != nil {
             SaveOnReleaseSlider(
                 title: t("Overlay Opacity"),
                 value: BackgroundImageStore.overlayPercent(stored: overlayPercent),
@@ -62,7 +107,7 @@ struct BackgroundImageSection: View {
                     return true
                 }
             )
-            if KeyboardBackground.shared.isHardToRead(overlayPercent: Int32(BackgroundImageStore.overlayPercent(stored: overlayPercent))) {
+            if BackgroundImageStore.isHardToRead(storedOverlayPercent: overlayPercent) {
                 Text(t("Text can be hard to read when the overlay is below 20%."))
                     .font(.caption)
                     .foregroundColor(.red)
@@ -87,30 +132,13 @@ struct BackgroundImageSection: View {
                 onSave: { await BackgroundPhotoImporter.shared.setBlur($0) }
             )
 
-            Button(t("Remove Image"), role: .destructive) {
-                hasFailed = false
-                Task { await BackgroundPhotoImporter.shared.remove() }
-            }
-            .disabled(isStoring)
+            Button(t("Remove Image"), role: .destructive, action: model.remove)
+                .disabled(model.isStoring)
         }
     }
 
     private func t(_ english: String) -> String {
         erickText(english, languageKey: languageKey)
-    }
-
-    private func store(_ item: PhotosPickerItem) async {
-        isStoring = true
-        hasFailed = false
-        if let data = try? await item.loadTransferable(type: Data.self) {
-            hasFailed = !(await BackgroundPhotoImporter.shared.setPhoto(from: data))
-        } else {
-            hasFailed = true
-        }
-        isStoring = false
-        if hasFailed {
-            AccessibilityNotification.Announcement(t("ERICK could not use this photo. Nothing has changed.")).post()
-        }
     }
 
     private func thumbnail(of photo: UIImage) -> some View {

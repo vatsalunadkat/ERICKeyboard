@@ -82,6 +82,7 @@ internal fun rememberBackgroundPhotoPicker(preferencesManager: PreferencesManage
         BackgroundPhotoPicker(BackgroundImageStore(context.applicationContext, preferencesManager), scope)
     }
     val launcher = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> picker.onPhotoPicked(uri) }
+    LaunchedEffect(picker) { picker.store.deleteUnusedCopies() }
     picker.openPicker = { launcher.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
     return picker
 }
@@ -99,7 +100,7 @@ internal fun BackgroundImageSection(
     val settings by preferencesManager.backgroundImage.collectAsState(initial = BackgroundImageSettings())
     // Null also when the file is gone, as after a restore from a backup, which does not contain the photo
     val photo by produceState<Bitmap?>(initialValue = null, settings.version) {
-        value = if (settings.version != 0L) picker.store.loadShownPhoto() else null
+        value = picker.store.loadShownPhoto(settings.version)
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {

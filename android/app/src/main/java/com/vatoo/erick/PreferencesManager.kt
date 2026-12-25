@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.map
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
-/** The photo behind the keyboard. A new [version] means that the stored file has changed, and 0 that there is none. */
+/** The photo behind the keyboard. [version] names the folder with the stored copies, and 0 means that there is none. */
 data class BackgroundImageSettings(
     val version: Long = 0,
     val overlayPercent: Int = KeyboardBackground.DEFAULT_OVERLAY_PERCENT,
@@ -465,7 +465,7 @@ class PreferencesManager(private val context: Context) {
         }
     }
 
-    /** Only [BackgroundImageStore] calls this, after it has changed the file. */
+    /** Only [BackgroundImageStore] calls this, after it has written the files of this version. */
     suspend fun setBackgroundImage(version: Long, blur: Int) {
         context.dataStore.edit { preferences ->
             preferences[BACKGROUND_IMAGE_VERSION_KEY] = version

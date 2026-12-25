@@ -15,36 +15,64 @@ actor BackgroundPhotoImporter {
     /// Stores a small copy of the photo, or returns false and changes nothing when that does not work.
     func setPhoto(from data: Data) -> Bool {
         let storedBlur = BackgroundImageStore.defaults.object(forKey: BackgroundImageStore.blurKey) as? Int
-        return store(blur: BackgroundImageStore.blur(stored: storedBlur), isNewPhoto: true) { readPhoto(data) }
+        let blur = BackgroundImageStore.blur(stored: storedBlur)
+        return storeNewVersion(blur: blur) { folder in
+            guard let photo = readPhoto(data) else { throw CocoaError(.fileReadCorruptFile) }
+            try write(photo, to: originalFile(in: folder))
+            return photo
+        }
     }
 
     /// Makes the shown copy again from the one without a blur, or returns false and changes nothing.
     func setBlur(_ blur: Int) -> Bool {
-        store(blur: blur, isNewPhoto: false) { originalFile.flatMap { UIImage(contentsOfFile: $0.path) } }
+        storeNewVersion(blur: blur) { folder in
+            guard let currentFolder = BackgroundImageStore.folder(version: BackgroundImageStore.version),
+                  let photo = UIImage(contentsOfFile: originalFile(in: currentFolder).path) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            try FileManager.default.copyItem(at: originalFile(in: currentFolder), to: originalFile(in: folder))
+            return photo
+        }
     }
 
     func remove() {
         BackgroundImageStore.remove()
     }
 
-    private var originalFile: URL? { BackgroundImageStore.folder?.appendingPathComponent("original.jpg") }
+    /// Deletes what an interrupted change has left behind.
+    func deleteUnusedCopies() {
+        deleteFolders(except: BackgroundImageStore.version)
+    }
 
-    private func store(blur: Int, isNewPhoto: Bool, readPhoto: () -> UIImage?) -> Bool {
-        guard let originalFile, let shownFile = BackgroundImageStore.shownFile,
-              let photo = readPhoto(), let shown = blurred(photo, blur: blur) else { return false }
+    /// Writes both copies into a folder of their own. The version in the settings is the one step that makes the
+    /// change, so the photo of before stays complete until then. `writeOriginal` returns the photo without a blur.
+    private func storeNewVersion(blur: Int, writeOriginal: (URL) throws -> UIImage) -> Bool {
+        // Never the number of an earlier photo: a keyboard that missed the change must still see a new one
+        let newVersion = max(Int(Date().timeIntervalSince1970 * 1000), BackgroundImageStore.version + 1)
+        guard let folder = BackgroundImageStore.folder(version: newVersion),
+              let shownFile = BackgroundImageStore.shownFile(version: newVersion) else { return false }
         do {
-            try makeFolder()
-            let newOriginal = isNewPhoto ? try writeTemporaryFile(for: originalFile, photo) : nil
-            let newShown = try writeTemporaryFile(for: shownFile, shown)
-            if let newOriginal { try replace(originalFile, with: newOriginal) }
-            try replace(shownFile, with: newShown)
+            try makeFolder(folder)
+            guard let shown = blurred(try writeOriginal(folder), blur: blur) else { throw CocoaError(.fileWriteUnknown) }
+            try write(shown, to: shownFile)
         } catch {
+            try? FileManager.default.removeItem(at: folder)
             return false
         }
         BackgroundImageStore.defaults.set(blur, forKey: BackgroundImageStore.blurKey)
-        // Never the number of an earlier photo: a keyboard that missed the change must still see a new one
-        BackgroundImageStore.defaults.set(Int(Date().timeIntervalSince1970 * 1000), forKey: BackgroundImageStore.versionKey)
+        BackgroundImageStore.defaults.set(newVersion, forKey: BackgroundImageStore.versionKey)
+        deleteFolders(except: newVersion)
         return true
+    }
+
+    private func originalFile(in folder: URL) -> URL { folder.appendingPathComponent("original.jpg") }
+
+    private func deleteFolders(except version: Int) {
+        guard let rootFolder = BackgroundImageStore.rootFolder,
+              let names = try? FileManager.default.contentsOfDirectory(atPath: rootFolder.path) else { return }
+        for name in names where name != String(version) {
+            try? FileManager.default.removeItem(at: rootFolder.appendingPathComponent(name))
+        }
     }
 
     /// Reads the photo at a reduced size and turns it the right way up.
@@ -99,24 +127,17 @@ actor BackgroundPhotoImporter {
         ).map { UIImage(cgImage: $0) }
     }
 
-    /// The folder stays out of the backup, so the copies never leave the device.
-    private func makeFolder() throws {
-        guard var folder = BackgroundImageStore.folder else { throw CocoaError(.fileNoSuchFile) }
+    /// The folder of all versions stays out of the backup, so the copies never leave the device.
+    private func makeFolder(_ folder: URL) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
-        try folder.setResourceValues(values)
+        var rootFolder = folder.deletingLastPathComponent()
+        try rootFolder.setResourceValues(values)
     }
 
-    // A keyboard that opens during a change must never read half a file, so a file is complete before it gets its name
-    private func writeTemporaryFile(for file: URL, _ photo: UIImage) throws -> URL {
+    private func write(_ photo: UIImage, to file: URL) throws {
         guard let data = photo.jpegData(compressionQuality: jpegQuality) else { throw CocoaError(.fileWriteUnknown) }
-        let temporaryFile = file.appendingPathExtension("tmp")
-        try data.write(to: temporaryFile)
-        return temporaryFile
-    }
-
-    private func replace(_ file: URL, with newFile: URL) throws {
-        guard rename(newFile.path, file.path) == 0 else { throw CocoaError(.fileWriteUnknown) }
+        try data.write(to: file)
     }
 }

@@ -18,7 +18,7 @@ struct BackgroundImageSection: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
 
-            if version != 0 && BackgroundImageStore.hasPhoto {
+            if BackgroundImageStore.hasPhoto(version: version) {
                 SaveOnReleaseSlider(
                     title: t("Overlay Opacity"),
                     value: BackgroundImageStore.overlayPercent(stored: overlayPercent),
@@ -30,7 +30,7 @@ struct BackgroundImageSection: View {
                         return true
                     }
                 )
-                if KeyboardBackground.shared.isHardToRead(overlayPercent: Int32(BackgroundImageStore.overlayPercent(stored: overlayPercent))) {
+                if BackgroundImageStore.isHardToRead(storedOverlayPercent: overlayPercent) {
                     Text(t("Text can be hard to read when the overlay is below 20%."))
                         .font(.caption)
                         .foregroundColor(.red)
@@ -56,6 +56,11 @@ struct BackgroundImageSection: View {
         .onChange(of: version) { onChanged() }
         .onChange(of: overlayPercent) { onChanged() }
         .onChange(of: overlayStyle) { onChanged() }
+        .onChange(of: BackgroundImageStore.isHardToRead(storedOverlayPercent: overlayPercent)) { _, isHardToRead in
+            if isHardToRead {
+                AccessibilityNotification.Announcement(t("Text can be hard to read when the overlay is below 20%.")).post()
+            }
+        }
     }
 
     private func t(_ english: String) -> String {

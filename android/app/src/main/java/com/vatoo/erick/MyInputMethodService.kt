@@ -242,7 +242,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         val backgroundImageStore = BackgroundImageStore(this, preferencesManager)
         preferencesManager.backgroundImage.onEach { settings ->
             if (settings.version != backgroundImage.version) {
-                backgroundPhoto = if (settings.version != 0L) backgroundImageStore.loadShownPhoto() else null
+                backgroundPhoto = backgroundImageStore.loadShownPhoto(settings.version)
             }
             backgroundImage = settings
             applyKeyboardTheme()
@@ -689,9 +689,13 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
         applySuggestionBarSurface(isDark, isPureBlack, hasPhoto)
 
-        // Settings gear: white in AMOLED Black, the drawable's own tint otherwise
+        // Settings gear: the drawable's own gray is too dark for AMOLED Black and for the dark surface over a photo
         root.findViewById<ImageButton>(R.id.btn_settings)?.let { gear ->
-            if (isPureBlack) gear.setColorFilter(AmoledColors.TEXT) else gear.clearColorFilter()
+            when {
+                isPureBlack -> gear.setColorFilter(AmoledColors.TEXT)
+                isDark && hasPhoto -> gear.setColorFilter(Color.parseColor("#BDBDBD"))
+                else -> gear.clearColorFilter()
+            }
             gear.background = if (hasPhoto) createButtonSurface(isDark, isPureBlack) else null
         }
 

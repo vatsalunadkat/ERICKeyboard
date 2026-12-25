@@ -1,10 +1,10 @@
-package com.vatoo.erick
+package com.vatoo.erick.shared
 
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
 import kotlin.math.sqrt
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class PhotoBlurTest {
 
@@ -12,7 +12,7 @@ class PhotoBlurTest {
     fun noBlurKeepsEveryPixel() {
         val pixels = intArrayOf(gray(0), gray(80), gray(160), gray(255))
 
-        assertArrayEquals(pixels, blurred(pixels, width = 2, height = 2, sigma = 0f))
+        assertContentEquals(pixels, blurred(pixels, width = 2, height = 2, sigma = 0f))
     }
 
     @Test

@@ -15,6 +15,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import com.vatoo.erick.shared.KeyboardBackground
 import com.vatoo.erick.shared.PhotoSize
+import com.vatoo.erick.shared.blurPhoto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
@@ -23,51 +24,87 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 import kotlin.math.roundToInt
 
 /**
  * The stored copies of the photo behind the keyboard: one without a blur, and the one the keyboard shows.
- * The backup rules in `res/xml` leave the folder out, so the copies never leave the device.
+ * Each version has a folder of its own. The version in the settings is the one step that makes a change, so the
+ * photo of before stays complete until then, and a folder with another version is never in use.
+ * The backup rules in `res/xml` leave the copies out, so they never leave the device.
  */
 class BackgroundImageStore(context: Context, private val preferencesManager: PreferencesManager) {
     private val contentResolver = context.contentResolver
-    private val folder = File(context.filesDir, "keyboard_background")
-    private val originalFile = File(folder, "original.jpg")
-    private val shownFile = File(folder, "shown.jpg")
+    private val rootFolder = File(context.filesDir, "keyboard_background")
 
     /** Stores a small copy of the photo, or returns false and changes nothing when that does not work. */
     suspend fun setPhoto(uri: Uri): Boolean = change {
-        store(blur = preferencesManager.backgroundImage.first().blur, isNewPhoto = true) { readPhoto(uri) }
+        storeNewVersion { settings, folder ->
+            val photo = readPhoto(uri) ?: throw IOException()
+            writePhoto(originalFile(folder), photo)
+            writePhoto(shownFile(folder), blurred(photo, settings.blur))
+            settings.blur
+        }
     }
 
     /** Makes the shown copy again from the one without a blur, or returns false and changes nothing. */
     suspend fun setBlur(blur: Int): Boolean = change {
-        store(blur, isNewPhoto = false) { decodeFile(originalFile) }
+        storeNewVersion { settings, folder ->
+            val currentOriginal = originalFile(versionFolder(settings.version))
+            val photo = BitmapFactory.decodeFile(currentOriginal.path) ?: throw IOException()
+            writeFile(originalFile(folder)) { stream -> currentOriginal.inputStream().use { it.copyTo(stream) } }
+            writePhoto(shownFile(folder), blurred(photo, blur))
+            blur
+        }
     }
 
-    suspend fun remove() = change {
-        preferencesManager.removeBackgroundImage()
-        folder.deleteRecursively()
-        Unit
+    /** Returns false and changes nothing when the settings cannot be saved, as on a full disk. */
+    suspend fun remove(): Boolean = change {
+        try {
+            preferencesManager.removeBackgroundImage()
+        } catch (_: IOException) {
+            return@change false
+        }
+        rootFolder.deleteRecursively()
+        true
+    }
+
+    /** Deletes what an interrupted change has left behind. */
+    suspend fun deleteUnusedCopies() = change {
+        deleteFoldersExcept(preferencesManager.backgroundImage.first().version)
     }
 
     /** The photo as the keyboard shows it, or null when there is none or the file is broken. */
-    suspend fun loadShownPhoto(): Bitmap? = withContext(Dispatchers.IO) { decodeFile(shownFile) }
-
-    private suspend fun store(blur: Int, isNewPhoto: Boolean, readPhoto: () -> Bitmap?): Boolean {
+    suspend fun loadShownPhoto(version: Long): Bitmap? = withContext(Dispatchers.IO) {
         try {
-            val photo = readPhoto() ?: return false
-            val newOriginal = if (isNewPhoto) writeTemporaryFile(originalFile, photo) else null
-            val newShown = writeTemporaryFile(shownFile, blurred(photo, blur))
-            newOriginal?.let { replace(originalFile, it) }
-            replace(shownFile, newShown)
+            if (version != 0L) BitmapFactory.decodeFile(shownFile(versionFolder(version)).path) else null
+        } catch (_: OutOfMemoryError) {
+            null
+        }
+    }
+
+    /** [writeCopies] fills the new folder with both copies and returns the blur of the shown one. */
+    private suspend fun storeNewVersion(writeCopies: (BackgroundImageSettings, File) -> Int): Boolean {
+        var newFolder: File? = null
+        val storedVersion = try {
+            val settings = preferencesManager.backgroundImage.first()
+            // Never the number of an earlier photo: a keyboard that missed the change must still see a new one
+            val newVersion = maxOf(System.currentTimeMillis(), settings.version + 1)
+            val folder = versionFolder(newVersion).also { newFolder = it }
+            if (!folder.mkdirs()) throw IOException()
+            preferencesManager.setBackgroundImage(newVersion, blur = writeCopies(settings, folder))
+            newVersion
         } catch (_: Exception) {
             // The photo comes from another app, which can fail in any way. Its address must not go into a log.
-            return false
+            null
         } catch (_: OutOfMemoryError) {
+            null
+        }
+        if (storedVersion == null) {
+            newFolder?.deleteRecursively()
             return false
         }
-        preferencesManager.setBackgroundImage(newVersion(), blur)
+        deleteFoldersExcept(storedVersion)
         return true
     }
 
@@ -75,28 +112,26 @@ class BackgroundImageStore(context: Context, private val preferencesManager: Pre
     private suspend fun <T> change(block: suspend () -> T): T =
         withContext(NonCancellable + Dispatchers.IO) { changeLock.withLock { block() } }
 
-    /** Never the number of an earlier photo: a keyboard that missed the change must still see a new one. */
-    private fun newVersion(): Long = System.currentTimeMillis()
+    private fun versionFolder(version: Long) = File(rootFolder, version.toString())
 
-    private fun decodeFile(file: File): Bitmap? = try {
-        BitmapFactory.decodeFile(file.path)
-    } catch (_: OutOfMemoryError) {
-        null
+    private fun originalFile(folder: File) = File(folder, "original.jpg")
+
+    private fun shownFile(folder: File) = File(folder, "shown.jpg")
+
+    private fun deleteFoldersExcept(version: Long) {
+        rootFolder.listFiles()?.filter { it.name != version.toString() }?.forEach { it.deleteRecursively() }
     }
 
-    // A keyboard that opens during a change must never read half a file, so a file is complete before it gets its name
-    private fun writeTemporaryFile(file: File, photo: Bitmap): File {
-        folder.mkdirs()
-        val temporaryFile = File(folder, "${file.name}.tmp")
-        temporaryFile.outputStream().use { stream ->
-            if (!photo.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, stream)) throw IOException()
+    private fun writePhoto(file: File, photo: Bitmap) = writeFile(file) { stream ->
+        if (!photo.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, stream)) throw IOException()
+    }
+
+    /** The file is on the disk before the settings can name its version. */
+    private fun writeFile(file: File, write: (OutputStream) -> Unit) {
+        file.outputStream().use { stream ->
+            write(stream)
             stream.fd.sync()
         }
-        return temporaryFile
-    }
-
-    private fun replace(file: File, newFile: File) {
-        if (!newFile.renameTo(file)) throw IOException()
     }
 
     private fun blurred(photo: Bitmap, blur: Int): Bitmap {

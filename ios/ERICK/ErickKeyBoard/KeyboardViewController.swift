@@ -35,7 +35,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     private static let blockedMessageDuration: TimeInterval = 1.5
     private var blockedMessageToken = UUID()
     private var emojiBackspaceToken = UUID()
-    private var loadedBackgroundVersion = 0
+    /// One photo for the whole process, because iOS can keep the controllers of earlier keyboards in memory.
+    private static var loadedBackground: (version: Int, photo: UIImage?) = (0, nil)
     private var heightConstraint: NSLayoutConstraint?
     
     private static let appGroupId = "group.com.vatoo.erick"
@@ -131,6 +132,12 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         stopEmojiBackspaceRepeat()
         stateMachine.cancelNumpadBackspace()
         stopControllerHaptics()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        // A controller that stays in memory must not keep an earlier photo. viewWillAppear sets it again.
+        viewModel.backgroundPhoto = nil
     }
     
     // MARK: - GameController (DualShock 4, etc.)
@@ -785,10 +792,10 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     /// The photo stays in memory, and the file is only read again when the version in the settings changes.
     private func applyBackgroundImage() {
         let version = BackgroundImageStore.version
-        if version != loadedBackgroundVersion {
-            loadedBackgroundVersion = version
-            viewModel.backgroundPhoto = BackgroundImageStore.loadShownPhoto()
+        if version != Self.loadedBackground.version {
+            Self.loadedBackground = (version, BackgroundImageStore.loadShownPhoto(version: version))
         }
+        viewModel.backgroundPhoto = Self.loadedBackground.photo
         viewModel.backgroundOverlay = BackgroundImageStore.overlayColor(
             percent: Self.appGroupDefaults.object(forKey: BackgroundImageStore.overlayPercentKey) as? Int,
             style: Self.appGroupDefaults.string(forKey: BackgroundImageStore.overlayStyleKey),
