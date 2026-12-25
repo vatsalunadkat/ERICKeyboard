@@ -131,12 +131,14 @@ Features that shipped after the ERICK-141 hardening pass, with the files that ow
 Run Gradle from `android/`: `./gradlew <task>` on macOS, Linux, and in Git Bash on Windows; `.\gradlew.bat <task>` in PowerShell or cmd. Where a command starts with `python3`, write `python` or `py` on Windows.
 
 - Android shared tests: `./gradlew :shared:testAndroidHostTest`
+- Android app tests: `./gradlew :app:testDebugUnitTest`
+- Shared tests on the iOS simulator (Mac with Xcode): `./gradlew :shared:iosSimulatorArm64Test`
 - Android app build: `./gradlew assembleDebug`
 - Rebuild the iOS shared framework: `./gradlew assembleSharedKeyboardXCFramework`
 - iOS app and extension: build the `ERICK` Xcode project after refreshing `SharedKeyboard.xcframework`
 - AI instruction files and the mirrored `APP_CONTEXT.md`: `python3 scripts/check_ai_docs.py --check` from the repo root
 
-Every pull request runs the shared tests, the Android debug build, and the sync check in `.github/workflows/ci.yml`.
+Every pull request runs the shared tests, the Android app tests, the Android debug build, and the sync check in `.github/workflows/ci.yml`. A pull request that changes `ios/` or `android/shared/` also runs the shared tests on the iOS simulator and builds the iOS app in `.github/workflows/ios.yml`. That build uses the checked-in `SharedKeyboard.xcframework`: it does not rebuild it, and it cannot tell that the framework is older than the shared code.
 
 If the machine does not have Java, Xcode, or the required SDKs configured, use editor diagnostics and call out the validation gap explicitly.
 

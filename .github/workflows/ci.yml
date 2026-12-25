@@ -56,5 +56,8 @@ jobs:
       - name: Shared tests
         run: ./gradlew :shared:testAndroidHostTest
 
+      - name: Android app tests
+        run: ./gradlew :app:testDebugUnitTest
+
       - name: Android debug build
         run: ./gradlew assembleDebug

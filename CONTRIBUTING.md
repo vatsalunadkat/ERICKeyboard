@@ -42,6 +42,7 @@ They live in [`AGENTS.md`](AGENTS.md), which people and AI tools both read, and 
    From `android/`:
    ```
    ./gradlew :shared:testAndroidHostTest
+   ./gradlew :app:testDebugUnitTest
    ./gradlew assembleDebug
    ```
    From the repo root:
@@ -49,8 +50,8 @@ They live in [`AGENTS.md`](AGENTS.md), which people and AI tools both read, and 
    python3 scripts/check_ai_docs.py --check
    ```
    On Windows, write `python` or `py` in place of `python3`, and in PowerShell or cmd `.\gradlew.bat` in place of `./gradlew`; in Git Bash `./gradlew` works as written.
-   CI runs these three commands on every pull request.
-   For iOS, rebuild the shared framework and build the `ERICK` project in Xcode; "Validation Commands" in `AGENTS.md` has the commands. CI does not build the iOS app.
+   CI runs these four commands on every pull request.
+   For iOS, rebuild the shared framework and build the `ERICK` project in Xcode; "Validation Commands" in `AGENTS.md` has the commands. CI builds the iOS app with the framework in your branch, so it does not notice that you forgot to rebuild it.
 6. **Update the docs your change makes wrong.**
    The table "Documentation And Diagram Update Matrix" in `AGENTS.md` says which file follows which kind of change.
 7. **Review your own branch** against [`REVIEW.md`](REVIEW.md), then open the pull request.

@@ -1,0 +1,69 @@
+name: iOS
+
+# In its own file, because only a workflow can be skipped by path: a change to the docs needs no Mac.
+on:
+  pull_request:
+    paths: &paths
+      - 'ios/**'
+      - 'android/shared/**'
+      - 'android/gradle/**'
+      - 'android/*.gradle.kts'
+      - 'android/gradle.properties'
+      - '.github/workflows/ios.yml'
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  # As in ci.yml: a newer push to a pull request replaces its run, and a run on main is never cancelled
+  group: ios-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  shared-tests:
+    name: Shared tests on the iOS simulator
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/**/gradle-wrapper.properties
+            android/gradle.properties
+            android/gradle/libs.versions.toml
+
+      - name: Shared tests
+        run: ./gradlew :shared:iosSimulatorArm64Test
+
+  app:
+    name: iOS app and keyboard build
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # It uses the SharedKeyboard.xcframework of the branch, so it fails when Swift needs shared code
+      # that is not in the framework yet
+      - name: Build for the simulator
+        run: >
+          xcodebuild build
+          -project ios/ERICK/ERICK.xcodeproj
+          -scheme ERICK
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
