@@ -130,7 +130,7 @@ fun TextAndDialSizeScreen(
                             }
                         )
                         Text(
-                            t("The active character is larger, the preview has a strong border, and the other labels are dimmer while you use a dial."),
+                            t("The preview has a strong border, and the other labels are dimmer while you use a dial. The active character is larger where the bar has room."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(bottom = 8.dp)

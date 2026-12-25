@@ -75,6 +75,17 @@ object TextFit {
     }
 
     /**
+     * How far a character moves down, or up when negative, so that its ink stays in the bar: by [wanted], or as near
+     * to it as the bar allows. [inkTop] and [inkBottom] are measured down from the center of the bar.
+     * Ink that is higher than the bar goes to the middle.
+     */
+    fun inkOffset(wanted: Float, inkTop: Float, inkBottom: Float, maxHeight: Float): Float {
+        val highest = -maxHeight / 2 - inkTop
+        val lowest = maxHeight / 2 - inkBottom
+        return if (highest > lowest) (highest + lowest) / 2 else wanted.coerceIn(highest, lowest)
+    }
+
+    /**
      * For a text with buttons beside it, all in one size. The text can use one line or two:
      * [longestLineWidth] is the wider part when it breaks into two lines.
      */

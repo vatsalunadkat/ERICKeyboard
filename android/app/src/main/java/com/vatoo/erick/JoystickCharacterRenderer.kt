@@ -281,9 +281,7 @@ private fun drawCharacterText(
             sideGap = LABEL_SIDE_GAP
         )
         val key = LabelKey(charStr, textPaint.typeface, fittedSize, labelScale, segment)
-        val placement = labelPlacements.get(key) ?: DialLabelFit
-            .place(targetScale = labelScale, outline = labelOutline(charStr, textPaint), segment = segment)
-            .also { labelPlacements.put(key, it) }
+        val placement = labelPlacement(key) { labelOutline(charStr, textPaint) }
         textPaint.textSize = fittedSize * placement.scale
         centerRadius = placement.centerRadius
     }
@@ -294,7 +292,7 @@ private fun drawCharacterText(
     canvas.drawText(charStr, charX, baseline, textPaint)
 }
 
-private data class LabelKey(
+internal data class LabelKey(
     val text: String,
     val typeface: Typeface?,
     val textSize: Float,
@@ -304,6 +302,11 @@ private data class LabelKey(
 
 /** The dials draw all labels again at each move of a thumb, and the placement of a label changes only with its key. */
 private val labelPlacements = LruCache<LabelKey, DialLabelPlacement>(500)
+
+internal fun labelPlacement(key: LabelKey, outline: () -> List<LabelPoint>): DialLabelPlacement =
+    labelPlacements.get(key) ?: DialLabelFit
+        .place(targetScale = key.labelScale, outline = outline(), segment = key.segment)
+        .also { labelPlacements.put(key, it) }
 
 /** The edge of the drawn character, measured from the point it is centered on. */
 private fun labelOutline(text: String, centeredPaint: Paint): List<LabelPoint> {

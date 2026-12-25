@@ -141,14 +141,13 @@ private fun drawRightDialContent(
     var blockCenterX = centerX
     var blockCenterY = centerY
     if (labelScale > 1f) {
-        val placement = DialLabelFit.place(
-            targetScale = labelScale,
-            outline = DialLabelFit.box(
+        val key = LabelKey("$iconName/$label", textPaint.typeface, textPaint.textSize, labelScale, segment)
+        val placement = labelPlacement(key) {
+            DialLabelFit.box(
                 width = maxOf(iconSize, lines.maxOfOrNull { textPaint.measureText(it) } ?: 0f),
                 height = iconSize + spacing + lineHeight * lines.size
-            ),
-            segment = segment
-        )
+            )
+        }
         textPaint.textSize *= placement.scale
         lineHeight *= placement.scale
         iconSize *= placement.scale

@@ -168,19 +168,11 @@ struct JoystickView: View {
     @State private var thumbOffset: CGSize = .zero
 
     /// The white border, as a part of the diameter. Half of it is outside the wheel.
-    static let borderRatio: CGFloat = 0.024
-    private static let defaultFill: CGFloat = 0.98
-
-    /// The part of its frame that the wheel fills. At the largest size the border ends at the edge of the frame.
-    static func fill(for dialSize: DialSizePreset) -> CGFloat {
-        // Not through the shared Float, which is not exactly 0.98 as a CGFloat and moves the edges of the wheel a little
-        if dialSize == .default_ { return defaultFill }
-        return CGFloat(dialSize.fillFraction(defaultFraction: Float(defaultFill), largestFraction: Float(1 / (1 + borderRatio))))
-    }
+    static let borderRatio = CGFloat(DialRowFit.shared.BORDER_RATIO)
 
     var body: some View {
         GeometryReader { geometry in
-            let diameter = min(geometry.size.width, geometry.size.height) * Self.fill(for: dialSize)
+            let diameter = min(geometry.size.width, geometry.size.height) * CGFloat(DialRowFit.shared.fill(dialSize: dialSize))
             let thumbDiameter = diameter * (isRightSide ? 0.24 : 0.26)
             let thumbRadius = thumbDiameter / 2
             let maxThumbDistance = (diameter / 2) - thumbRadius - (diameter * 0.035)
@@ -582,7 +574,13 @@ private struct LeftWheelBackground: View {
             metrics.height / preferred.lineHeight
         )
         let atDefault = preferred.withSize(preferred.pointSize * max(shrink, 0.45))
-        let placement = LabelPlacements.placement(of: item, font: atDefault, labelScale: labelScale, segment: segment)
+        let placement = LabelPlacements.placement(
+            of: item,
+            font: atDefault,
+            labelScale: labelScale,
+            segment: segment,
+            outline: KeyboardFonts.outline(of: item, font: atDefault)
+        )
         return (Font(atDefault.withSize(atDefault.pointSize * CGFloat(placement.scale)) as CTFont), CGFloat(placement.centerRadius))
     }
 
@@ -595,7 +593,7 @@ private struct LeftWheelBackground: View {
 private enum LabelPlacements {
     private struct Key: Hashable {
         let text: String
-        let font: UIFont
+        let font: UIFont?
         let labelScale: CGFloat
         let segment: DialSegment
     }
@@ -603,12 +601,19 @@ private enum LabelPlacements {
     private static let limit = 500
     private static var stored: [Key: DialLabelPlacement] = [:]
 
-    static func placement(of text: String, font: UIFont, labelScale: CGFloat, segment: DialSegment) -> DialLabelPlacement {
+    /// `font` is nil when the text and the segment already decide the size of the label.
+    static func placement(
+        of text: String,
+        font: UIFont?,
+        labelScale: CGFloat,
+        segment: DialSegment,
+        outline: @autoclosure () -> [LabelPoint]
+    ) -> DialLabelPlacement {
         let key = Key(text: text, font: font, labelScale: labelScale, segment: segment)
         if let placement = stored[key] { return placement }
         let placement = DialLabelFit.shared.place(
             targetScale: Float(labelScale),
-            outline: KeyboardFonts.outline(of: text, font: font),
+            outline: outline(),
             segment: segment
         )
         if stored.count >= limit { stored.removeAll() }
@@ -765,10 +770,10 @@ private struct RightWheelBackground: View {
         sweep: Double
     ) -> (scale: CGFloat, radiusRatio: CGFloat) {
         guard labelScale > 1 else { return (1, Self.labelRadiusRatio) }
-        let label = RightActionLabel(action: action, size: labelSize).sizeAtDefault
-        let placement = DialLabelFit.shared.place(
-            targetScale: Float(labelScale),
-            outline: DialLabelFit.shared.box(width: Float(label.width), height: Float(label.height)),
+        let placement = LabelPlacements.placement(
+            of: "\(action.systemImage ?? "")/\(action.title)",
+            font: nil,
+            labelScale: labelScale,
             segment: DialSegment(
                 // The thumb fills 0.24 of the wheel, and the white border starts at 0.976
                 innerRadius: Float(size / 2 * 0.24 + Self.labelGap),
@@ -777,7 +782,8 @@ private struct RightWheelBackground: View {
                 sweepDegrees: Float(sweep),
                 centerRadius: Float(size / 2 * Self.labelRadiusRatio),
                 sideGap: Float(Self.labelGap)
-            )
+            ),
+            outline: RightActionLabel(action: action, size: labelSize).boxAtDefault
         )
         return (CGFloat(placement.scale), CGFloat(placement.centerRadius) / (size / 2))
     }
@@ -836,8 +842,8 @@ private struct RightActionLabel: View {
     private var maxWidth: CGFloat { size * 1.4 }
     private let spacing: CGFloat = 3
 
-    /// The size of the icon and the text together, at a `scale` of 1.
-    var sizeAtDefault: CGSize {
+    /// The space of the icon and the text together, at a `scale` of 1.
+    var boxAtDefault: [LabelPoint] {
         let font = KeyboardFonts.uiFont(preference: "system", size: textSize)
         var width = KeyboardFonts.width(of: action.title, font: font)
         var height = font.lineHeight
@@ -846,7 +852,7 @@ private struct RightActionLabel: View {
             width = max(width, icon.size.width)
             height += icon.size.height + spacing
         }
-        return CGSize(width: min(width, maxWidth), height: height)
+        return DialLabelFit.shared.box(width: Float(min(width, maxWidth)), height: Float(height))
     }
 
     var body: some View {

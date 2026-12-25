@@ -5,7 +5,7 @@ import kotlin.math.min
 import kotlin.math.pow
 
 /**
- * High Emphasis Preview: the active character is larger, and the segments that are not active are dimmer
+ * High Emphasis Preview: the active character is larger where the bar has room, and the segments that are not active are dimmer
  * while a dial is in use. Their labels stay readable.
  */
 object HighEmphasis {
@@ -16,10 +16,15 @@ object HighEmphasis {
     private const val MIN_LABEL_CONTRAST = 3.0
     private const val BLACK = 0
 
+    // The dials ask again at each move of a thumb, and a palette has only a few colors
+    private val dimmedLabels = mutableMapOf<String, String>()
+
     fun dimmedSegmentHex(segmentHex: String): String = toHex(dimmedSegment(segmentHex))
 
     /** The darkest gray tint that has a contrast of 3:1 on the dimmed segment. */
-    fun dimmedLabelHex(segmentHex: String): String {
+    fun dimmedLabelHex(segmentHex: String): String = dimmedLabels.getOrPut(segmentHex) { readableLabelHex(segmentHex) }
+
+    private fun readableLabelHex(segmentHex: String): String {
         val segment = dimmedSegment(segmentHex)
         var tooDark = 0
         var readable = 255

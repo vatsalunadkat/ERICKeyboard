@@ -68,7 +68,7 @@ struct TextAndDialSizeView: View {
                 selection: $dialSize
             )
 
-            Section(footer: Text(t("The active character is larger, the preview has a strong border, and the other labels are dimmer while you use a dial."))) {
+            Section(footer: Text(t("The preview has a strong border, and the other labels are dimmer while you use a dial. The active character is larger where the bar has room."))) {
                 Toggle(t("High Emphasis Preview"), isOn: $highEmphasisPreview)
             }
         }

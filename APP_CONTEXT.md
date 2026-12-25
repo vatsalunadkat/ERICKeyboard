@@ -901,11 +901,11 @@ Four settings under Accessibility: label size, preview and suggestion size, dial
 - **Presets**: `DisplaySizePresets.kt` in the shared module owns the storage keys and the numbers of `TextSizePreset` and `DialSizePreset`. An unknown key gives Default.
 - **Labels**: `DialLabelFit` finds the largest scale at which the outline of a label stays inside its own segment. A segment is wider near the rim, so a label may also move outward. A label is never smaller than at Default. The platforms measure the outline and keep the result, because the dials draw at each move of a thumb.
 - **Top bar**: it stays 40 high. `TextFit` gives the largest text that fits, for the live preview, each suggestion, and the block question, and never less than at Default. On Android it measures in pixels after the system font size.
-- **Dials**: a larger dial fills more of its frame, and gets a part of the empty space around it. On Android, `DialAreaLayout` takes the same amount from the padding above and below the dials, so the keyboard keeps its height. On iOS, `DialRowMetrics` in `KeyboardDialRow.swift` has the same rule. The thumb and its largest movement follow the size of the dial.
+- **Dials**: a larger dial fills more of its frame, and gets a part of the empty space around it. On Android, `DialAreaLayout` takes the same amount from the padding above and below the dials, so the keyboard keeps its height. On iOS, `DialRowFit` in the shared module places the dials. Where the height is the limit, a larger dial size keeps the size of the one before it, and never makes a dial smaller. The thumb and its largest movement follow the size of the dial.
 - **High emphasis**: `HighEmphasis` gives the colors of the dimmed segments and labels. A dimmed label keeps a contrast of 3:1 to its segment, in every palette.
 - **The preview in the app**: `KeyboardPreviewView` (Android) and `TextAndDialSizeView` (iOS) use the views of the keyboard without a state machine, so they cannot type. For that, the iOS app target compiles some files of the `ErickKeyBoard` folder, through an exception set in `project.pbxproj`.
 - **Settings**: `label_size`, `preview_size`, `dial_size`, and `high_emphasis_preview`. A change applies while the keyboard is open.
-- **Tests**: `DisplaySizePresetsTest.kt`, `DialLabelFitTest.kt`, `TextFitTest.kt`, and `HighEmphasisTest.kt`.
+- **Tests**: `DisplaySizePresetsTest.kt`, `DialRowFitTest.kt`, `DialLabelFitTest.kt`, `TextFitTest.kt`, and `HighEmphasisTest.kt`.
 
 ## Configuration and Preferences
 
@@ -1079,6 +1079,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/shared/src/commonMain/kotlin/KeyboardBackground.kt` - Limits, defaults, and rules for the photo behind the keyboard
 - `android/shared/src/commonMain/kotlin/PhotoBlur.kt` - The blur of the photo, for Android only
 - `android/shared/src/commonMain/kotlin/DisplaySizePresets.kt` - Label, preview and dial size presets
+- `android/shared/src/commonMain/kotlin/DialRowFit.kt` - The sizes and places of the dials on the iOS keyboard
 - `android/shared/src/commonMain/kotlin/DialLabelFit.kt`, `android/shared/src/commonMain/kotlin/TextFit.kt` - How far a label on a dial and a text in the top bar can grow
 - `android/shared/src/commonMain/kotlin/HighEmphasis.kt` - Colors and sizes of the High Emphasis Preview
 - `android/shared/src/commonMain/kotlin/NumpadLayout.kt` - Pages, rows and keys of the number pad

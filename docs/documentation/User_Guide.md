@@ -549,7 +549,7 @@ Open the ERICK app, then **Settings → Accessibility → Text and Dial Size**. 
 - A label grows only as far as its segment allows, so in the narrow segments near the center it grows less, or not at all.
 - The top bar keeps its height too, so a long word grows less than a short one.
 - Larger dials use the empty space around them. How much they grow depends on your phone.
-- High Emphasis Preview makes the active character larger, gives the preview a strong border, and dims the other labels while you use a dial. With an Extra Large preview the active character already fills the height of the bar, so there it does not grow more.
+- High Emphasis Preview gives the preview a strong border, and dims the other labels while you use a dial. It also makes the active character larger where the bar has room. With an Extra Large preview, or with very large system text on Android, the character already fills the height of the bar and does not grow more.
 
 **With other settings:**
 

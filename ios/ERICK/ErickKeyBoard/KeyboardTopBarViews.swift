@@ -64,6 +64,20 @@ struct KeyboardPreviewBar: View {
         return min(4, max(0, (topBarHeight - lineHeight) / 2))
     }
 
+    /// Where a character is best to read, with all of its ink inside the bar.
+    private func inkOffset(of text: String, size: CGFloat, isHighlighted: Bool) -> CGFloat {
+        let font = KeyboardFonts.uiFont(preference: fontPreference, size: size, weight: isHighlighted ? .heavy : .bold)
+        let ink = KeyboardFonts.inkRange(of: text, font: font)
+        let border: CGFloat = highEmphasis ? Self.emphasisBorder : 0
+        return CGFloat(TextFit.shared.inkOffset(
+            wanted: Float(-size * Self.inkOffset),
+            inkTop: Float(ink.top - Self.outlineWidth),
+            inkBottom: Float(ink.bottom + Self.outlineWidth),
+            // The zoom comes after the offset
+            maxHeight: Float((topBarHeight - 2 * border) / (isHighlighted ? Self.highlightZoom : 1))
+        ))
+    }
+
     var body: some View {
         GeometryReader { geometry in
             let fit = fit(maxWidth: geometry.size.width)
@@ -86,7 +100,7 @@ struct KeyboardPreviewBar: View {
                             .foregroundColor(item.color)
                     }
                     .fixedSize()
-                    .offset(y: isDefaultStyle ? 0 : -fontSize * Self.inkOffset)
+                    .offset(y: isDefaultStyle ? 0 : inkOffset(of: item.text, size: fontSize, isHighlighted: highlightedIndex == index))
                     .frame(minWidth: Self.cellWidth * CGFloat(fit.cellScale))
                     .scaleEffect(highlightedIndex == index ? Self.highlightZoom : 1.0)
                     .animation(.easeInOut(duration: 0.12), value: highlightedIndex)
@@ -101,7 +115,7 @@ struct KeyboardPreviewBar: View {
             )
             .overlay {
                 if highEmphasis {
-                    Capsule().strokeBorder(strokeColor, lineWidth: 2)
+                    Capsule().strokeBorder(strokeColor, lineWidth: Self.emphasisBorder)
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .center)
@@ -118,9 +132,11 @@ struct KeyboardPreviewBar: View {
     private static let inkOffset: CGFloat = 0.08
     private static let spacing: CGFloat = 8
     private static let horizontalPadding: CGFloat = 14
+    private static let emphasisBorder: CGFloat = 2
+    private static let outlineWidth: CGFloat = 0.8
 
     private static let strokeOffsets: [(CGFloat, CGFloat)] = {
-        let width: CGFloat = 0.8
+        let width = outlineWidth
         return [
             (-width, -width), (0, -width), (width, -width),
             (-width, 0),                    (width, 0),

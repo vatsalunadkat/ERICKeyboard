@@ -107,6 +107,30 @@ class TextFitTest {
         }
     }
 
+    // --- The place of a character in the bar ---
+
+    @Test
+    fun characterMovesAsAskedWhileItStaysInTheBar() {
+        assertEquals(-2f, TextFit.inkOffset(wanted = -2f, inkTop = -12f, inkBottom = 14f, maxHeight = 40f))
+        assertEquals(-2f, TextFit.inkOffset(wanted = -2f, inkTop = -18f, inkBottom = 11f, maxHeight = 40f))
+    }
+
+    @Test
+    fun accentOnACapitalKeepsTheCharacterFromMovingOutOfTheBar() {
+        assertEquals(-1f, TextFit.inkOffset(wanted = -2.5f, inkTop = -19f, inkBottom = 11f, maxHeight = 40f))
+        assertEquals(1.5f, TextFit.inkOffset(wanted = -2.5f, inkTop = -21.5f, inkBottom = 11f, maxHeight = 40f))
+    }
+
+    @Test
+    fun tailOfACharacterStaysInTheBarToo() {
+        assertEquals(-3f, TextFit.inkOffset(wanted = -2f, inkTop = -10f, inkBottom = 23f, maxHeight = 40f))
+    }
+
+    @Test
+    fun characterThatIsHigherThanTheBarIsCentered() {
+        assertEquals(6f, TextFit.inkOffset(wanted = -2f, inkTop = -28f, inkBottom = 16f, maxHeight = 40f))
+    }
+
     // --- A question with its buttons ---
 
     @Test

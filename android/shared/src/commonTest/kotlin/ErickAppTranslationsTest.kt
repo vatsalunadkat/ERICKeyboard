@@ -69,7 +69,7 @@ class ErickAppTranslationsTest {
             "Larger letters and action names on the dials. A label grows only as far as its segment allows.",
             "Larger characters and words in the top bar. The bar keeps its height, so a long word grows less.",
             "Larger dials to aim at. They use the empty space around them, and the keyboard keeps its height.",
-            "The active character is larger, the preview has a strong border, and the other labels are dimmer while you use a dial.",
+            "The preview has a strong border, and the other labels are dimmer while you use a dial. The active character is larger where the bar has room.",
             "For the largest targets, turn on 6-Section Dial Mode. Its segments are larger than a dial size can make them.",
             "Make the labels, the preview, or the dials larger in Settings, Accessibility.",
             "Choose a larger label size when the letters on the dials are hard to read.",

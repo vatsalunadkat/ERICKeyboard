@@ -21,6 +21,14 @@ enum KeyboardFonts {
         (text as NSString).size(withAttributes: [.font: font]).width
     }
 
+    /// The highest and the lowest point of the drawn text, measured down from the center of its line.
+    static func inkRange(of text: String, font: UIFont) -> (top: CGFloat, bottom: CGFloat) {
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font]))
+        let bounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+        let middleY = (font.ascender + font.descender) / 2
+        return (middleY - bounds.maxY, middleY - bounds.minY)
+    }
+
     /// The edge of the drawn text, measured from the center of its line. SwiftUI puts this center on the position.
     static func outline(of text: String, font: UIFont) -> [LabelPoint] {
         let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font]))

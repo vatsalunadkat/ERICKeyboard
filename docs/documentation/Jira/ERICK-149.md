@@ -168,7 +168,9 @@ Quickstart and practice screens should explain these presets clearly:
 - The presets and the rules for what fits are in the shared module: `DisplaySizePresets.kt`, `DialLabelFit.kt`, `TextFit.kt`, and `HighEmphasis.kt`.
 - **A label does not always reach its preset.** It grows until its outline would leave its own segment. In the narrow inner rings of the 8-section dial, a wide letter grows little or not at all. 6-section mode has more room.
 - **The keyboard and the top bar keep their heights.** Larger dials use the empty space around them, and a long suggestion grows less than a short one.
-- With an Extra Large preview, the active character already fills the height of the bar, so High Emphasis Preview adds the border and the dimmer labels there, and no larger character.
+- Where the height is the limit on iOS (landscape, an iPad, a raised keyboard height), a larger dial size can leave the left dial as it is.
+- **One change at Default on iOS:** a preview that is too wide for the space between the buttons, as on a screen of 320 points, now becomes smaller. Before, it covered the buttons. Android did this already.
+- With an Extra Large preview, or with very large system text on Android, the active character already fills the height of the bar, so High Emphasis Preview adds the border and the dimmer labels there, and no larger character.
 - The preview screen uses the views of the keyboard, but no state machine, so a touch on a dial types nothing. On iOS, the app target compiles these files from the `ErickKeyBoard` folder.
 - The boxes above that are still open wait for a check by hand on both platforms.
 

@@ -13,6 +13,7 @@ import androidx.core.view.marginStart
 import com.vatoo.erick.shared.TextFit
 import com.vatoo.erick.shared.TextSizePreset
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 // The suggestions and the block question in the top bar. The preview in the settings shows the suggestions too.
 
@@ -88,8 +89,10 @@ private fun widthInBar(content: View): Int =
 
 private fun barHeight(view: View): Float = view.resources.getDimension(R.dimen.keyboard_top_bar_height)
 
+/** Android rounds a text size from the XML to whole pixels, so this does the same. */
 private fun paintAtDefault(view: TextView, sizeSp: Float) = Paint(view.paint).apply {
     textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sizeSp, view.resources.displayMetrics)
+        .roundToInt().toFloat()
 }
 
 /** A text view with its normal font padding uses this height for one line. */

@@ -3,6 +3,7 @@ package com.vatoo.erick
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
@@ -107,21 +108,48 @@ class LivePreviewView @JvmOverloads constructor(
                 cell.scaleY = scale
             }
             val textSize = if (isHighlighted) {
-                spToPx(HIGHLIGHT_SP) * fit.highlightScale
+                textSize(HIGHLIGHT_SP, fit.highlightScale, fit)
             } else {
-                spToPx(TEXT_SP) * fit.textScale
+                textSize(TEXT_SP, fit.textScale, fit)
             }
             cell.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
-            cell.translationY = if (isDefaultStyle) 0f else -textSize * INK_OFFSET
+            cell.translationY = if (isDefaultStyle) 0f else inkOffset(cell, scale)
         }
 
         if (!isDefaultStyle) useWholeBarHeight()
         lastHighlightedIndex = highlightIndex
     }
 
+    /**
+     * Android can make a small sp size larger by a bigger factor than a large one, so the order matters:
+     * at Default the scale applies to the sp size, and a larger text is never smaller than that.
+     */
+    private fun textSize(sizeSp: Float, scale: Float, fit: PreviewBarFit): Float {
+        // The cells keep their scale from Default
+        val atDefault = spToPx(sizeSp * fit.cellScale)
+        return if (isDefaultStyle) atDefault else maxOf(atDefault, spToPx(sizeSp) * scale)
+    }
+
+    /** Where the character of [cell] is best to read, with all of its ink inside the bar. */
+    private fun inkOffset(cell: TextView, zoom: Float): Float {
+        val paint = cell.paint
+        val ink = Rect().also { paint.getTextBounds(cell.text.toString(), 0, cell.text.length, it) }
+        // The cell centers the line, and the ink is measured from the baseline
+        val baseline = -(paint.ascent() + paint.descent()) / 2
+        val outline = dpToPx(OUTLINE_DP) / 2
+        val border = if (highEmphasis) dpToPx(EMPHASIS_BORDER_DP) else 0f
+        return TextFit.inkOffset(
+            wanted = -paint.textSize * INK_OFFSET,
+            inkTop = (baseline + ink.top - outline) * zoom,
+            inkBottom = (baseline + ink.bottom + outline) * zoom,
+            maxHeight = barHeight() - 2 * border,
+        )
+    }
+
     private fun buildCells(count: Int, boldTypeface: Typeface) {
         removeAllViews()
         gravity = if (isDefaultStyle) Gravity.START or Gravity.TOP else Gravity.CENTER_VERTICAL
+        isBaselineAligned = isDefaultStyle
         setPadding(paddingLeft, defaultVerticalPadding, paddingRight, defaultVerticalPadding)
         repeat(count) {
             val cell = OutlinedTextView(context).apply {
@@ -129,25 +157,30 @@ class LivePreviewView @JvmOverloads constructor(
                 gravity = Gravity.CENTER
                 includeFontPadding = isDefaultStyle
                 strokeColor = outlineColor()
-                strokeWidthPx = dpToPx(1.2f)
+                strokeWidthPx = dpToPx(OUTLINE_DP)
             }
             addView(cell, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         }
     }
 
     /**
-     * Gives each cell the height of its line, and uses the padding of the capsule only as far as the bar has room.
-     * With a large system font a line can be higher than the bar. A cell that keeps its full height
-     * then loses nothing of its character, only the empty space above and below it.
+     * Gives each cell the space of its line, and uses the padding of the capsule only as far as the bar has room.
+     * A text view cuts off what is outside its bounds, such as an accent above its line, so a cell is
+     * twice as high as its line, and negative margins take the extra height away again.
      */
     private fun useWholeBarHeight() {
         var contentHeight = 0
         for (index in 0 until childCount) {
             val cell = getChildAt(index) as TextView
-            val lineHeight = ceil(cell.paint.descent() - cell.paint.ascent()).toInt()
+            val halfLine = ceil((cell.paint.descent() - cell.paint.ascent()) / 2).toInt()
+            val lineHeight = 2 * halfLine
             contentHeight = maxOf(contentHeight, lineHeight)
-            if (cell.layoutParams.height != lineHeight) {
-                cell.layoutParams = cell.layoutParams.apply { height = lineHeight }
+            val cellParams = cell.layoutParams as LayoutParams
+            if (cellParams.height != 2 * lineHeight) {
+                cellParams.height = 2 * lineHeight
+                cellParams.topMargin = -halfLine
+                cellParams.bottomMargin = -halfLine
+                cell.layoutParams = cellParams
             }
         }
         val padding = ((barHeight() - contentHeight) / 2).coerceIn(0, defaultVerticalPadding)
@@ -195,6 +228,7 @@ class LivePreviewView @JvmOverloads constructor(
         private const val TEXT_SP = 17f
         private const val HIGHLIGHT_SP = 21f
         private const val HIGHLIGHT_ZOOM = 1.08f
+        private const val OUTLINE_DP = 1.2f
         private const val EMPHASIS_BORDER_DP = 2f
         // A line has more empty space above its letters than below them. A large character that uses the whole
         // height of the bar moves up by this part of its size, so that the tail of a "p" does not touch the border.
