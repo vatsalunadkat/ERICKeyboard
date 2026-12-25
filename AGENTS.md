@@ -11,7 +11,8 @@ This file is the single source of the shared rules for every coding agent in thi
 - `.github/copilot-instructions.md` - generated from this file by `scripts/check_ai_docs.py`; Copilot Chat on GitHub.com and in JetBrains IDEs (Android Studio), Xcode, Visual Studio, and Eclipse, and Copilot code review in VS Code, Visual Studio, JetBrains IDEs, and Xcode, read this file and not `AGENTS.md`, so it carries the core sections word for word
 - `.cursor/rules/erick-ai-first.mdc` - a short always-on pointer to this file; Cursor reads `AGENTS.md` and the nested files itself
 - `.github/instructions/*.instructions.md` - optional GitHub Copilot path-specific instructions; none exist today
-- `.github/workflows/ci.yml` - runs the shared tests, the Android debug build, and the instruction-file sync check on every pull request
+- `.github/workflows/ci.yml` - runs the shared tests, the Android app tests, the Android debug build, and the instruction-file sync check on every pull request
+- `.github/workflows/ios.yml` - runs the shared tests on the iOS simulator and builds the iOS app, when a file on the `paths` list of the workflow changed
 - `.github/workflows/copilot-setup-steps.yml` - installs Java, restores the Gradle cache, and builds once for GitHub Copilot's cloud agent
 - `.claude/skills/` - the project's skills for Claude Code: `erick-start-work`, `erick-run-tests`, `erick-platform-parity`, `erick-pair-review`, `erick-pr-description`, `erick-website-page`, and `erick-release`; GitHub's documentation also lists this folder as a project skills location for Copilot's agent features
 - `.claude/agents/` - Claude Code subagents: `erick-implementer`, `erick-reviewer-sonnet`, and `erick-reviewer-opus`, which `scripts/check_ai_docs.py` generates from `erick-reviewer-sonnet`
@@ -180,12 +181,14 @@ Features that shipped after the ERICK-141 hardening pass, with the files that ow
 Run Gradle from `android/`: `./gradlew <task>` on macOS, Linux, and in Git Bash on Windows; `.\gradlew.bat <task>` in PowerShell or cmd. Where a command starts with `python3`, write `python` or `py` on Windows.
 
 - Android shared tests: `./gradlew :shared:testAndroidHostTest`
+- Android app tests: `./gradlew :app:testDebugUnitTest`
+- Shared tests on the iOS simulator (Mac with Xcode): `./gradlew :shared:iosSimulatorArm64Test`
 - Android app build: `./gradlew assembleDebug`
 - Rebuild the iOS shared framework: `./gradlew assembleSharedKeyboardXCFramework`
 - iOS app and extension: build the `ERICK` Xcode project after refreshing `SharedKeyboard.xcframework`
 - AI instruction files and the mirrored `APP_CONTEXT.md`: `python3 scripts/check_ai_docs.py --check` from the repo root
 
-Every pull request runs the shared tests, the Android debug build, and the sync check in `.github/workflows/ci.yml`.
+Every pull request runs the shared tests, the Android app tests, the Android debug build, and the sync check in `.github/workflows/ci.yml`. A pull request that changes `ios/`, `android/shared/`, a Gradle file that the shared tests read, or `.github/workflows/ios.yml` also runs the shared tests on the iOS simulator and builds the iOS app. Markdown files do not count, and the `paths` list of that workflow is the exact set. That build uses the checked-in `SharedKeyboard.xcframework` and does not rebuild it, so an old framework fails it only when the Swift code needs something that is missing from it.
 
 If the machine does not have Java, Xcode, or the required SDKs configured, use editor diagnostics and call out the validation gap explicitly.
 

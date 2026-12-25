@@ -90,63 +90,31 @@ struct SettingsView: View {
             )
             .preferredColorScheme(colorScheme)
         }
-        .onChange(of: layoutType) { _ in
+        .onChange(of: followedSettings) { _ in
             onSettingsChanged?()
         }
-        .onChange(of: colorblindMode) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: colorPalette) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: customPaletteColors) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: themeMode) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: fontPreference) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: keyboardHeightScale) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: leftHandedMode) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: customLayoutId) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: hapticFeedback) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: typingSounds) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: autoCapitalization) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: doubleSpacePeriod) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: inputMode) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: predictionDomain) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: keyboardLanguage) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: sixSectionDial) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: [labelSize, previewSize, dialSize]) { _ in
-            onSettingsChanged?()
-        }
-        .onChange(of: highEmphasisPreview) { _ in
-            onSettingsChanged?()
-        }
+    }
+
+    private struct FollowedSettings: Equatable {
+        let texts: [String]
+        let switches: [Bool]
+        let keyboardHeightScale: Double
+    }
+
+    /// The settings that the keyboard follows at once. One `onChange` for each of them is too much for the compiler of
+    /// Xcode 26.
+    private var followedSettings: FollowedSettings {
+        FollowedSettings(
+            texts: [
+                layoutType, customLayoutId, colorPalette, customPaletteColors, themeMode, fontPreference,
+                inputMode, predictionDomain, keyboardLanguage, labelSize, previewSize, dialSize
+            ],
+            switches: [
+                colorblindMode, leftHandedMode, hapticFeedback, typingSounds, autoCapitalization, doubleSpacePeriod,
+                sixSectionDial, highEmphasisPreview
+            ],
+            keyboardHeightScale: keyboardHeightScale
+        )
     }
 
     private func t(_ english: String) -> String {
