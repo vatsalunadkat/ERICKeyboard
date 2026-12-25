@@ -109,7 +109,8 @@ internal fun MainSettingsContent(
     onEditCustomLayout: (CustomLayout) -> Unit,
     onEditCustomPalette: () -> Unit,
     onManageBlockedWords: () -> Unit,
-    onManageLearnedWords: () -> Unit
+    onManageLearnedWords: () -> Unit,
+    onOpenTextAndDialSize: () -> Unit
 ) {
     val appLanguage = LocalAppLanguageKey.current
     fun t(english: String): String = erickText(appLanguage, english)
@@ -608,6 +609,13 @@ internal fun MainSettingsContent(
                         scope.launch { preferencesManager.setLeftHandedMode(checked) }
                     }
                 )
+
+                OutlinedButton(
+                    onClick = onOpenTextAndDialSize,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(t("Text and Dial Size"))
+                }
             }
 
             CollapsibleSection(

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The keyboard as the settings show it: both contents of the top bar, one below the other, and the dials -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/keyboard_top_bar_height"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <include layout="@layout/keyboard_live_preview" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/keyboard_top_bar_height">
+
+        <include layout="@layout/keyboard_suggestion_bar" />
+    </FrameLayout>
+
+    <include layout="@layout/keyboard_dial_area" />
+</merge>

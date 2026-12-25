@@ -7,6 +7,8 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import com.vatoo.erick.shared.DialSizePreset
 import com.vatoo.erick.shared.KeyboardHeightScale
 import kotlin.math.max
 import kotlin.math.min
@@ -28,15 +30,48 @@ class DialAreaLayout @JvmOverloads constructor(
             requestLayout()
         }
 
+    /** A larger size gives the dials a part of the empty space beside, between, above and below them. */
+    var dialSize: DialSizePreset = DialSizePreset.DEFAULT
+        set(value) {
+            if (field == value) return
+            field = value
+            applyDialSpacing()
+        }
+
     private companion object {
         val UNLIMITED_HEIGHT = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
     }
 
-    private lateinit var dialRow: View
+    private lateinit var dialRow: LinearLayout
+    private var defaultPadding = 0
+    private var defaultGap = 0
 
     override fun onFinishInflate() {
         super.onFinishInflate()
         dialRow = findViewById(R.id.joystick_row)
+        defaultPadding = dialRow.paddingLeft
+        defaultGap = leftDialParams().marginEnd
+    }
+
+    private fun leftDialParams() = dialRow.getChildAt(0).layoutParams as LinearLayout.LayoutParams
+
+    private fun rightDialParams() = dialRow.getChildAt(1).layoutParams as LinearLayout.LayoutParams
+
+    private fun applyDialSpacing() {
+        val sidePadding = (defaultPadding * dialSize.emptySpaceScale).roundToInt()
+        val gap = (defaultGap * dialSize.emptySpaceScale).roundToInt()
+        val left = leftDialParams()
+        val right = rightDialParams()
+        left.marginEnd = gap
+        right.marginStart = gap
+        // The row is as high as the left dial is wide. Take what this dial gains from the padding above
+        // and below it, so that the keyboard keeps its height.
+        val freedWidth = 2 * (defaultPadding - sidePadding) + 2 * (defaultGap - gap)
+        val leftGain = (freedWidth * left.weight / (left.weight + right.weight)).roundToInt()
+        val top = defaultPadding - leftGain / 2
+        val bottom = defaultPadding - (leftGain - leftGain / 2)
+        dialRow.setPadding(sidePadding, top, sidePadding, bottom)
+        dialRow.requestLayout()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

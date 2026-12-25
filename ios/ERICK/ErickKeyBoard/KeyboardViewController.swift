@@ -626,17 +626,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     }
 
     private var currentColorPaletteKey: String {
-        let enabled = Self.appGroupDefaults.bool(forKey: "colorblind_mode")
-        let palette = Self.appGroupDefaults.string(forKey: "color_palette") ?? "okabe_ito"
-        if enabled {
-            return palette
-        } else {
-            // When colorblind mode is off, still honor pastel and custom palette selections
-            if palette == "pastel" || palette == "custom" {
-                return palette
-            }
-            return "default"
-        }
+        ColorPaletteDefinitions.activeKey(from: Self.appGroupDefaults)
     }
 
     private var isLeftHandedMode: Bool {
@@ -709,8 +699,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
                 let cl = manager.getById(id: customId)
                 stateMachine.activeCustomLayout = cl
                 if let cl = cl {
-                    viewModel.customNormalSections = Self.customLayoutToSections(cl.normalChordMap)
-                    viewModel.customShiftedSections = Self.customLayoutToSections(cl.shiftedChordMap)
+                    viewModel.customNormalSections = KeyboardViewModel.customLayoutToSections(cl.normalChordMap)
+                    viewModel.customShiftedSections = KeyboardViewModel.customLayoutToSections(cl.shiftedChordMap)
                 } else {
                     viewModel.customNormalSections = nil
                     viewModel.customShiftedSections = nil
@@ -754,6 +744,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
 
         // Apply font preference
         viewModel.fontPreference = Self.appGroupDefaults.string(forKey: "font_preference") ?? "system"
+
+        viewModel.applyDisplaySizes(from: Self.appGroupDefaults)
 
         // Apply input mode
         let inputModeStr = Self.appGroupDefaults.string(forKey: "input_mode") ?? "instant"
@@ -1095,12 +1087,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     }
 
     private func previewItems(for direction: WheelDirection, mode: WheelMode) -> [KeyboardPreviewItem]? {
-        let isSix = viewModel.sixSectionMode
-        let palette = isSix ? ColorPaletteDefinitions.palette6(for: currentColorPaletteKey) : ColorPaletteDefinitions.palette(for: currentColorPaletteKey)
         guard direction != .none else { return nil }
 
-        let leftDir = sharedDirection(for: direction)
-        let sharedMode = sharedMode(for: mode)
         let layoutType: LayoutType
         if isCustomLayout {
             layoutType = .custom
@@ -1110,25 +1098,15 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             layoutType = .logical
         }
 
-        let directions = isSix ? WheelDirection.orderedDirections6 : WheelDirection.orderedDirections
-        let items = directions.enumerated().compactMap { index, rightDirection -> KeyboardPreviewItem? in
-            let text = keyboardLogic.getChordResult(
-                leftDir: leftDir,
-                rightDir: sharedDirection(for: rightDirection),
-                mode: sharedMode,
-                layout: layoutType,
-                customLayout: stateMachine.activeCustomLayout
-            )
-
-            guard !text.isEmpty else { return nil }
-            return KeyboardPreviewItem(
-                id: index,
-                direction: rightDirection,
-                text: text,
-                color: Color(hex: palette[index].hex)
-            )
-        }
-
+        let items = KeyboardPreviewItem.letters(
+            for: direction,
+            mode: mode,
+            layout: layoutType,
+            customLayout: stateMachine.activeCustomLayout,
+            sixSectionMode: viewModel.sixSectionMode,
+            colorPaletteKey: currentColorPaletteKey,
+            logic: keyboardLogic
+        )
         return items.isEmpty ? nil : items
     }
 
@@ -1173,18 +1151,6 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         }
 
         return result
-    }
-
-    /// Converts a KMP Direction-keyed chord map to an ordered [[String]] array for the SwiftUI JoystickView.
-    private static func customLayoutToSections(_ chordMap: [Direction: [String]]) -> [[String]] {
-        let dirOrder: [Direction] = [.n, .ne, .e, .se, .s, .sw, .w, .nw]
-        return dirOrder.map { dir in
-            let chars = chordMap[dir] ?? []
-            // Pad to 8 entries if shorter
-            var result = chars.map { $0 as String }
-            while result.count < 8 { result.append("") }
-            return result
-        }
     }
 
     private func wheelDirectionIndex(_ dir: WheelDirection) -> Int {

@@ -453,7 +453,7 @@ Settings are organized into collapsible sections with short summaries so you can
 ### Dial Mode
 
 - Switch between **8-section** and **6-section** dial geometry.
-- Use this first if you need larger directional targets.
+- Use this first if you need larger directional targets. [Text and Dial Size](#text-and-dial-size) makes the dials themselves larger.
 
 ### Layout
 
@@ -492,6 +492,7 @@ Settings are organized into collapsible sections with short summaries so you can
 | **Custom** | Create your own 8-color palette |
 
 - **Left-Handed Mode** - mirrors the joystick positions
+- **Text and Dial Size** - larger labels, a larger preview, and larger dials, each on its own (see [Text and Dial Size](#text-and-dial-size)). In the keyboard's own settings on iOS, the same four settings are directly under Accessibility, without the preview
 
 ### Feedback
 
@@ -533,11 +534,37 @@ An iPhone cannot make a pulse longer, so there each type has its own kind of tap
 
 ---
 
+## Text and Dial Size
+
+Open the ERICK app, then **Settings → Accessibility → Text and Dial Size**. The top of the screen shows the keyboard with the sizes you choose. Touch the dials to try them: nothing is typed, and the keyboard does not have to be turned on.
+
+| Setting | Choices | Use it when |
+|---|---|---|
+| **Label Size** | Default, Large, Extra Large | the letters and action names on the dials are hard to read |
+| **Preview and Suggestion Size** | Default, Large, Extra Large | the characters or the suggested words in the top bar are hard to read |
+| **Dial Size** | Default, Large, Maximum | you often miss a direction |
+| **High Emphasis Preview** | on or off | you lose sight of the active character |
+
+- The settings do not change each other, and the keyboard keeps its height.
+- A label grows only as far as its segment allows, so in the narrow segments near the center it grows less, or not at all.
+- The top bar keeps its height too, so a long word grows less than a short one.
+- Larger dials use the empty space around them. How much they grow depends on your phone.
+- High Emphasis Preview makes the active character larger, gives the preview a strong border, and dims the other labels while you use a dial. With an Extra Large preview the active character already fills the height of the bar, so there it does not grow more.
+
+**With other settings:**
+
+- **6-Section Dial Mode**: for the largest targets, turn it on. Its segments are larger than a dial size can make them, and labels have more room to grow. You can use both together.
+- **One-Handed**: the sizes work the same way. High Emphasis Preview helps you see the locked row.
+- **Controller**: you do not touch the dials, so a larger preview helps more than larger dials.
+
+---
+
 ## Accessibility Features
 
 ERICK includes:
 
 - **Large touch targets** - two dials instead of dozens of tiny keys
+- **Text and dial sizes** - larger labels, preview, suggestions, and dials, each on its own, and a high emphasis preview
 - **Left-handed mode** - mirrors the joystick layout so the character dial sits under the dominant thumb
 - **Colorblind-safe palettes** - 6 palettes designed for different types of color vision, plus a custom palette editor
 - **Dyslexia-friendly fonts** - OpenDyslexic (both platforms), Atkinson Hyperlegible (iOS)

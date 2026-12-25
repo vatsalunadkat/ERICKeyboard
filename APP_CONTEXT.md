@@ -894,6 +894,19 @@ The user can choose a photo in settings, Appearance. The keyboard shows it behin
 - **Readable text**: over a photo, each text and button outside the dials has an almost solid surface in the color of the theme. An emoji has none, and gets a thin shadow in a dark theme.
 - **Tests**: `KeyboardBackgroundTest.kt` and `PhotoBlurTest.kt`.
 
+### Text and Dial Size (ERICK-149)
+
+Four settings under Accessibility: label size, preview and suggestion size, dial size, and High Emphasis Preview. Each one works alone, and with all of them at Default the keyboard draws as it did before them.
+
+- **Presets**: `DisplaySizePresets.kt` in the shared module owns the storage keys and the numbers of `TextSizePreset` and `DialSizePreset`. An unknown key gives Default.
+- **Labels**: `DialLabelFit` finds the largest scale at which the outline of a label stays inside its own segment. A segment is wider near the rim, so a label may also move outward. A label is never smaller than at Default. The platforms measure the outline and keep the result, because the dials draw at each move of a thumb.
+- **Top bar**: it stays 40 high. `TextFit` gives the largest text that fits, for the live preview, each suggestion, and the block question, and never less than at Default. On Android it measures in pixels after the system font size.
+- **Dials**: a larger dial fills more of its frame, and gets a part of the empty space around it. On Android, `DialAreaLayout` takes the same amount from the padding above and below the dials, so the keyboard keeps its height. On iOS, `DialRowMetrics` in `KeyboardDialRow.swift` has the same rule. The thumb and its largest movement follow the size of the dial.
+- **High emphasis**: `HighEmphasis` gives the colors of the dimmed segments and labels. A dimmed label keeps a contrast of 3:1 to its segment, in every palette.
+- **The preview in the app**: `KeyboardPreviewView` (Android) and `TextAndDialSizeView` (iOS) use the views of the keyboard without a state machine, so they cannot type. For that, the iOS app target compiles some files of the `ErickKeyBoard` folder, through an exception set in `project.pbxproj`.
+- **Settings**: `label_size`, `preview_size`, `dial_size`, and `high_emphasis_preview`. A change applies while the keyboard is open.
+- **Tests**: `DisplaySizePresetsTest.kt`, `DialLabelFitTest.kt`, `TextFitTest.kt`, and `HighEmphasisTest.kt`.
+
 ## Configuration and Preferences
 
 ### DataStore Schema (Android - Preferences DataStore)
@@ -912,6 +925,9 @@ Keys and defaults as defined in `PreferencesManager.kt`:
 | `left_handed_mode` | boolean | `false` |
 | `font_preference` | string | `system` |
 | `keyboard_height_scale` | float | `1.0` |
+| `label_size`, `preview_size` | string | `default` (also `large`, `extra_large`) |
+| `dial_size` | string | `default` (also `large`, `maximum`) |
+| `high_emphasis_preview` | boolean | `false` |
 | `custom_layout_id` | string | empty, no custom layout selected |
 | `custom_layouts_json` | string | defined but neither read nor written; the layouts are saved by `AndroidCustomLayoutStorage` in the SharedPreferences file `custom_layouts`, key `layouts_json` |
 | `haptic_feedback` | boolean | `false` |
@@ -1062,6 +1078,9 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/shared/src/commonMain/kotlin/HapticFeedback.kt` - Haptic action types, levels, defaults and patterns
 - `android/shared/src/commonMain/kotlin/KeyboardBackground.kt` - Limits, defaults, and rules for the photo behind the keyboard
 - `android/shared/src/commonMain/kotlin/PhotoBlur.kt` - The blur of the photo, for Android only
+- `android/shared/src/commonMain/kotlin/DisplaySizePresets.kt` - Label, preview and dial size presets
+- `android/shared/src/commonMain/kotlin/DialLabelFit.kt`, `android/shared/src/commonMain/kotlin/TextFit.kt` - How far a label on a dial and a text in the top bar can grow
+- `android/shared/src/commonMain/kotlin/HighEmphasis.kt` - Colors and sizes of the High Emphasis Preview
 - `android/shared/src/commonMain/kotlin/NumpadLayout.kt` - Pages, rows and keys of the number pad
 - `android/shared/src/commonMain/kotlin/EmojiCatalogPayload.kt` - Shared Unicode/CLDR emoji payload bridge used by Android and iOS
 - `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt` - Trie, bigrams, autocorrect
@@ -1078,7 +1097,9 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 
 ### Android Source Files
 - `android/app/src/main/java/com/vatoo/erick/MyInputMethodService.kt` - IME service (top bar, emoji panel, number pad, suggestions, controller, theming)
-- `android/app/src/main/java/com/vatoo/erick/DialAreaLayout.kt` - Area below the top bar; applies the keyboard height setting to the dials, the emoji panel and the number pad
+- `android/app/src/main/java/com/vatoo/erick/DialAreaLayout.kt` - Area below the top bar; applies the keyboard height setting to the dials, the emoji panel and the number pad, and the dial size to the space around the dials
+- `android/app/src/main/java/com/vatoo/erick/LivePreviewView.kt`, `android/app/src/main/java/com/vatoo/erick/TopBarTexts.kt` - The live preview, and the text sizes of the suggestions and the block question
+- `android/app/src/main/java/com/vatoo/erick/KeyboardStyle.kt` - What the stored preferences mean for the drawing (theme, font, palette, layout)
 - `android/app/src/main/java/com/vatoo/erick/EmojiPanelView.kt` - Shared-catalog-backed emoji grid, tabs, tone picker, and bottom bar
 - `android/app/src/main/java/com/vatoo/erick/NumpadPanelView.kt` - The number pad, drawn from `NumpadLayout`
 - `android/app/src/main/java/com/vatoo/erick/KeyboardBackgroundView.kt` - Draws the photo and its overlay behind the keyboard
@@ -1096,6 +1117,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/app/src/main/java/com/vatoo/erick/LearnedWordsScreen.kt` - The learned words in settings, with export and import
 - `android/app/src/main/java/com/vatoo/erick/LearnedWordsFiles.kt` - Writes the exported file and reads the imported one
 - `android/app/src/main/java/com/vatoo/erick/PredictionProfileStore.kt` - The stored text of the learned words, for the keyboard and the screen
+- `android/app/src/main/java/com/vatoo/erick/TextAndDialSizeScreen.kt`, `android/app/src/main/java/com/vatoo/erick/KeyboardPreviewView.kt` - The Text and Dial Size screen and its keyboard preview
 - `android/app/src/main/java/com/vatoo/erick/SettingsViewModel.kt` - Settings MVVM state holder
 - `android/app/src/main/java/com/vatoo/erick/PreferencesManager.kt` - DataStore preferences, recent emoji storage, and AndroidCustomLayoutStorage
 - `android/app/src/main/java/com/vatoo/erick/RecentEmojisProviderImpl.kt` - Android recent-emoji persistence bridge
@@ -1106,6 +1128,10 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `ios/ERICK/ErickKeyBoard/KeyboardContainerView.swift` - SwiftUI top bar, floating mode badge, and joystick, emoji panel or number pad swap
 - `ios/ERICK/ErickKeyBoard/KeyboardViewModel.swift` - Extension view state including current keyboard mode and recent emojis
 - `ios/ERICK/ErickKeyBoard/JoystickView.swift` - SwiftUI joystick (WheelDirection, WheelMode)
+- `ios/ERICK/ErickKeyBoard/KeyboardDialRow.swift` - Both dials and the space around them, also for the preview in the host app
+- `ios/ERICK/ErickKeyBoard/KeyboardTopBarViews.swift` - The live preview, the suggestion bar and the block question
+- `ios/ERICK/ErickKeyBoard/KeyboardFonts.swift` - Measures texts and the outline of labels
+- `ios/ERICK/ERICK/TextAndDialSizeView.swift` - The Text and Dial Size screen of the host app
 - `ios/ERICK/ErickKeyBoard/EmojiPanelView.swift` - SwiftUI emoji grid with tabs, tone picker, and bottom bar
 - `ios/ERICK/ErickKeyBoard/NumpadPanelView.swift` - The number pad, drawn from `NumpadLayout`
 - `ios/ERICK/ErickKeyBoard/EmojiCellView.swift` - SwiftUI cell view for one emoji or emoticon entry

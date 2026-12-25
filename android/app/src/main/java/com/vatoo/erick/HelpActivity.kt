@@ -215,6 +215,20 @@ fun HelpScreen(onBack: () -> Unit) {
             }
 
             ExpandableHelpCard(
+                title = erickText(appLanguage, "Text and Dial Size"),
+                summary = erickText(appLanguage, "Make the labels, the preview, or the dials larger in Settings, Accessibility."),
+                expanded = expandedSections.contains(HelpSectionId.DISPLAY_SIZES),
+                onToggle = { toggleSection(HelpSectionId.DISPLAY_SIZES) }
+            ) {
+                HelpBullet(erickText(appLanguage, "Choose a larger label size when the letters on the dials are hard to read."))
+                HelpBullet(erickText(appLanguage, "Choose a larger preview size when the characters or the suggestions in the top bar are hard to read."))
+                HelpBullet(erickText(appLanguage, "Choose a larger dial size when you often miss a direction."))
+                HelpBullet(erickText(appLanguage, "For the largest targets, turn on 6-Section Dial Mode. Its segments are larger than a dial size can make them."))
+                HelpBullet(erickText(appLanguage, "In One-Handed mode the sizes work the same way. High Emphasis Preview helps you see the locked row."))
+                HelpBullet(erickText(appLanguage, "With a controller you do not touch the dials, so a larger preview helps more than larger dials."))
+            }
+
+            ExpandableHelpCard(
                 title = erickText(appLanguage, "Controller Typing"),
                 summary = erickText(appLanguage, "A controller mirrors the two dials with both analog sticks."),
                 expanded = expandedSections.contains(HelpSectionId.CONTROLLER),
@@ -234,6 +248,7 @@ private enum class HelpSectionId {
     UTILITY,
     MODES,
     LAYOUTS,
+    DISPLAY_SIZES,
     CONTROLLER
 }
 
