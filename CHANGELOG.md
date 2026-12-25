@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Appearance
 - **Background Image (Android and iOS)** - Choose a photo in Settings, Appearance, and ERICK shows it behind the dials, the top bar, the emoji keyboard and the number pad. An overlay from 0% to 80%, a blur, and a dark or light overlay style keep the text readable. ERICK keeps a small copy on the device, without its location data, needs no new permission, and cannot see your other photos. Remove Image deletes the copy.
+- **Readable Settings Inside the iOS Keyboard** - In the System, Light and Dark themes, the dials showed through the settings of the keyboard. The settings now have the background of the keyboard.
 - **AMOLED Black theme (Android and iOS)** - A fourth Theme choice with a pure black keyboard for OLED screens. It uses the dark theme's text and icons, keeps the direction colors, and leaves the app's own screens in the normal dark theme.
 
 ### Typing Quality
@@ -27,7 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Text and Dial Size (Android and iOS)** - New settings under Accessibility make the labels on the dials, the preview and the suggestions, and the dials themselves larger, each on its own. High Emphasis Preview gives the preview a strong border, dims the other labels while you use a dial, and makes the active character larger where the bar has room. A new screen in the app shows the result on real dials, also when the keyboard is not turned on yet. The keyboard keeps its height, and nothing changes until you choose a size.
 - **Keyboard Height (Android and iOS)** - A new slider in Settings, Appearance, sets the keyboard height from 75% to 150% in steps of 5%. The default, 100%, keeps the current size. The dials stay round, so in portrait on a phone, where they already fill the width, a taller keyboard adds space around them and does not make them larger.
 - **Room for Android's Keyboard Buttons (Android)** - The keyboard now ends above the hide and switch buttons that Android draws at the bottom of the screen. Before, they covered part of the bottom row.
-- **Readable Settings Inside the iOS Keyboard** - In the System, Light and Dark themes, the dials showed through the settings of the keyboard. The settings now have the background of the keyboard.
 
 ### Feedback
 - **Vibration for Each Type of Action (Android and iOS)** - With **Haptic Feedback** on, **Customize Haptics** in the keyboard's settings sets letters, utility keys, suggestions, errors, mode changes and held delete to Off, Light, Medium or Strong. Each type has its own pattern, and supported controllers follow the same choices. On Android, letters and utility keys keep their earlier vibration by default. On iPhone, each type has its own feel, and letters are softer than before by default: set **Letters** to Strong for the former strength.
