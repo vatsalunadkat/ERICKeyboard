@@ -809,8 +809,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         stateMachine.setBlockedWords(words: words)
     }
 
-    /// iOS shows its own keyboard in a secure field, but ERICK can open when the app shows the password.
-    /// The content type still names it then, if the app set one.
+    /// iOS shows its own keyboard in these fields, so this is a second lock. A shown password without a content type,
+    /// as on each web page, looks like any other text here.
     private var isPasswordField: Bool {
         let contentType: UITextContentType? = textDocumentProxy.textContentType ?? nil
         return textDocumentProxy.isSecureTextEntry == true || contentType == .password || contentType == .newPassword

@@ -366,7 +366,7 @@ A **suggestion bar** displays up to 3 word suggestions above the dials. Suggesti
 
 Open **Settings → Prediction → Learned Words** to see the words ERICK learned and how often you typed them. On iOS, open the settings in the ERICK app.
 
-- ERICK does not learn what you type in a password field. On Android, the same applies to a field that asks the keyboard not to learn, for example in a private browser tab. Some apps can show a password as normal text, and then ERICK cannot always know that it is a password.
+- ERICK does not learn what you type in a password field. On Android, the same applies to a field that asks the keyboard not to learn, for example in a private browser tab. When an app or a web page shows a password as normal text, ERICK cannot always know that it is a password, above all on iPhone. You can delete such a word on the Learned Words screen.
 - **Language**: the list shows one language at a time. A change in one language does not change another one.
 - **Search words** filters the list. Upper and lower case do not matter.
 - **Add** a word that you want ERICK to suggest. It is one word, without spaces or hyphens.
