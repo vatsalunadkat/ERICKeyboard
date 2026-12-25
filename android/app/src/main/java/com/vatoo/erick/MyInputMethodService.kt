@@ -125,6 +125,11 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     private var hapticEnabled: Boolean = false
     private var hapticLevels: Map<HapticType, HapticLevel> = emptyMap()
     private var soundsEnabled: Boolean = false
+    // Also true while a shown password is in a field with a normal text type, see staysProtected
+    private var isPasswordField: Boolean = false
+    private var autoCapitalizationPreference: Boolean = true
+    // What the state machine uses now. It starts with Auto-Capitalize on.
+    private var autoCapitalizationApplied: Boolean = true
     private var doubleSpacePeriodPreference: Boolean = true
     private val vibrator: Vibrator by lazy { phoneVibrator() }
     private val audioManager: AudioManager by lazy {
@@ -240,7 +245,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         preferencesManager.hapticLevels.onEach { hapticLevels = it }.launchIn(serviceScope)
         preferencesManager.typingSounds.onEach { soundsEnabled = it }.launchIn(serviceScope)
         preferencesManager.autoCapitalization.onEach { enabled ->
-            stateMachine.setAutoCapitalizationEnabled(enabled)
+            autoCapitalizationPreference = enabled
+            applyAutoCapitalization()
             updateLivePreview()
         }.launchIn(serviceScope)
         preferencesManager.doubleSpacePeriod.onEach { enabled ->
@@ -402,8 +408,10 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             setRecentEmojis(recentEmojisProvider.recentEmojis.value)
             setListener(object : EmojiPanelView.Listener {
                 override fun onCommitText(text: String) {
-                    val updatedRecents = recentEmojisProvider.recordRecent(text)
-                    emojiPanel.setRecentEmojis(updatedRecents)
+                    if (!stateMachine.isPrivateField) {
+                        val updatedRecents = recentEmojisProvider.recordRecent(text)
+                        emojiPanel.setRecentEmojis(updatedRecents)
+                    }
                     commitText(text)
                 }
 
@@ -1203,6 +1211,35 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         emojiBackspaceRepeatJob = null
     }
 
+    /** ERICK learns nothing in a password, or in a field that asks for that, such as one in a private browser tab. */
+    private fun applyPrivateField(restarting: Boolean) {
+        val inputType = currentInputEditorInfo?.inputType ?: 0
+        val imeOptions = currentInputEditorInfo?.imeOptions ?: 0
+        val wasPrivate = stateMachine.isPrivateField
+        val hasText = restarting && wasPrivate && fieldMayHaveText()
+        isPasswordField = isPasswordType(inputType) || staysProtected(isPasswordField, restarting, hasText)
+        stateMachine.setPrivateField(
+            isPrivateType(inputType, imeOptions) || staysProtected(wasPrivate, restarting, hasText)
+        )
+    }
+
+    /** An app that does not answer gives null. That counts as text, so that a password stays protected. */
+    private fun fieldMayHaveText(): Boolean {
+        val ic = currentInputConnection ?: return false
+        return ic.getTextBeforeCursor(1, 0)?.isEmpty() != true ||
+            ic.getTextAfterCursor(1, 0)?.isEmpty() != true ||
+            !ic.getSelectedText(0).isNullOrEmpty()
+    }
+
+    /** A password must not start with a capital that the user did not choose. */
+    private fun applyAutoCapitalization() {
+        val enabled = autoCapitalizationPreference && !isPasswordField
+        // Each call forgets that the user turned an automatic Shift off
+        if (enabled == autoCapitalizationApplied) return
+        autoCapitalizationApplied = enabled
+        stateMachine.setAutoCapitalizationEnabled(enabled)
+    }
+
     /** Two spaces must stay two spaces in a password, an email address or a web address. */
     private fun applyDoubleSpacePeriod() {
         stateMachine.setDoubleSpacePeriodEnabled(
@@ -1210,20 +1247,18 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         )
     }
 
-    private fun isLiteralTextField(inputType: Int): Boolean {
-        val variation = inputType and InputType.TYPE_MASK_VARIATION
-        return when (inputType and InputType.TYPE_MASK_CLASS) {
-            InputType.TYPE_CLASS_TEXT -> variation in LITERAL_TEXT_VARIATIONS
-            InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            else -> false
-        }
-    }
+    private fun isLiteralTextField(inputType: Int): Boolean =
+        isPasswordField ||
+            ((inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT &&
+                (inputType and InputType.TYPE_MASK_VARIATION) in ADDRESS_VARIATIONS)
 
     // --- Prevent fullscreen extract mode (four-layer firewall — keep as-is) ---
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         attribute?.let { it.imeOptions = it.imeOptions or EditorInfo.IME_FLAG_NO_EXTRACT_UI }
         super.onStartInput(attribute, restarting)
         if (::stateMachine.isInitialized) {
+            applyPrivateField(restarting)
+            applyAutoCapitalization()
             applyDoubleSpacePeriod()
             stateMachine.refreshAutoCapitalization()
         }
@@ -1248,10 +1283,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     private companion object {
         const val BLOCKED_MESSAGE_MS = 1_500L
 
-        val LITERAL_TEXT_VARIATIONS = setOf(
-            InputType.TYPE_TEXT_VARIATION_PASSWORD,
-            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
-            InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+        val ADDRESS_VARIATIONS = setOf(
             InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
             InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
             InputType.TYPE_TEXT_VARIATION_URI

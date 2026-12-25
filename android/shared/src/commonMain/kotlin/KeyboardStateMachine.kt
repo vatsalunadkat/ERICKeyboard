@@ -29,6 +29,9 @@ class KeyboardStateMachine(
     private var wordHasNumpadDigits = false
     // Tracks the last completed word for next-word prediction
     private var lastCompletedWord = ""
+    // True in a password or another field that must not be remembered: the word buffer stays empty
+    var isPrivateField = false
+        private set
     // The user deleted this word of this language while the word buffer held it
     private var deletedTypedWord: Pair<KeyboardLanguage, String>? = null
     // Whether current suggestions are next-word predictions (buffer empty)
@@ -72,6 +75,7 @@ class KeyboardStateMachine(
 
     // Symbols mode: remembers the mode before entering symbols
     private var preSymbolsMode = KeyboardMode.NORMAL
+    private var hadAutoShiftBeforeSymbols = false
 
     // The mode of the dials before a panel, the emoji panel or the number pad, took their place
     private var lastDialMode = KeyboardMode.NORMAL
@@ -283,6 +287,21 @@ class KeyboardStateMachine(
             // The buffer stays, because the text field may still hold the word
             deletedTypedWord = currentLanguage to typedWord
         }
+        updateSuggestions()
+    }
+
+    /**
+     * In a private field, such as a password, the keyboard learns nothing and shows no suggestions.
+     * The platform calls this when the field changes, before any other call that reads the field.
+     */
+    fun setPrivateField(isPrivate: Boolean) {
+        if (isPrivateField == isPrivate) return
+
+        isPrivateField = isPrivate
+        // No text goes from one field into the learned words of the next
+        lastCompletedWord = ""
+        deletedTypedWord = null
+        clearWordBuffer()
         updateSuggestions()
     }
 
@@ -635,15 +654,18 @@ class KeyboardStateMachine(
                         delegate.onHapticFeedback(HapticType.MODE_CHANGES)
                     }
                     InputAction.TOGGLE_SYMBOLS -> {
-                        autoShiftActive = false
                         when (currentMode) {
                             KeyboardMode.SYMBOLS, KeyboardMode.SYMBOLS_SHIFTED -> {
                                 // Return to the mode we were in before entering symbols
                                 currentMode = preSymbolsMode
+                                // The text or the field may have changed, so check the automatic Shift again
+                                if (hadAutoShiftBeforeSymbols) refreshAutoCapitalization()
                             }
                             else -> {
                                 // Enter symbols mode; remember current mode
-                                preSymbolsMode = currentMode
+                                hadAutoShiftBeforeSymbols = autoShiftActive && currentMode == KeyboardMode.SHIFTED
+                                preSymbolsMode = if (hadAutoShiftBeforeSymbols) KeyboardMode.NORMAL else currentMode
+                                autoShiftActive = false
                                 currentMode = KeyboardMode.SYMBOLS
                             }
                         }
@@ -780,6 +802,7 @@ class KeyboardStateMachine(
     // ── Word buffer management & prediction ──
 
     private fun onTextCommitted(text: String) {
+        if (isPrivateField) return
         for (ch in text) {
             if (isWordCharacter(ch)) {
                 wordBuffer.append(ch)
@@ -824,6 +847,7 @@ class KeyboardStateMachine(
     }
 
     private fun syncWordBufferFromEditor() {
+        if (isPrivateField) return
         val prefix = delegate.getCurrentWordPrefix()
         wordBuffer.clear()
         wordBuffer.append(prefix)
@@ -840,6 +864,10 @@ class KeyboardStateMachine(
 
     private fun updateSuggestions() {
         if (isPanelOpen()) {
+            return
+        }
+        if (isPrivateField) {
+            suppressSuggestions()
             return
         }
 
@@ -875,9 +903,13 @@ class KeyboardStateMachine(
         finalizeCommittedWord(suggestion, boost = 2)
         clearWordBuffer()
         // After accepting, show next-word predictions for the accepted word
-        isNextWordMode = true
-        currentSuggestions = predictor.getNextWordSuggestions(suggestion, limit = 3)
-        delegate.onSuggestionsUpdated(currentSuggestions)
+        if (isPrivateField) {
+            suppressSuggestions()
+        } else {
+            isNextWordMode = true
+            currentSuggestions = predictor.getNextWordSuggestions(suggestion, limit = 3)
+            delegate.onSuggestionsUpdated(currentSuggestions)
+        }
         updateAutoCapitalizationFromContext(
             textBeforeCursor.dropLast(charsToDelete) + leadingText + suggestion + trailingText,
             allowTerminalPunctuation = false
@@ -891,6 +923,7 @@ class KeyboardStateMachine(
     }
 
     private fun finalizeCommittedWord(word: String, boost: Int = 1) {
+        if (isPrivateField) return
         val normalizedWord = normalizeWord(word)
         if (normalizedWord.isBlank()) return
 
@@ -983,8 +1016,8 @@ class KeyboardStateMachine(
     }
 
     private fun updateAutoCapitalizationFromContext(textBeforeCursor: String, allowTerminalPunctuation: Boolean) {
-        // Text from the number pad moves the shift behind the pad, as text from the dials does
-        if (!autoCapitalizationEnabled || currentMode == KeyboardMode.EMOJI || dialMode in listOf(
+        // Behind a panel this changes the mode that the dials return to
+        if (!autoCapitalizationEnabled || dialMode in listOf(
                 KeyboardMode.CAPS_LOCKED,
                 KeyboardMode.SYMBOLS,
                 KeyboardMode.SYMBOLS_SHIFTED

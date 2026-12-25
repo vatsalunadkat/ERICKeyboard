@@ -30,6 +30,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     private let recentEmojisStore = RecentEmojisStore()
     private let blockedWordsStore = BlockedWordsStore()
     private var lastStoredBlockedWords: Set<String> = []
+    /// What the state machine uses now. It starts with Auto-Capitalize on.
+    private var isAutoCapitalizationApplied = true
     private static let blockedMessageDuration: TimeInterval = 1.5
     private var blockedMessageToken = UUID()
     private var emojiBackspaceToken = UUID()
@@ -728,7 +730,9 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             inputMode = .instant
         }
         stateMachine.setInputMode(mode: inputMode)
-        stateMachine.setAutoCapitalizationEnabled(enabled: isAutoCapitalizationEnabled)
+        applyPrivateField()
+        // Also without a change: a keyboard that opens again forgets that the user turned an automatic Shift off
+        applyAutoCapitalization()
         applyDoubleSpacePeriod()
 
         let predictionDomainKey = Self.appGroupDefaults.string(forKey: "prediction_domain") ?? "general"
@@ -788,6 +792,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
         guard stateMachine != nil else { return }
+        applyPrivateField()
+        applyAutoCapitalizationIfChanged()
         applyDoubleSpacePeriod()
         applyBlockedWordsIfChanged()
         stateMachine.refreshAutoCapitalization()
@@ -803,10 +809,38 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         stateMachine.setBlockedWords(words: words)
     }
 
+    /// iOS shows its own keyboard in these fields, so this is a second lock. A shown password without a content type,
+    /// as on each web page, looks like any other text here.
+    private var isPasswordField: Bool {
+        let contentType: UITextContentType? = textDocumentProxy.textContentType ?? nil
+        return textDocumentProxy.isSecureTextEntry == true || contentType == .password || contentType == .newPassword
+    }
+
+    /// ERICK learns nothing in a password.
+    private func applyPrivateField() {
+        stateMachine.setPrivateField(isPrivate: isPasswordField)
+    }
+
+    /// A password must not start with a capital that the user did not choose.
+    private var isAutoCapitalizationAllowed: Bool {
+        isAutoCapitalizationEnabled && !isPasswordField
+    }
+
+    private func applyAutoCapitalization() {
+        isAutoCapitalizationApplied = isAutoCapitalizationAllowed
+        stateMachine.setAutoCapitalizationEnabled(enabled: isAutoCapitalizationApplied)
+    }
+
+    /// This runs for every letter, and each call to the state machine forgets that the user turned an automatic Shift off.
+    private func applyAutoCapitalizationIfChanged() {
+        guard isAutoCapitalizationAllowed != isAutoCapitalizationApplied else { return }
+        applyAutoCapitalization()
+    }
+
     /// Two spaces must stay two spaces in a password, an email address or a web address.
     private func applyDoubleSpacePeriod() {
         let keyboardType = textDocumentProxy.keyboardType ?? .default
-        let isLiteralTextField = textDocumentProxy.isSecureTextEntry == true
+        let isLiteralTextField = isPasswordField
             || keyboardType == .URL || keyboardType == .emailAddress
         stateMachine.setDoubleSpacePeriodEnabled(enabled: isDoubleSpacePeriodEnabled && !isLiteralTextField)
     }
@@ -833,7 +867,9 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
 
     private func commitEmojiText(_ text: String) {
         commitText(text: text)
-        viewModel.recentEmojis = recentEmojisStore.record(text)
+        if !stateMachine.isPrivateField {
+            viewModel.recentEmojis = recentEmojisStore.record(text)
+        }
         refreshViewState()
     }
 

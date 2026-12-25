@@ -1525,6 +1525,252 @@ class KeyboardStateMachineTest {
         assertEquals("[words]\na\t1\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
     }
 
+    @Test
+    fun aPrivateFieldLearnsNoWordAndNoPair() = runTest {
+        val typeInField = mapOf<String, (KeyboardStateMachine) -> Unit>(
+            "dials" to { typeHello(it); swipeSpace(it); typeA(it); swipeSpace(it) },
+            "enter" to { typeHello(it); rightSwipe(it, x = 0f, y = 100f) },
+            "pad period" to { typeHello(it); it.toggleNumpad(); pressNumpadKeys(it, "."); it.toggleNumpad() },
+            "pad space" to { typeHello(it); it.toggleNumpad(); it.commitNumpadKey(numpadSpace); it.toggleNumpad() },
+            "double space" to { typeHello(it); swipeSpace(it); swipeSpace(it) },
+            "suggestion" to { it.acceptSuggestion("hello"); it.acceptSuggestion("erick") },
+            "backspace" to { typeHello(it); swipeSpace(it); rightSwipe(it, x = -100f, y = 0f); swipeSpace(it) },
+        )
+        for ((name, type) in typeInField) {
+            val delegate = RecordingDelegate()
+            val stateMachine = KeyboardStateMachine(delegate, this, TestTimeSource())
+            stateMachine.setAutoCapitalizationEnabled(false)
+
+            stateMachine.setPrivateField(true)
+            type(stateMachine)
+            assertEquals("", stateMachine.getCurrentWordBuffer(), name)
+            assertEquals(emptyList(), learnedWords(delegate), name)
+
+            // The next field learns as before, and makes no pair with the private text
+            delegate.textBeforeCursor = ""
+            stateMachine.setPrivateField(false)
+            typeA(stateMachine)
+            swipeSpace(stateMachine)
+            assertEquals("[words]\na\t1\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH), name)
+        }
+    }
+
+    @Test
+    fun aHalfWordIsNotJoinedWithTextFromAPrivateField() = runTest {
+        for (startsPrivate in listOf(false, true)) {
+            val delegate = RecordingDelegate()
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setAutoCapitalizationEnabled(false)
+
+            stateMachine.setPrivateField(startsPrivate)
+            typeHello(stateMachine)
+            delegate.textBeforeCursor = ""
+            stateMachine.setPrivateField(!startsPrivate)
+            assertEquals("", stateMachine.getCurrentWordBuffer(), "starts private: $startsPrivate")
+            typeA(stateMachine)
+            swipeSpace(stateMachine)
+
+            val expected = if (startsPrivate) listOf("a") else emptyList()
+            assertEquals(expected, learnedWords(delegate), "starts private: $startsPrivate")
+        }
+    }
+
+    @Test
+    fun wordsAroundAPrivateFieldMakeNoPair() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setAutoCapitalizationEnabled(false)
+        typeHello(stateMachine)
+        swipeSpace(stateMachine)
+
+        stateMachine.setPrivateField(true)
+        stateMachine.setPrivateField(false)
+        typeA(stateMachine)
+        swipeSpace(stateMachine)
+
+        assertEquals("[words]\na\t1\t0\nhello\t1\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+    }
+
+    @Test
+    fun aPrivateFieldShowsNoSuggestions() = runTest {
+        val delegate = RecordingDelegate()
+        val events = mapOf<String, (KeyboardStateMachine) -> Unit>(
+            "start" to { },
+            "letter" to { typeA(it) },
+            "space" to { swipeSpace(it) },
+            "backspace" to { rightSwipe(it, x = -100f, y = 0f) },
+            "suggestion" to { it.acceptSuggestion("I") },
+            "language" to { it.setKeyboardLanguage(KeyboardLanguage.SPANISH) },
+            "domain" to { it.setPredictionDomain(PredictionDomain.GAMING) },
+            "blocked words" to { it.setBlockedWords(setOf("hello")) },
+            "learned words" to {
+                delegate.storeProfiles(KeyboardLanguage.ENGLISH to "[words]\nhelium\t2\t1\n[bigrams]\n")
+                it.refreshPredictionProfile()
+            },
+            "emoji panel" to { it.toggleEmojiPanel(); it.toggleEmojiPanel() },
+            "number pad" to { it.toggleNumpad(); pressNumpadKeys(it, "5"); it.toggleNumpad() },
+        )
+        for ((name, event) in events) {
+            delegate.textBeforeCursor = "hel"
+            delegate.storeProfiles()
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            assertTrue(stateMachine.currentSuggestions.isNotEmpty())
+
+            stateMachine.setPrivateField(true)
+            event(stateMachine)
+
+            assertEquals(emptyList(), stateMachine.currentSuggestions, name)
+            assertEquals(emptyList(), delegate.suggestionsSnapshots.last(), name)
+            assertEquals("", stateMachine.getCurrentWordBuffer(), name)
+        }
+    }
+
+    @Test
+    fun aPanelThatClosesInAPrivateFieldShowsNoSuggestions() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.toggleNumpad()
+
+        stateMachine.setPrivateField(true)
+        stateMachine.toggleNumpad()
+
+        assertEquals(emptyList(), stateMachine.currentSuggestions)
+        assertEquals(emptyList(), delegate.suggestionsSnapshots.last())
+    }
+
+    @Test
+    fun suggestionsComeBackAfterAPrivateField() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+
+        stateMachine.setPrivateField(true)
+        assertEquals(emptyList(), delegate.suggestionsSnapshots.last())
+        stateMachine.setPrivateField(false)
+        assertEquals(listOf("I", "The", "Hello"), stateMachine.currentSuggestions)
+        assertEquals(listOf("I", "The", "Hello"), delegate.suggestionsSnapshots.last())
+
+        // A setting that changes in the private field counts in the next one
+        stateMachine.setPrivateField(true)
+        stateMachine.setBlockedWords(setOf("quest"))
+        stateMachine.setPredictionDomain(PredictionDomain.GAMING)
+        assertEquals(emptyList(), delegate.suggestionsSnapshots.last())
+        stateMachine.setPrivateField(false)
+        assertEquals(listOf("Party", "Match", "I"), delegate.suggestionsSnapshots.last())
+    }
+
+    @Test
+    fun theSamePrivateFieldValueChangesNothing() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        typeA(stateMachine)
+        val updates = delegate.suggestionsSnapshots.size
+
+        stateMachine.setPrivateField(false)
+        assertEquals("a", stateMachine.getCurrentWordBuffer())
+        assertEquals(updates, delegate.suggestionsSnapshots.size)
+
+        stateMachine.setPrivateField(true)
+        assertTrue(stateMachine.isPrivateField)
+        assertEquals(updates + 1, delegate.suggestionsSnapshots.size)
+        stateMachine.setPrivateField(true)
+        assertEquals(updates + 1, delegate.suggestionsSnapshots.size)
+    }
+
+    @Test
+    fun aPrivateFieldEndsTheMarkOfADeletedWord() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = stateMachineHoldingDeletedA(delegate)
+
+        stateMachine.setPrivateField(true)
+        stateMachine.setPrivateField(false)
+        typeA(stateMachine)
+        swipeSpace(stateMachine)
+
+        assertEquals("[words]\na\t1\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+    }
+
+    @Test
+    fun aPrivateFieldKeepsAutoCapitalization() = runTest {
+        // A private browser tab holds normal text. The platform turns the setting off in a password.
+        val stateMachine = KeyboardStateMachine(RecordingDelegate(), this)
+
+        stateMachine.setPrivateField(true)
+        stateMachine.refreshAutoCapitalization()
+
+        assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode)
+    }
+
+    @Test
+    fun anAutomaticShiftDoesNotComeBackFromSymbolsInAPassword() = runTest {
+        val stateMachine = KeyboardStateMachine(RecordingDelegate(), this)
+        stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+        stateMachine.refreshAutoCapitalization()
+        assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode)
+        swipeSymbols(stateMachine)
+
+        // The user goes to a password, where the platform turns Auto-Capitalize off
+        stateMachine.setAutoCapitalizationEnabled(false)
+        assertEquals(KeyboardMode.SYMBOLS, stateMachine.currentMode)
+        swipeSymbols(stateMachine)
+        assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
+
+        // The user's own Shift does come back
+        rightSwipe(stateMachine, x = 100f, y = -173.20508f)
+        assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode)
+        swipeSymbols(stateMachine)
+        swipeSymbols(stateMachine)
+        assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode)
+    }
+
+    @Test
+    fun anAutomaticShiftThatIsStillRightComesBackFromSymbols() = runTest {
+        for ((textAfterwards, expected) in listOf("Hi. " to KeyboardMode.SHIFTED, "Hi. 5" to KeyboardMode.NORMAL)) {
+            val delegate = RecordingDelegate(textBeforeCursor = "Hi. ")
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+            stateMachine.refreshAutoCapitalization()
+
+            swipeSymbols(stateMachine)
+            delegate.textBeforeCursor = textAfterwards
+            swipeSymbols(stateMachine)
+            assertEquals(expected, stateMachine.currentMode, textAfterwards)
+
+            // It is still an automatic Shift
+            stateMachine.setAutoCapitalizationEnabled(false)
+            assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode, textAfterwards)
+        }
+    }
+
+    @Test
+    fun aRefreshBehindAPanelKeepsAnAutomaticShiftAutomatic() = runTest {
+        val toggles = listOf(KeyboardStateMachine::toggleNumpad, KeyboardStateMachine::toggleEmojiPanel)
+        for (toggle in toggles) {
+            val stateMachine = KeyboardStateMachine(RecordingDelegate(), this)
+            stateMachine.refreshAutoCapitalization()
+            toggle(stateMachine)
+            stateMachine.refreshAutoCapitalization()
+            toggle(stateMachine)
+            assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode, toggle.name)
+
+            // The user goes to a password while the panel is open
+            toggle(stateMachine)
+            stateMachine.refreshAutoCapitalization()
+            stateMachine.setAutoCapitalizationEnabled(false)
+            toggle(stateMachine)
+            assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode, toggle.name)
+
+            // And on to an empty normal field
+            toggle(stateMachine)
+            stateMachine.setAutoCapitalizationEnabled(true)
+            toggle(stateMachine)
+            assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode, toggle.name)
+        }
+    }
+
+    private fun swipeSymbols(stateMachine: KeyboardStateMachine) {
+        rightSwipe(stateMachine, x = -100f, y = -173.20508f)
+    }
+
     /** The keyboard learned "a", holds a typed "a", and opens again after the user deleted the word. */
     private fun TestScope.stateMachineHoldingDeletedA(delegate: RecordingDelegate): KeyboardStateMachine {
         val stateMachine = KeyboardStateMachine(delegate, this)

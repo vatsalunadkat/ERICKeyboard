@@ -873,6 +873,7 @@ __attribute__((swift_name("KeyboardStateMachine")))
 - (void)setLayoutTypeLayout:(SharedKeyboardLayoutType *)layout __attribute__((swift_name("setLayoutType(layout:)")));
 - (void)setLeftHandedModeEnabled:(BOOL)enabled __attribute__((swift_name("setLeftHandedMode(enabled:)")));
 - (void)setPredictionDomainDomain:(SharedKeyboardPredictionDomain *)domain __attribute__((swift_name("setPredictionDomain(domain:)")));
+- (void)setPrivateFieldIsPrivate:(BOOL)isPrivate __attribute__((swift_name("setPrivateField(isPrivate:)")));
 - (void)toggleEmojiPanel __attribute__((swift_name("toggleEmojiPanel()")));
 - (void)toggleNumpad __attribute__((swift_name("toggleNumpad()")));
 @property SharedKeyboardCustomLayout * _Nullable activeCustomLayout __attribute__((swift_name("activeCustomLayout")));
@@ -883,6 +884,7 @@ __attribute__((swift_name("KeyboardStateMachine")))
 @property (readonly) SharedKeyboardInputMode *inputMode __attribute__((swift_name("inputMode")));
 @property (readonly) BOOL isBackspaceHeldByController __attribute__((swift_name("isBackspaceHeldByController")));
 @property (readonly) BOOL isNextWordMode __attribute__((swift_name("isNextWordMode")));
+@property (readonly) BOOL isPrivateField __attribute__((swift_name("isPrivateField")));
 @property (readonly) BOOL leftHandedMode __attribute__((swift_name("leftHandedMode")));
 @property (readonly) SharedKeyboardDirection *lockedLeftDir __attribute__((swift_name("lockedLeftDir")));
 @end

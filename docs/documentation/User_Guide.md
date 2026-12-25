@@ -128,7 +128,7 @@ In the default Logical layout, characters are arranged alphabetically:
 | **Caps Lock** | UPPERCASE (A–Z) | digits (0–9) | Single-swipe NW |
 
 - **Shift** auto-resets after one chord (type one uppercase letter, then returns to normal).
-- **Auto-Capitalize** shifts automatically after sentence-ending punctuation plus space, after Enter, and at the start of empty text fields. You can turn it off in Settings → Input Mode.
+- **Auto-Capitalize** shifts automatically after sentence-ending punctuation plus space, after Enter, and at the start of empty text fields, but never in a password. You can turn it off in Settings → Input Mode.
 - **Caps Lock** persists until toggled off with another NW single-swipe.
 - In 6-section mode, Caps Lock is not on the single-swipe wheel; see the Dial Mode section below.
 
@@ -173,7 +173,7 @@ Release the dial at any point to stop deleting.
 ### Tabs and Recents
 
 - The emoji keyboard uses 11 tabs in this order: `Recent`, `Smileys & Emotion`, `People & Body`, `Animals & Nature`, `Food & Drink`, `Travel & Places`, `Activities`, `Objects`, `Symbols`, `Flags`, `Emoticons`.
-- The `Recent` tab stores up to 32 entries locally on your device and mixes emoji with emoticons in one most-recent-first list.
+- The `Recent` tab stores up to 32 entries locally on your device and mixes emoji with emoticons in one most-recent-first list. It leaves out what you insert in a password field or, on Android, in a private browser tab.
 - The `Emoticons` tab contains ASCII faces and kaomoji such as `:)`, `xD`, `^_^`, and `¯\_(ツ)_/¯`. Tapping one inserts the literal text.
 
 ### Skin Tones and Bottom Bar
@@ -303,7 +303,7 @@ An optional mode with **6 directions** (N, NE, SE, S, SW, NW — no E or W), eac
 
 ERICK includes three input modes. You can switch between them in **Settings → Input Mode**.
 
-The same settings section includes **Auto-Capitalize**, which is on by default. When enabled, ERICK automatically enters Shift after `.`, `!`, or `?` followed by a space, after Enter/newline, and when a new empty text field starts. If you manually turn Shift off at an auto-capitalization point, ERICK keeps it off for that sentence start.
+The same settings section includes **Auto-Capitalize**, which is on by default. When enabled, ERICK automatically enters Shift after `.`, `!`, or `?` followed by a space, after Enter/newline, and when a new empty text field starts. If you manually turn Shift off at an auto-capitalization point, ERICK keeps it off for that sentence start. In a password field, ERICK never shifts by itself.
 
 It also includes **Double-Space for Period**, which is on by default. Swipe Space twice quickly after a word, and ERICK replaces the first space with a period and a space. Two slower swipes still type two spaces. In password, email and web address fields, two spaces always stay two spaces.
 
@@ -337,7 +337,7 @@ ERICK includes a built-in prediction engine that runs entirely offline.
 
 ### How Predictions Appear
 
-A **suggestion bar** displays up to 3 word suggestions above the dials. Suggestions update in real time as you type each character, pause while the emoji keyboard or the number pad is open, and resume when you return with `ABC`.
+A **suggestion bar** displays up to 3 word suggestions above the dials. Suggestions update in real time as you type each character, pause while the emoji keyboard or the number pad is open, and resume when you return with `ABC`. ERICK shows no suggestions in a password field. On Android, the same applies to a field that asks the keyboard not to learn, for example in a private browser tab.
 
 ### Types of Suggestions
 
@@ -366,6 +366,7 @@ A **suggestion bar** displays up to 3 word suggestions above the dials. Suggesti
 
 Open **Settings → Prediction → Learned Words** to see the words ERICK learned and how often you typed them. On iOS, open the settings in the ERICK app.
 
+- ERICK does not learn what you type in a password field. On Android, the same applies to a field that asks the keyboard not to learn, for example in a private browser tab. When an app or a web page shows a password as normal text, ERICK cannot always know that it is a password, above all on iPhone. You can delete such a word on the Learned Words screen.
 - **Language**: the list shows one language at a time. A change in one language does not change another one.
 - **Search words** filters the list. Upper and lower case do not matter.
 - **Add** a word that you want ERICK to suggest. It is one word, without spaces or hyphens.
@@ -515,7 +516,7 @@ An iPhone cannot make a pulse longer, so there each type has its own kind of tap
 ### Input Mode
 
 - Quick Type, Steady Type, or One-Handed (see [Input Modes](#input-modes))
-- **Auto-Capitalize** - automatically shifts after sentence boundaries, Enter/newline, and new empty fields; enabled by default
+- **Auto-Capitalize** - automatically shifts after sentence boundaries, Enter/newline, and new empty fields, but never in a password; enabled by default
 - **Double-Space for Period** - two quick Space swipes type a period and a space; enabled by default
 
 ### Prediction
@@ -628,6 +629,7 @@ If you choose a background image, ERICK keeps a small copy of that one photo on 
 - Suggestions appear while typing letters. They do not activate for symbols or numbers.
 - Predictions show in the suggestion bar when both dials are at rest.
 - Suggestions pause while the emoji keyboard or the number pad is open. Tap `ABC` to return to the dial keyboard.
+- ERICK shows no suggestions in a password field and, on Android, in a private browser tab. On a web page, and in some apps, the text fields after a password that already have text can also get no suggestions, until you go to an empty field.
 - If one word is missing, check **Settings → Prediction → Blocked Words**.
 
 ### Controller input is not working
