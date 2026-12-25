@@ -869,6 +869,7 @@ __attribute__((swift_name("KeyboardStateMachine")))
 - (void)setControllerYAxisInvertedInverted:(BOOL)inverted __attribute__((swift_name("setControllerYAxisInverted(inverted:)")));
 - (void)setDialSectionModeMode:(SharedKeyboardDialSectionMode *)mode __attribute__((swift_name("setDialSectionMode(mode:)")));
 - (void)setDoubleSpacePeriodEnabledEnabled:(BOOL)enabled __attribute__((swift_name("setDoubleSpacePeriodEnabled(enabled:)")));
+- (void)setFieldAllowsLearningAllowsLearning:(BOOL)allowsLearning __attribute__((swift_name("setFieldAllowsLearning(allowsLearning:)")));
 - (void)setInputModeMode:(SharedKeyboardInputMode *)mode __attribute__((swift_name("setInputMode(mode:)")));
 - (void)setKeyboardLanguageLanguage:(SharedKeyboardKeyboardLanguage *)language __attribute__((swift_name("setKeyboardLanguage(language:)")));
 - (void)setLayoutTypeLayout:(SharedKeyboardLayoutType *)layout __attribute__((swift_name("setLayoutType(layout:)")));
@@ -885,6 +886,7 @@ __attribute__((swift_name("KeyboardStateMachine")))
 @property (readonly) NSArray<NSString *> *currentSuggestions __attribute__((swift_name("currentSuggestions")));
 @property (readonly) SharedKeyboardInputMode *inputMode __attribute__((swift_name("inputMode")));
 @property (readonly) BOOL isBackspaceHeldByController __attribute__((swift_name("isBackspaceHeldByController")));
+@property (readonly) BOOL isLearningAllowed __attribute__((swift_name("isLearningAllowed")));
 @property (readonly) BOOL isNextWordMode __attribute__((swift_name("isNextWordMode")));
 @property (readonly) BOOL isPrivateField __attribute__((swift_name("isPrivateField")));
 @property (readonly) BOOL leftHandedMode __attribute__((swift_name("leftHandedMode")));
