@@ -109,7 +109,7 @@ struct SettingsView: View {
                 appFontOption(key: "system", label: erickText("System Default", languageKey: keyboardLanguage), font: .body)
                 appFontOption(key: "verdana", label: "Verdana", font: .custom("Verdana", size: 17))
                 appFontOption(key: "georgia", label: "Georgia", font: .custom("Georgia", size: 17))
-                appFontOption(key: "opendyslexic", label: "OpenDyslexic", font: .custom("OpenDyslexic", size: 17))
+                appFontOption(key: "opendyslexic", label: "OpenDyslexic", font: .custom(KeyboardFonts.openDyslexic, size: 17))
             }
 
             Section(

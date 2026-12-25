@@ -522,7 +522,7 @@ private struct LeftWheelBackground: View {
                         .shadow(color: .black.opacity(0.25), radius: 1, y: 1)
                         .minimumScaleFactor(0.45)
                         .lineLimit(1)
-                        .frame(width: metrics.width, height: metrics.height)
+                        .frame(width: metrics.width, height: metrics.height * KeyboardFonts.spareLineHeight(preference: fontPreference))
                         .position(labelPoint)
                         .opacity(opacity)
                 }
@@ -551,7 +551,7 @@ private struct LeftWheelBackground: View {
         switch fontPreference {
         case "verdana": return .custom("Verdana", size: size).bold()
         case "georgia": return .custom("Georgia", size: size).bold()
-        case "opendyslexic": return .custom("OpenDyslexic", size: size).bold()
+        case "opendyslexic": return .custom(KeyboardFonts.openDyslexic, size: size).bold()
         default: return .system(size: size, weight: .bold, design: .rounded)
         }
     }
@@ -574,7 +574,7 @@ private struct LeftWheelBackground: View {
         let shrink = min(
             1,
             metrics.width / max(KeyboardFonts.width(of: item, font: preferred), 1),
-            metrics.height / preferred.lineHeight
+            metrics.height * KeyboardFonts.spareLineHeight(preference: fontPreference) / preferred.lineHeight
         )
         let atDefault = preferred.withSize(preferred.pointSize * max(shrink, 0.45))
         let placement = LabelPlacements.placement(

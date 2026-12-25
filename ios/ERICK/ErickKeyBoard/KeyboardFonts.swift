@@ -4,8 +4,16 @@ import SharedKeyboard
 
 /// The fonts of the keyboard as `UIFont`, to measure a text before it is drawn.
 enum KeyboardFonts {
+    /// The PostScript name of OpenDyslexic. The first read registers the font file, because iOS does not find it before.
+    static let openDyslexic: String = {
+        if let url = Bundle.main.url(forResource: "OpenDyslexic-Regular", withExtension: "otf") {
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
+        return "OpenDyslexic-Regular"
+    }()
+
     static func uiFont(preference: String, size: CGFloat, weight: UIFont.Weight = .bold) -> UIFont {
-        let names = ["verdana": "Verdana", "georgia": "Georgia", "opendyslexic": "OpenDyslexic"]
+        let names = ["verdana": "Verdana", "georgia": "Georgia", "opendyslexic": openDyslexic]
         // SwiftUI scales a custom font with the system text size, and a system font of a fixed size not
         if let name = names[preference],
            let font = UIFont(name: name, size: UIFontMetrics.default.scaledValue(for: size)) {
@@ -15,6 +23,17 @@ enum KeyboardFonts {
         let system = UIFont.systemFont(ofSize: size, weight: weight)
         guard let rounded = system.fontDescriptor.withDesign(.rounded) else { return system }
         return UIFont(descriptor: rounded, size: 0)
+    }
+
+    /// How many times higher a line of this font is than its letters need: 1, but 1.4 in OpenDyslexic, which has much
+    /// empty space above its letters. A label that must fit in a small height can use that space, and stays readable.
+    static func spareLineHeight(preference: String) -> CGFloat {
+        preference == "opendyslexic" ? 1.4 : 1
+    }
+
+    /// The part of a line at this size that its letters do not need.
+    static func spareHeight(preference: String, size: CGFloat) -> CGFloat {
+        uiFont(preference: preference, size: size).lineHeight * (1 - 1 / spareLineHeight(preference: preference))
     }
 
     static func width(of text: String, font: UIFont) -> CGFloat {
