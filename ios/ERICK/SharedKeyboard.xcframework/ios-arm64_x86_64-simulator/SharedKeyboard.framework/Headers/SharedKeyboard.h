@@ -6,7 +6,7 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSValue.h>
 
-@class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardCursorCheck, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutSerializer, SharedKeyboardDialLabelFit, SharedKeyboardLabelPoint, SharedKeyboardDialLabelPlacement, SharedKeyboardDialSegment, SharedKeyboardDialRow, SharedKeyboardDialRowFit, SharedKeyboardDialSizePreset, SharedKeyboardDialSizePresetCompanion, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardKeyboardLanguage, SharedKeyboardHapticLevel, SharedKeyboardHapticPulse, SharedKeyboardHapticType, SharedKeyboardHighEmphasis, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardBackground, SharedKeyboardPhotoSize, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKeyboardHeightScale, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardSuggestionAcceptance, SharedKeyboardNumpadKey, SharedKeyboardPredictionDomain, SharedKeyboardLearnedWord, SharedKeyboardLearnedWords, SharedKeyboardLearnedWordsFileRead, SharedKeyboardLearnedWordsFile, SharedKeyboardLearnedWordsFileProblem, SharedKeyboardNumpadAction, SharedKeyboardNumpadLayout, SharedKeyboardPredictionProfileBundle, SharedKeyboardPreviewBarFit, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardTextFit, SharedKeyboardTextSizePreset, SharedKeyboardTextSizePresetCompanion, SharedKeyboardWordBlocklist, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinIntArray, SharedKeyboardKotlinIntIterator, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
+@class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardCursorCheck, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutSerializer, SharedKeyboardDialLabelFit, SharedKeyboardLabelPoint, SharedKeyboardDialLabelPlacement, SharedKeyboardDialSegment, SharedKeyboardDialRow, SharedKeyboardDialRowFit, SharedKeyboardDialSizePreset, SharedKeyboardDialSizePresetCompanion, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardKeyboardLanguage, SharedKeyboardHapticLevel, SharedKeyboardHapticPulse, SharedKeyboardHapticType, SharedKeyboardHighEmphasis, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardBackground, SharedKeyboardPhotoSize, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKeyboardHeightScale, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardSuggestionAcceptance, SharedKeyboardNumpadKey, SharedKeyboardPredictionDomain, SharedKeyboardLearnedWord, SharedKeyboardLearnedWords, SharedKeyboardLearnedWordsFileRead, SharedKeyboardLearnedWordsFile, SharedKeyboardLearnedWordsFileProblem, SharedKeyboardNumpadAction, SharedKeyboardNumpadLayout, SharedKeyboardPredictionProfileBundle, SharedKeyboardPreviewBarFit, SharedKeyboardSetupWizard, SharedKeyboardSetupWizardAnswers, SharedKeyboardSetupWizardSettings, SharedKeyboardSetupWizardChange, SharedKeyboardSetupWizardOption, SharedKeyboardSetupWizardSetting, SharedKeyboardSetupWizardController, SharedKeyboardSetupWizardQuestion, SharedKeyboardTextSizePreset, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardTextFit, SharedKeyboardTextSizePresetCompanion, SharedKeyboardWordBlocklist, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinIntArray, SharedKeyboardKotlinIntIterator, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
 
 @protocol SharedKeyboardPlatform, SharedKeyboardKotlinx_coroutines_coreFlow, SharedKeyboardKotlinComparable, SharedKeyboardCustomLayoutStorage, SharedKeyboardKeyboardActionDelegate, SharedKeyboardKotlinx_coroutines_coreCoroutineScope, SharedKeyboardKotlinTimeSource, SharedKeyboardKotlinx_coroutines_coreFlowCollector, SharedKeyboardKotlinIterator, SharedKeyboardKotlinCoroutineContext, SharedKeyboardKotlinTimeMark, SharedKeyboardKotlinCoroutineContextElement, SharedKeyboardKotlinCoroutineContextKey;
 
@@ -307,6 +307,7 @@ __attribute__((swift_name("ControllerInputProcessor")))
 + (instancetype)controllerInputProcessor __attribute__((swift_name("init()")));
 @property (class, readonly, getter=shared) SharedKeyboardControllerInputProcessor *shared __attribute__((swift_name("shared")));
 - (SharedKeyboardControllerStickSnapshot *)resolveStickX:(float)x y:(float)y deadZone:(float)deadZone invertY:(BOOL)invertY dialSectionMode:(SharedKeyboardDialSectionMode *)dialSectionMode __attribute__((swift_name("resolveStick(x:y:deadZone:invertY:dialSectionMode:)")));
+@property (readonly) float DEFAULT_DEAD_ZONE __attribute__((swift_name("DEFAULT_DEAD_ZONE")));
 @end
 
 __attribute__((objc_subclassing_restricted))
@@ -1089,6 +1090,138 @@ __attribute__((swift_name("PreviewBarFit")))
 @property (readonly) float highlightScale __attribute__((swift_name("highlightScale")));
 @property (readonly) float spacingScale __attribute__((swift_name("spacingScale")));
 @property (readonly) float textScale __attribute__((swift_name("textScale")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("SetupWizard")))
+@interface SharedKeyboardSetupWizard : SharedKeyboardBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)setupWizard __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardSetupWizard *shared __attribute__((swift_name("shared")));
+- (SharedKeyboardSetupWizardAnswers *)answersForSettings:(SharedKeyboardSetupWizardSettings *)settings __attribute__((swift_name("answersFor(settings:)")));
+- (NSArray<SharedKeyboardSetupWizardChange *> *)changesSettings:(SharedKeyboardSetupWizardSettings *)settings recommended:(SharedKeyboardSetupWizardSettings *)recommended __attribute__((swift_name("changes(settings:recommended:)")));
+- (SharedKeyboardSetupWizardSettings *)recommendAnswers:(SharedKeyboardSetupWizardAnswers *)answers settings:(SharedKeyboardSetupWizardSettings *)settings __attribute__((swift_name("recommend(answers:settings:)")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("SetupWizardAnswers")))
+@interface SharedKeyboardSetupWizardAnswers : SharedKeyboardBase
+- (instancetype)initWithOptions:(NSSet<SharedKeyboardSetupWizardOption *> *)options __attribute__((swift_name("init(options:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardSetupWizardAnswers *)chooseOption:(SharedKeyboardSetupWizardOption *)option __attribute__((swift_name("choose(option:)")));
+- (BOOL)containsOption:(SharedKeyboardSetupWizardOption *)option __attribute__((swift_name("contains(option:)")));
+- (SharedKeyboardSetupWizardAnswers *)doCopyOptions:(NSSet<SharedKeyboardSetupWizardOption *> *)options __attribute__((swift_name("doCopy(options:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("SetupWizardChange")))
+@interface SharedKeyboardSetupWizardChange : SharedKeyboardBase
+- (instancetype)initWithSetting:(SharedKeyboardSetupWizardSetting *)setting title:(NSString *)title value:(NSString *)value __attribute__((swift_name("init(setting:title:value:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardSetupWizardChange *)doCopySetting:(SharedKeyboardSetupWizardSetting *)setting title:(NSString *)title value:(NSString *)value __attribute__((swift_name("doCopy(setting:title:value:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) SharedKeyboardSetupWizardSetting *setting __attribute__((swift_name("setting")));
+@property (readonly) NSString *title __attribute__((swift_name("title")));
+@property (readonly) NSString *value __attribute__((swift_name("value")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("SetupWizardController")))
+@interface SharedKeyboardSetupWizardController : SharedKeyboardBase
+- (instancetype)initWithDeadZone:(float)deadZone yAxisInverted:(BOOL)yAxisInverted __attribute__((swift_name("init(deadZone:yAxisInverted:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardSetupWizardController *)doCopyDeadZone:(float)deadZone yAxisInverted:(BOOL)yAxisInverted __attribute__((swift_name("doCopy(deadZone:yAxisInverted:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) float deadZone __attribute__((swift_name("deadZone")));
+@property (readonly) BOOL yAxisInverted __attribute__((swift_name("yAxisInverted")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("SetupWizardOption")))
+@interface SharedKeyboardSetupWizardOption : SharedKeyboardKotlinEnum<SharedKeyboardSetupWizardOption *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) SharedKeyboardSetupWizardOption *touchFirst __attribute__((swift_name("touchFirst")));
+@property (class, readonly) SharedKeyboardSetupWizardOption *controllerFirst __attribute__((swift_name("controllerFirst")));
+@property (class, readonly) SharedKeyboardSetupWizardOption *both __attribute__((swift_name("both")));
+@property (class, readonly) SharedKeyboardSetupWizardOption *largerTargets __attribute__((swift_name("largerTargets")));
+@property (class, readonly) SharedKeyboardSetupWizardOption *fullEight __attribute__((swift_name("fullEight")));
+@property (class, readonly) SharedKeyboardSetupWizardOption *fastest __attribute__((swift_name("fastest")));
+@property (class, readonly) SharedKeyboardSetupWizardOption *steadier __attribute__((swift_name("steadier")));
+@property (class, readonly) SharedKeyboardSetupWizardOption *oneHanded __attribute__((swift_name("oneHanded")));
+@property (class, readonly) SharedKeyboardSetupWizardOption *rightHanded __attribute__((swift_name("rightHanded")));
+@property (class, readonly) SharedKeyboardSetupWizardOption *leftHanded __attribute__((swift_name("leftHanded")));
+@property (class, readonly) SharedKeyboardSetupWizardOption *standardColors __attribute__((swift_name("standardColors")));
+@property (class, readonly) SharedKeyboardSetupWizardOption *colorblindSafe __attribute__((swift_name("colorblindSafe")));
+@property (class, readonly) SharedKeyboardSetupWizardOption *standardText __attribute__((swift_name("standardText")));
+@property (class, readonly) SharedKeyboardSetupWizardOption *largerText __attribute__((swift_name("largerText")));
++ (SharedKeyboardKotlinArray<SharedKeyboardSetupWizardOption *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<SharedKeyboardSetupWizardOption *> *entries __attribute__((swift_name("entries")));
+@property (readonly) SharedKeyboardSetupWizardQuestion *question __attribute__((swift_name("question")));
+@property (readonly) NSString *text __attribute__((swift_name("text")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("SetupWizardQuestion")))
+@interface SharedKeyboardSetupWizardQuestion : SharedKeyboardKotlinEnum<SharedKeyboardSetupWizardQuestion *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) SharedKeyboardSetupWizardQuestion *hardware __attribute__((swift_name("hardware")));
+@property (class, readonly) SharedKeyboardSetupWizardQuestion *targets __attribute__((swift_name("targets")));
+@property (class, readonly) SharedKeyboardSetupWizardQuestion *typing __attribute__((swift_name("typing")));
+@property (class, readonly) SharedKeyboardSetupWizardQuestion *hand __attribute__((swift_name("hand")));
+@property (class, readonly) SharedKeyboardSetupWizardQuestion *colors __attribute__((swift_name("colors")));
+@property (class, readonly) SharedKeyboardSetupWizardQuestion *textSize __attribute__((swift_name("textSize")));
++ (SharedKeyboardKotlinArray<SharedKeyboardSetupWizardQuestion *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<SharedKeyboardSetupWizardQuestion *> *entries __attribute__((swift_name("entries")));
+@property (readonly) NSArray<SharedKeyboardSetupWizardOption *> *options __attribute__((swift_name("options")));
+@property (readonly) NSString *title __attribute__((swift_name("title")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("SetupWizardSetting")))
+@interface SharedKeyboardSetupWizardSetting : SharedKeyboardKotlinEnum<SharedKeyboardSetupWizardSetting *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) SharedKeyboardSetupWizardSetting *dialMode __attribute__((swift_name("dialMode")));
+@property (class, readonly) SharedKeyboardSetupWizardSetting *inputMode __attribute__((swift_name("inputMode")));
+@property (class, readonly) SharedKeyboardSetupWizardSetting *leftHandedMode __attribute__((swift_name("leftHandedMode")));
+@property (class, readonly) SharedKeyboardSetupWizardSetting *colorblindMode __attribute__((swift_name("colorblindMode")));
+@property (class, readonly) SharedKeyboardSetupWizardSetting *colorPalette __attribute__((swift_name("colorPalette")));
+@property (class, readonly) SharedKeyboardSetupWizardSetting *labelSize __attribute__((swift_name("labelSize")));
+@property (class, readonly) SharedKeyboardSetupWizardSetting *previewSize __attribute__((swift_name("previewSize")));
+@property (class, readonly) SharedKeyboardSetupWizardSetting *highEmphasisPreview __attribute__((swift_name("highEmphasisPreview")));
+@property (class, readonly) SharedKeyboardSetupWizardSetting *controllerDeadZone __attribute__((swift_name("controllerDeadZone")));
+@property (class, readonly) SharedKeyboardSetupWizardSetting *controllerYAxis __attribute__((swift_name("controllerYAxis")));
++ (SharedKeyboardKotlinArray<SharedKeyboardSetupWizardSetting *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<SharedKeyboardSetupWizardSetting *> *entries __attribute__((swift_name("entries")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("SetupWizardSettings")))
+@interface SharedKeyboardSetupWizardSettings : SharedKeyboardBase
+- (instancetype)initWithSixSectionDial:(BOOL)sixSectionDial inputMode:(NSString *)inputMode leftHandedMode:(BOOL)leftHandedMode colorblindMode:(BOOL)colorblindMode colorPalette:(NSString *)colorPalette labelSize:(SharedKeyboardTextSizePreset *)labelSize previewSize:(SharedKeyboardTextSizePreset *)previewSize highEmphasisPreview:(BOOL)highEmphasisPreview controller:(SharedKeyboardSetupWizardController * _Nullable)controller __attribute__((swift_name("init(sixSectionDial:inputMode:leftHandedMode:colorblindMode:colorPalette:labelSize:previewSize:highEmphasisPreview:controller:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardSetupWizardSettings *)doCopySixSectionDial:(BOOL)sixSectionDial inputMode:(NSString *)inputMode leftHandedMode:(BOOL)leftHandedMode colorblindMode:(BOOL)colorblindMode colorPalette:(NSString *)colorPalette labelSize:(SharedKeyboardTextSizePreset *)labelSize previewSize:(SharedKeyboardTextSizePreset *)previewSize highEmphasisPreview:(BOOL)highEmphasisPreview controller:(SharedKeyboardSetupWizardController * _Nullable)controller __attribute__((swift_name("doCopy(sixSectionDial:inputMode:leftHandedMode:colorblindMode:colorPalette:labelSize:previewSize:highEmphasisPreview:controller:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) NSString *colorPalette __attribute__((swift_name("colorPalette")));
+@property (readonly) BOOL colorblindMode __attribute__((swift_name("colorblindMode")));
+@property (readonly) SharedKeyboardSetupWizardController * _Nullable controller __attribute__((swift_name("controller")));
+@property (readonly) BOOL highEmphasisPreview __attribute__((swift_name("highEmphasisPreview")));
+@property (readonly) NSString *inputMode __attribute__((swift_name("inputMode")));
+@property (readonly) SharedKeyboardTextSizePreset *labelSize __attribute__((swift_name("labelSize")));
+@property (readonly) BOOL leftHandedMode __attribute__((swift_name("leftHandedMode")));
+@property (readonly) SharedKeyboardTextSizePreset *previewSize __attribute__((swift_name("previewSize")));
+@property (readonly) BOOL sixSectionDial __attribute__((swift_name("sixSectionDial")));
 @end
 
 __attribute__((swift_name("SingleSwipeBinding")))

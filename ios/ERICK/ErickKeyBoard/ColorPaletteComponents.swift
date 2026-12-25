@@ -205,6 +205,7 @@ struct ColorPaletteOption: View {
                 HStack {
                     Image(systemName: selected ? "largecircle.fill.circle" : "circle")
                         .foregroundColor(selected ? .accentColor : .secondary)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading) {
                         Text(title).foregroundColor(.primary)
                         Text(subtitle)
@@ -235,6 +236,7 @@ struct ColorPaletteOption: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 4)
         }
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -255,6 +257,7 @@ struct CustomPaletteOption: View {
                 HStack {
                     Image(systemName: selected ? "largecircle.fill.circle" : "circle")
                         .foregroundColor(selected ? .accentColor : .secondary)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading) {
                         Text(erickText("Create Your Own", languageKey: keyboardLanguage)).foregroundColor(.primary)
                         Text(erickText("Pick your own 8 colors", languageKey: keyboardLanguage))
@@ -289,6 +292,7 @@ struct CustomPaletteOption: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 4)
         }
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

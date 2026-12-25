@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | In Progress |
 | **Type** | Story |
 | **Priority** | High |
 | **Story Points** | 8 |
@@ -96,10 +96,23 @@ After applying the wizard result, users must still be free to tweak individual s
 ## Acceptance Criteria
 
 - [ ] A `Setup Wizard` entry point exists inside Settings on Android and iOS
-- [ ] The wizard asks a small focused set of questions instead of dumping the full settings list again
-- [ ] The wizard maps answers onto existing persisted settings rather than creating duplicate state
+- [x] The wizard asks a small focused set of questions instead of dumping the full settings list again
+- [x] The wizard maps answers onto existing persisted settings rather than creating duplicate state
 - [ ] The user sees a summary before changes are applied
 - [ ] The resulting settings are written to platform storage and picked up by the keyboard normally
 - [ ] The wizard can be re-run later from Settings
 - [ ] Manual settings remain editable after the wizard runs
-- [ ] The initial preset bundles cover at least touch-first, one-handed, controller-first, and accessibility-oriented users
+- [x] The initial preset bundles cover at least touch-first, one-handed, controller-first, and accessibility-oriented users
+
+---
+
+## Implementation Notes
+
+- The questions, the rules and the summary are in the shared `SetupWizard.kt`. `SetupWizardDialog.kt` draws them on Android, and `SetupWizardView.swift` in the iOS keyboard and the iOS app.
+- The wizard opens with the answers that fit the stored settings. The summary lists each setting that Apply changes, with its new value, and Apply writes only those. Apply without a new answer changes nothing.
+- **Dial:** only the dial answer sets 6 or 8 sections. One-Handed selects "Larger targets" and Controller first selects "Full 8-direction layout", and the user can change that afterwards.
+- **Text:** "Larger" sets the label size and the preview size to Large, keeps Extra Large, and turns High Emphasis Preview on. "Standard" sets all three to their defaults. When only some of the three are larger, no answer is selected at the start.
+- **Colors:** "Colorblind-safe palette" turns the colorblind mode on. It keeps a stored safe palette, and replaces Pastel and a custom palette with Okabe-Ito. "Standard" only turns the mode off, when it was on.
+- **Controller:** the dead zone and the Y axis go to their defaults only for "Controller first" and "Both". iOS has no such settings, so its summary does not name them. No setting stores whether the user has a controller, so the wizard opens with "Touch first".
+- **iOS app settings:** the app now has the wizard, Dial Mode and Prediction Domain. Before, they were only in the settings of the keyboard.
+- The boxes above that are still open wait for a check by hand on both platforms.

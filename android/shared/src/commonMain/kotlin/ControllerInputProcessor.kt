@@ -15,6 +15,7 @@ data class ControllerStickSnapshot(
 )
 
 object ControllerInputProcessor {
+    const val DEFAULT_DEAD_ZONE = 0.25f
     private const val DEADZONE_RADIUS = 40f
 
     fun resolveStick(

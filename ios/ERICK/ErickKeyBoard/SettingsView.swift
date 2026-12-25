@@ -78,17 +78,8 @@ struct SettingsView: View {
             }
         }
         .sheet(isPresented: $showSetupWizard) {
-            SetupWizardSheet(
-                currentColorPalette: colorPalette,
-                onApply: { recommendation in
-                    applySetupWizardRecommendation(recommendation)
-                    showSetupWizard = false
-                },
-                onDismiss: {
-                    showSetupWizard = false
-                }
-            )
-            .preferredColorScheme(colorScheme)
+            SetupWizardView()
+                .preferredColorScheme(colorScheme)
         }
         .onChange(of: followedSettings) { _ in
             onSettingsChanged?()
@@ -424,22 +415,6 @@ struct SettingsView: View {
                     }
                 }
 
-                // Dial Mode Section
-                CollapsibleSettingsSection(
-                    title: t("Dial Mode"),
-                    isExpanded: expandedSection == "dial_mode",
-                    onToggle: { expandedSection = expandedSection == "dial_mode" ? nil : "dial_mode" }
-                ) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Toggle(t("6-Section Dial Mode"), isOn: $sixSectionDial)
-                            .padding(.horizontal, 12).padding(.vertical, 4)
-                        Text(t("Use 6 larger segments instead of 8. Larger targets improve accuracy but change the chord layout. Symbols are accessed via N single-swipe."))
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .padding(.horizontal, 12)
-                    }
-                }
-
                 // Input Mode Section
                 CollapsibleSettingsSection(
                     title: t("Input Mode"),
@@ -575,14 +550,6 @@ struct SettingsView: View {
         }
     }
 
-    private func applySetupWizardRecommendation(_ recommendation: SetupWizardRecommendation) {
-        sixSectionDial = recommendation.sixSectionDial
-        inputMode = recommendation.inputMode
-        leftHandedMode = recommendation.leftHandedMode
-        colorblindMode = recommendation.colorblindMode
-        colorPalette = recommendation.colorPalette
-    }
-
     private var textAndDialSizeSettings: some View {
         let textSizes = [
             (TextSizePreset.default_.key, "Default"),
@@ -628,6 +595,7 @@ struct SettingsView: View {
             HStack(spacing: 8) {
                 Image(systemName: selected ? "largecircle.fill.circle" : "circle")
                     .foregroundColor(selected ? .accentColor : .secondary)
+                    .accessibilityHidden(true)
                     .font(.body)
                     .opacity(disabledReason == nil ? 1 : 0.5)
                 VStack(alignment: .leading, spacing: 2) {
@@ -645,6 +613,7 @@ struct SettingsView: View {
             .padding(.horizontal, 12).padding(.vertical, 6)
         }
         .disabled(disabledReason != nil)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     @ViewBuilder
@@ -653,9 +622,11 @@ struct SettingsView: View {
             HStack {
                 Image(systemName: fontPreference == key ? "largecircle.fill.circle" : "circle")
                     .foregroundColor(fontPreference == key ? .accentColor : .secondary)
+                    .accessibilityHidden(true)
                 Text(label).foregroundColor(.primary)
             }
         }
+        .accessibilityAddTraits(fontPreference == key ? .isSelected : [])
     }
 }
 
@@ -704,6 +675,7 @@ private struct InputModeRadioOption: View {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: selected ? "largecircle.fill.circle" : "circle")
                     .foregroundColor(selected ? .accentColor : .secondary)
+                    .accessibilityHidden(true)
                     .padding(.top, 2)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
@@ -717,6 +689,7 @@ private struct InputModeRadioOption: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 6)
         }
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .buttonStyle(.plain)
     }
 }
@@ -732,6 +705,7 @@ private struct PredictionDomainRadioOption: View {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: selected ? "largecircle.fill.circle" : "circle")
                     .foregroundColor(selected ? .accentColor : .secondary)
+                    .accessibilityHidden(true)
                     .padding(.top, 2)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
@@ -745,246 +719,9 @@ private struct PredictionDomainRadioOption: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 6)
         }
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .buttonStyle(.plain)
     }
-}
-
-private enum SetupWizardHardware {
-    case touch
-    case controller
-    case both
-}
-
-private enum SetupWizardTargetPreference {
-    case largerTargets
-    case fullEight
-}
-
-private enum SetupWizardTypingPreference {
-    case fastest
-    case steadiest
-    case oneHanded
-}
-
-private enum SetupWizardHandPreference {
-    case right
-    case left
-}
-
-private enum SetupWizardAccessibilityPreference {
-    case standard
-    case colorblindSafe
-}
-
-private struct SetupWizardRecommendation {
-    let sixSectionDial: Bool
-    let inputMode: String
-    let leftHandedMode: Bool
-    let colorblindMode: Bool
-    let colorPalette: String
-    let summaryLines: [String]
-}
-
-private struct SetupWizardSheet: View {
-    @AppStorage("keyboard_language", store: SettingsView.appGroupDefaults) private var keyboardLanguage: String = "english"
-    let currentColorPalette: String
-    let onApply: (SetupWizardRecommendation) -> Void
-    let onDismiss: () -> Void
-
-    @State private var hardware: SetupWizardHardware = .touch
-    @State private var targetPreference: SetupWizardTargetPreference = .largerTargets
-    @State private var typingPreference: SetupWizardTypingPreference = .fastest
-    @State private var handPreference: SetupWizardHandPreference = .right
-    @State private var accessibilityPreference: SetupWizardAccessibilityPreference = .standard
-
-    private var recommendation: SetupWizardRecommendation {
-        buildSetupWizardRecommendation(
-            hardware: hardware,
-            targetPreference: targetPreference,
-            typingPreference: typingPreference,
-            handPreference: handPreference,
-            accessibilityPreference: accessibilityPreference,
-            currentColorPalette: currentColorPalette,
-            languageKey: keyboardLanguage
-        )
-    }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text(erickText("Answer a few questions and ERICK will apply a recommended starting bundle. You can still adjust every setting manually later.", languageKey: keyboardLanguage))
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-
-                    SetupWizardQuestion(
-                        title: erickText("Main typing setup", languageKey: keyboardLanguage),
-                        options: [
-                            SetupWizardOption(title: erickText("Touch first", languageKey: keyboardLanguage), selected: hardware == .touch) { hardware = .touch },
-                            SetupWizardOption(title: erickText("Controller first", languageKey: keyboardLanguage), selected: hardware == .controller) { hardware = .controller },
-                            SetupWizardOption(title: erickText("Both", languageKey: keyboardLanguage), selected: hardware == .both) { hardware = .both }
-                        ]
-                    )
-
-                    SetupWizardQuestion(
-                        title: erickText("Dial preference", languageKey: keyboardLanguage),
-                        options: [
-                            SetupWizardOption(title: erickText("Larger targets", languageKey: keyboardLanguage), selected: targetPreference == .largerTargets) { targetPreference = .largerTargets },
-                            SetupWizardOption(title: erickText("Full 8-direction layout", languageKey: keyboardLanguage), selected: targetPreference == .fullEight) { targetPreference = .fullEight }
-                        ]
-                    )
-
-                    SetupWizardQuestion(
-                        title: erickText("Typing style", languageKey: keyboardLanguage),
-                        options: [
-                            SetupWizardOption(title: erickText("Fastest path", languageKey: keyboardLanguage), selected: typingPreference == .fastest) { typingPreference = .fastest },
-                            SetupWizardOption(title: erickText("Steadier confirmation", languageKey: keyboardLanguage), selected: typingPreference == .steadiest) { typingPreference = .steadiest },
-                            SetupWizardOption(title: erickText("One-handed", languageKey: keyboardLanguage), selected: typingPreference == .oneHanded) { typingPreference = .oneHanded }
-                        ]
-                    )
-
-                    SetupWizardQuestion(
-                        title: erickText("Handedness", languageKey: keyboardLanguage),
-                        options: [
-                            SetupWizardOption(title: erickText("Right-handed", languageKey: keyboardLanguage), selected: handPreference == .right) { handPreference = .right },
-                            SetupWizardOption(title: erickText("Left-handed", languageKey: keyboardLanguage), selected: handPreference == .left) { handPreference = .left }
-                        ]
-                    )
-
-                    SetupWizardQuestion(
-                        title: erickText("Accessibility default", languageKey: keyboardLanguage),
-                        options: [
-                            SetupWizardOption(title: erickText("Standard", languageKey: keyboardLanguage), selected: accessibilityPreference == .standard) { accessibilityPreference = .standard },
-                            SetupWizardOption(title: erickText("Colorblind-safe palette", languageKey: keyboardLanguage), selected: accessibilityPreference == .colorblindSafe) { accessibilityPreference = .colorblindSafe }
-                        ]
-                    )
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(erickText("Recommended bundle", languageKey: keyboardLanguage))
-                            .font(.headline)
-                        ForEach(recommendation.summaryLines, id: \.self) { line in
-                            Text(line)
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    .padding(12)
-                    .background(Color(UIColor.secondarySystemGroupedBackground))
-                    .cornerRadius(10)
-                }
-                .padding()
-            }
-            .navigationTitle(recoverableEnglishTitle(for: keyboardLanguage, english: "Setup Wizard"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(erickText("Cancel", languageKey: keyboardLanguage), action: onDismiss)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(erickText("Apply", languageKey: keyboardLanguage)) {
-                        onApply(recommendation)
-                    }
-                }
-            }
-        }
-    }
-}
-
-private struct SetupWizardOption {
-    let title: String
-    let selected: Bool
-    let onSelect: () -> Void
-}
-
-private struct SetupWizardQuestion: View {
-    let title: String
-    let options: [SetupWizardOption]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.headline)
-            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
-                Button(action: option.onSelect) {
-                    HStack(spacing: 8) {
-                        Image(systemName: option.selected ? "largecircle.fill.circle" : "circle")
-                            .foregroundColor(option.selected ? .accentColor : .secondary)
-                        Text(option.title)
-                            .foregroundColor(.primary)
-                        Spacer()
-                    }
-                    .padding(.vertical, 6)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-}
-
-private func buildSetupWizardRecommendation(
-    hardware: SetupWizardHardware,
-    targetPreference: SetupWizardTargetPreference,
-    typingPreference: SetupWizardTypingPreference,
-    handPreference: SetupWizardHandPreference,
-    accessibilityPreference: SetupWizardAccessibilityPreference,
-    currentColorPalette: String,
-    languageKey: String
-) -> SetupWizardRecommendation {
-    let sixSectionDial: Bool
-    if hardware == .controller {
-        sixSectionDial = false
-    } else if typingPreference == .oneHanded {
-        sixSectionDial = true
-    } else {
-        sixSectionDial = targetPreference == .largerTargets
-    }
-
-    let inputMode: String
-    switch typingPreference {
-    case .steadiest:
-        inputMode = "confirm"
-    case .oneHanded:
-        inputMode = "assisted"
-    case .fastest:
-        inputMode = "instant"
-    }
-
-    let leftHandedMode = handPreference == .left
-    let colorblindMode = accessibilityPreference == .colorblindSafe
-    let colorPalette: String
-    if colorblindMode {
-        colorPalette = "okabe_ito"
-    } else if currentColorPalette == "custom" {
-        colorPalette = "custom"
-    } else if currentColorPalette == "pastel" {
-        colorPalette = "pastel"
-    } else {
-        colorPalette = "okabe_ito"
-    }
-
-    var summaryLines = [sixSectionDial ? erickText("6-section dial", languageKey: languageKey) : erickText("8-section dial", languageKey: languageKey)]
-    switch inputMode {
-    case "confirm":
-        summaryLines.append(erickText("Steady Type", languageKey: languageKey))
-    case "assisted":
-        summaryLines.append(erickText("One-Handed", languageKey: languageKey))
-    default:
-        summaryLines.append(erickText("Quick Type", languageKey: languageKey))
-    }
-    summaryLines.append(leftHandedMode ? erickText("Left-handed mode on", languageKey: languageKey) : erickText("Right-handed default", languageKey: languageKey))
-    summaryLines.append(colorblindMode ? erickText("Colorblind-safe palette enabled", languageKey: languageKey) : erickText("Standard accessibility palette", languageKey: languageKey))
-    if hardware == .controller || hardware == .both {
-        summaryLines.append(erickText("Controller-first starting bundle", languageKey: languageKey))
-    }
-
-    return SetupWizardRecommendation(
-        sixSectionDial: sixSectionDial,
-        inputMode: inputMode,
-        leftHandedMode: leftHandedMode,
-        colorblindMode: colorblindMode,
-        colorPalette: colorPalette,
-        summaryLines: summaryLines
-    )
 }
 
 struct SettingsView_Previews: PreviewProvider {

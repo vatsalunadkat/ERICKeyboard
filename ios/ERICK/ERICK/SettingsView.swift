@@ -22,14 +22,17 @@ struct SettingsView: View {
     @AppStorage("input_mode", store: SettingsView.appGroupDefaults) private var inputMode: String = "instant"
     @AppStorage("auto_capitalization", store: SettingsView.appGroupDefaults) private var autoCapitalization: Bool = true
     @AppStorage("double_space_period", store: SettingsView.appGroupDefaults) private var doubleSpacePeriod: Bool = true
+    @AppStorage("prediction_domain", store: SettingsView.appGroupDefaults) private var predictionDomain: String = "general"
 
     @State private var customLayouts: [CustomLayout] = []
     @State private var infoSheet: SettingsInfoSheet?
+    @State private var showSetupWizard = false
 
     var body: some View {
         Form {
             Section(header: Text(erickText("Start Here", languageKey: keyboardLanguage))) {
                 SettingsBulletRow(text: erickText("Most people only need Dial Mode, Input Mode, and Accessibility.", languageKey: keyboardLanguage))
+                Button(erickText("Setup Wizard", languageKey: keyboardLanguage)) { showSetupWizard = true }
             }
 
             Section(
@@ -48,6 +51,13 @@ struct SettingsView: View {
                     Text(bilingualSettingsLanguageDisplayName(for: "swedish")).tag("swedish")
                     Text(bilingualSettingsLanguageDisplayName(for: "finnish")).tag("finnish")
                 }
+            }
+
+            Section(
+                header: Text(erickText("Dial Mode", languageKey: keyboardLanguage)),
+                footer: Text(erickText("Use 6 larger segments instead of 8. Larger targets improve accuracy but change the chord layout. Symbols are accessed via N single-swipe.", languageKey: keyboardLanguage))
+            ) {
+                Toggle(erickText("6-Section Dial Mode", languageKey: keyboardLanguage), isOn: $sixSectionDial)
             }
 
             Section(
@@ -70,6 +80,7 @@ struct SettingsView: View {
                             Image(systemName: layoutType == "custom" && customLayoutId == layout.id ? "largecircle.fill.circle" : "circle")
                                 .foregroundColor(layoutType == "custom" && customLayoutId == layout.id ? .accentColor : .secondary)
                                 .opacity(worksWithDials ? 1 : 0.5)
+                                .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(layout.name)
                                     .foregroundColor(.primary)
@@ -82,6 +93,7 @@ struct SettingsView: View {
                         }
                     }
                     .disabled(!worksWithDials)
+                    .accessibilityAddTraits(layoutType == "custom" && customLayoutId == layout.id ? .isSelected : [])
                 }
 
                 NavigationLink(erickText("Manage Custom Layouts", languageKey: keyboardLanguage)) {
@@ -125,10 +137,12 @@ struct SettingsView: View {
                     HStack {
                         Image(systemName: (colorPalette != "pastel" && colorPalette != "custom") ? "largecircle.fill.circle" : "circle")
                             .foregroundColor((colorPalette != "pastel" && colorPalette != "custom") ? .accentColor : .secondary)
+                            .accessibilityHidden(true)
                         Text(erickText("None", languageKey: keyboardLanguage))
                             .foregroundColor(.primary)
                     }
                 }
+                .accessibilityAddTraits((colorPalette != "pastel" && colorPalette != "custom") ? .isSelected : [])
                 AppColorPaletteOption(
                     title: erickText("Pastel", languageKey: keyboardLanguage),
                     subtitle: erickText("Softer colors that are easier on the eyes", languageKey: keyboardLanguage),
@@ -213,6 +227,7 @@ struct SettingsView: View {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: inputMode == "instant" ? "largecircle.fill.circle" : "circle")
                             .foregroundColor(inputMode == "instant" ? .accentColor : .secondary)
+                            .accessibilityHidden(true)
                             .padding(.top, 2)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(erickText("Quick Type", languageKey: keyboardLanguage))
@@ -224,10 +239,12 @@ struct SettingsView: View {
                         Spacer()
                     }
                 }
+                .accessibilityAddTraits(inputMode == "instant" ? .isSelected : [])
                 Button(action: { inputMode = "confirm" }) {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: inputMode == "confirm" ? "largecircle.fill.circle" : "circle")
                             .foregroundColor(inputMode == "confirm" ? .accentColor : .secondary)
+                            .accessibilityHidden(true)
                             .padding(.top, 2)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(erickText("Steady Type", languageKey: keyboardLanguage))
@@ -239,10 +256,12 @@ struct SettingsView: View {
                         Spacer()
                     }
                 }
+                .accessibilityAddTraits(inputMode == "confirm" ? .isSelected : [])
                 Button(action: { inputMode = "assisted" }) {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: inputMode == "assisted" ? "largecircle.fill.circle" : "circle")
                             .foregroundColor(inputMode == "assisted" ? .accentColor : .secondary)
+                            .accessibilityHidden(true)
                             .padding(.top, 2)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(erickText("One-Handed", languageKey: keyboardLanguage))
@@ -254,9 +273,18 @@ struct SettingsView: View {
                         Spacer()
                     }
                 }
+                .accessibilityAddTraits(inputMode == "assisted" ? .isSelected : [])
             }
 
             Section(header: Text(erickText("Prediction", languageKey: keyboardLanguage))) {
+                Text(erickText("Predictions stay on-device. Choose a domain pack if you want ERICK to favor a particular vocabulary family.", languageKey: keyboardLanguage))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                predictionDomainOption(key: "general", title: "General", description: "Balanced everyday English suggestions.")
+                predictionDomainOption(key: "conversation", title: "Conversation", description: "Favor quick texting and casual chat vocabulary.")
+                predictionDomainOption(key: "productivity", title: "Productivity", description: "Favor work, planning, and follow-up vocabulary.")
+                predictionDomainOption(key: "accessibility", title: "Accessibility", description: "Favor supportive and assistive-communication vocabulary.")
+                predictionDomainOption(key: "gaming", title: "Gaming", description: "Favor game, party, match, and controller-related terms.")
                 NavigationLink(erickText("Blocked Words", languageKey: keyboardLanguage)) {
                     BlockedWordsView()
                 }
@@ -299,6 +327,9 @@ struct SettingsView: View {
         .sheet(item: $infoSheet) { sheet in
             SettingsInfoSheetView(sheet: sheet, languageKey: keyboardLanguage)
         }
+        .sheet(isPresented: $showSetupWizard) {
+            SetupWizardView()
+        }
     }
 
     private var isKeyboardThemeDark: Bool {
@@ -338,12 +369,33 @@ struct SettingsView: View {
         customLayouts = manager.getAll()
     }
 
+    private func predictionDomainOption(key: String, title: String, description: String) -> some View {
+        Button(action: { predictionDomain = key }) {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: predictionDomain == key ? "largecircle.fill.circle" : "circle")
+                    .foregroundColor(predictionDomain == key ? .accentColor : .secondary)
+                    .accessibilityHidden(true)
+                    .padding(.top, 2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(erickText(title, languageKey: keyboardLanguage))
+                        .foregroundColor(.primary)
+                    Text(erickText(description, languageKey: keyboardLanguage))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+            }
+        }
+        .accessibilityAddTraits(predictionDomain == key ? .isSelected : [])
+    }
+
     @ViewBuilder
     private func appFontOption(key: String, label: String, font: Font) -> some View {
         Button(action: { fontPreference = key }) {
             HStack {
                 Image(systemName: fontPreference == key ? "largecircle.fill.circle" : "circle")
                     .foregroundColor(fontPreference == key ? .accentColor : .secondary)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(label)
                         .foregroundColor(.primary)
@@ -353,6 +405,7 @@ struct SettingsView: View {
                 }
             }
         }
+        .accessibilityAddTraits(fontPreference == key ? .isSelected : [])
     }
 }
 
@@ -515,6 +568,7 @@ private struct AppColorPaletteOption: View {
                 HStack {
                     Image(systemName: selected ? "largecircle.fill.circle" : "circle")
                         .foregroundColor(selected ? .accentColor : .secondary)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading) {
                         Text(title)
                             .foregroundColor(.primary)
@@ -545,6 +599,7 @@ private struct AppColorPaletteOption: View {
                 }
             }
         }
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .buttonStyle(.plain)
     }
 }
