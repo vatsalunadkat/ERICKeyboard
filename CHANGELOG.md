@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Stability
 - **iOS Keyboard Opens Again** - The iOS keyboard crashed each time it opened, because the shared code read a value before it was set. Android was not affected.
+- **iOS Dials Show the Real Mode** - In One-Handed mode, a letter typed with a swipe in the direction of Shift, such as the Spanish `á`, turned the dials to capitals while ERICK still typed small letters. The dials, the badge and the preview now always show the mode that ERICK types in, also with a custom layout that moves Shift. Android was not affected.
 
 ## [v2.2.0] - Current
 

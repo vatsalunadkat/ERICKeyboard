@@ -14,8 +14,6 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     private let deadzoneRadius: Float = 40
     private var mirroredLeftDirection: WheelDirection = .none
     private var mirroredRightDirection: WheelDirection = .none
-    private var mirroredMode: WheelMode = .normal
-    private var mirroredChordExecuted = false
     private var currentController: GCController?
     private var controllerHapticEngine: CHHapticEngine?
     private var controllerHapticPlayer: CHHapticPatternPlayer?
@@ -390,11 +388,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         syncVisualState(dx: dx, dy: dy, isLeft: isLeft, isDown: isDown, isUp: isUp)
         stateMachine.handleTouch(x: dx, y: dy, isLeft: isLeft, actionDownOrMove: isDown, actionUp: isUp)
         
-        // Fetch the latest preview from the state machine and update the UI (explicit notification ensures caps/shift mode changes are immediately reflected on the wheel)
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
-            self.refreshViewState()
-        }
+        // Not in the next turn of the main queue: the dial could show the old mode for one frame
+        refreshViewState()
     }
 
     // ==========================================
@@ -418,15 +413,10 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
 
     func onModeChanged(mode: KeyboardMode) {
         DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
-            let newMode = self.wheelMode(for: mode)
-            if newMode.isPanel || self.mirroredMode.isPanel {
-                self.mirroredLeftDirection = .none
-                self.mirroredRightDirection = .none
-                self.mirroredChordExecuted = false
-                self.stopEmojiBackspaceRepeat()
-            }
-            self.mirroredMode = newMode
+            // The state machine can call this before viewDidLoad has stored it
+            guard let self = self, self.stateMachine != nil else { return }
+            // While the emoji panel is open, the mode changes only when the panel closes
+            self.stopEmojiBackspaceRepeat()
             self.refreshViewState()
         }
     }
@@ -891,19 +881,25 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     }
 
     private func refreshViewState() {
+        let mode = wheelMode(for: stateMachine.currentMode)
+        if mode.isPanel {
+            // The dials are gone, so a finger that was on one of them never reports its release
+            mirroredLeftDirection = .none
+            mirroredRightDirection = .none
+        }
         viewModel.previewText = stateMachine.getPreviewText()
         viewModel.leftDirection = mirroredLeftDirection
         viewModel.rightDirection = mirroredRightDirection
-        viewModel.keyboardMode = mirroredMode
+        viewModel.keyboardMode = mode
         viewModel.isEfficiency = isEfficiencyLayout
         viewModel.colorPaletteKey = currentColorPaletteKey
         viewModel.bothDialsAtHome = stateMachine.areBothDialsAtHome()
-        if !viewModel.bothDialsAtHome || mirroredMode.isPanel {
+        if !viewModel.bothDialsAtHome || mode.isPanel {
             dismissBlockPrompt()
         }
         viewModel.lockedLeftDirection = wheelDirection(for: stateMachine.lockedLeftDir)
         viewModel.suggestionContextLabel = suggestionContextLabel(for: viewModel.suggestions)
-        updatePreviewState()
+        updatePreviewState(mode: mode)
     }
 
     private func suggestionContextLabel(for suggestions: [String]) -> String {
@@ -913,7 +909,6 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     private func syncVisualState(dx: Float, dy: Float, isLeft: Bool, isDown: Bool, isUp: Bool) {
         let currentDirection = direction(forX: dx, y: dy)
         let effectiveIsLeft = viewModel.isLeftHanded ? !isLeft : isLeft
-        let currentInputMode = Self.appGroupDefaults.string(forKey: "input_mode") ?? "instant"
 
         if isDown {
             if effectiveIsLeft {
@@ -927,65 +922,9 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         guard isUp else { return }
 
         if effectiveIsLeft {
-            if mirroredRightDirection != .none && !mirroredChordExecuted {
-                mirroredChordExecuted = true
-                if mirroredMode == .shifted {
-                    mirroredMode = .normal
-                } else if mirroredMode == .symbolsShifted {
-                    mirroredMode = .symbols
-                }
-            }
             mirroredLeftDirection = .none
         } else {
-            if mirroredLeftDirection != .none && !mirroredChordExecuted {
-                mirroredChordExecuted = true
-                if mirroredMode == .shifted {
-                    mirroredMode = .normal
-                } else if mirroredMode == .symbolsShifted {
-                    mirroredMode = .symbols
-                }
-                // In Quick Type (instant), allow subsequent right swipes while left held
-                if currentInputMode == "instant" {
-                    mirroredChordExecuted = false
-                }
-            } else if mirroredLeftDirection == .none && !mirroredChordExecuted {
-                applyRightOnlyVisualAction(for: mirroredRightDirection)
-            }
             mirroredRightDirection = .none
-        }
-
-        if mirroredLeftDirection == .none && mirroredRightDirection == .none {
-            mirroredChordExecuted = false
-        }
-    }
-
-    private func applyRightOnlyVisualAction(for direction: WheelDirection) {
-        if viewModel.sixSectionMode {
-            switch direction {
-            case .ne:
-                if mirroredMode == .symbols || mirroredMode == .symbolsShifted {
-                    mirroredMode = mirroredMode == .symbols ? .symbolsShifted : .symbols
-                } else {
-                    mirroredMode = mirroredMode == .normal ? .shifted : .normal
-                }
-            case .n:
-                if mirroredMode == .symbols || mirroredMode == .symbolsShifted {
-                    mirroredMode = .normal
-                } else {
-                    mirroredMode = .symbols
-                }
-            default:
-                break
-            }
-        } else {
-            switch direction {
-            case .sw:
-                mirroredMode = mirroredMode == .normal ? .shifted : .normal
-            case .nw:
-                mirroredMode = mirroredMode == .capsLocked ? .normal : .capsLocked
-            default:
-                break
-            }
         }
     }
 
@@ -1044,10 +983,10 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         }
     }
 
-    private func updatePreviewState() {
+    private func updatePreviewState(mode: WheelMode) {
         if mirroredLeftDirection != .none {
             // Left-dial hold: show characters for that group
-            guard let items = previewItems(for: mirroredLeftDirection, mode: mirroredMode) else {
+            guard let items = previewItems(for: mirroredLeftDirection, mode: mode) else {
                 viewModel.previewItems = []
                 viewModel.highlightedPreviewIndex = nil
                 return
@@ -1056,7 +995,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             viewModel.highlightedPreviewIndex = items.firstIndex(where: { $0.direction == mirroredRightDirection })
         } else if mirroredRightDirection != .none {
             // Right-dial-only hold: show character at this position across all left-dial groups
-            let items = rightDialPreviewItems(for: mirroredRightDirection, mode: mirroredMode)
+            let items = rightDialPreviewItems(for: mirroredRightDirection, mode: mode)
             viewModel.previewItems = items
             viewModel.highlightedPreviewIndex = nil
         } else {
