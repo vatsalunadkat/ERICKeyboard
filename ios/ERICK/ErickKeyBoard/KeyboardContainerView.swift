@@ -178,7 +178,7 @@ struct KeyboardContainerView: View {
                     onSettingsChanged()
                 })
                 // The overlay has no background of its own: without one the dials show through
-                .background(viewModel.isPureBlack || hasPhoto ? themeBackground : Color.clear)
+                .background(themeBackground)
                 // Its text and surfaces follow the keyboard's theme, not the phone's
                 .environment(\.colorScheme, viewModel.isDarkMode ? .dark : .light)
                 .transition(.move(edge: .bottom))
