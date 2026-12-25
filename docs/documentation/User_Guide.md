@@ -173,7 +173,7 @@ Release the dial at any point to stop deleting.
 ### Tabs and Recents
 
 - The emoji keyboard uses 11 tabs in this order: `Recent`, `Smileys & Emotion`, `People & Body`, `Animals & Nature`, `Food & Drink`, `Travel & Places`, `Activities`, `Objects`, `Symbols`, `Flags`, `Emoticons`.
-- The `Recent` tab stores up to 32 entries locally on your device and mixes emoji with emoticons in one most-recent-first list. It leaves out what you insert in a password field or, on Android, in a private browser tab.
+- The `Recent` tab stores up to 32 entries locally on your device and mixes emoji with emoticons in one most-recent-first list. It leaves out what you insert in a password field, on Android in a private browser tab, and on iPhone in a field where autocorrection and spell checking are both off.
 - The `Emoticons` tab contains ASCII faces and kaomoji such as `:)`, `xD`, `^_^`, and `¯\_(ツ)_/¯`. Tapping one inserts the literal text.
 
 ### Skin Tones and Bottom Bar
@@ -368,6 +368,7 @@ A **suggestion bar** displays up to 3 word suggestions above the dials. Suggesti
 Open **Settings → Prediction → Learned Words** to see the words ERICK learned and how often you typed them. On iOS, open the settings in the ERICK app.
 
 - ERICK does not learn what you type in a password field. On Android, the same applies to a field that asks the keyboard not to learn, for example in a private browser tab. When an app or a web page shows a password as normal text, ERICK cannot always know that it is a password, above all on iPhone. You can delete such a word on the Learned Words screen.
+- On iPhone, ERICK also learns nothing in a field where autocorrection and spell checking are both off, because in some apps this is a password that the app shows. It still shows suggestions there.
 - **Language**: the list shows one language at a time. A change in one language does not change another one.
 - **Search words** filters the list. Upper and lower case do not matter.
 - **Add** a word that you want ERICK to suggest. It is one word, without spaces or hyphens.

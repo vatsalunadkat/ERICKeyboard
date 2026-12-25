@@ -38,6 +38,10 @@ class KeyboardStateMachine(
     // True in a password or another field that must not be remembered: the word buffer stays empty
     var isPrivateField = false
         private set
+    // False in a field that may hold a secret, but where suggestions still help
+    private var fieldAllowsLearning = true
+    /** Whether the keyboard may remember what the user types in this field. */
+    val isLearningAllowed: Boolean get() = fieldAllowsLearning && !isPrivateField
     // The user deleted this word of this language while the word buffer held it
     private var deletedTypedWord: Pair<KeyboardLanguage, String>? = null
     // Whether current suggestions are next-word predictions (buffer empty)
@@ -309,6 +313,18 @@ class KeyboardStateMachine(
         deletedTypedWord = null
         clearWordBuffer()
         updateSuggestions()
+    }
+
+    /**
+     * In a field that may hold a secret, the keyboard learns nothing but still shows suggestions.
+     * The platform calls this when the field changes, before the user can type in it.
+     */
+    fun setFieldAllowsLearning(allowsLearning: Boolean) {
+        if (fieldAllowsLearning == allowsLearning) return
+
+        fieldAllowsLearning = allowsLearning
+        // No text goes from one field into the learned words of the next
+        startAtAnotherWord()
     }
 
     /**
@@ -993,6 +1009,11 @@ class KeyboardStateMachine(
         if (isPrivateField) return
         val normalizedWord = normalizeWord(word)
         if (normalizedWord.isBlank()) return
+        if (!isLearningAllowed) {
+            lastCompletedWord = normalizedWord
+            isLastWordTyped = false
+            return
+        }
 
         // Before learning, so that saving this word does not write a deleted one back
         val wasLearned = predictor.hasLearned(normalizedWord) || deletedTypedWord == currentLanguage to normalizedWord
