@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only folder that FileProvider gives to other apps: the exported learned words -->
+<paths>
+    <cache-path name="learned_words" path="learned_words/" />
+</paths>

@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.vatoo.erick.shared.CustomLayout
 import com.vatoo.erick.shared.CustomLayoutManager
@@ -48,7 +50,7 @@ fun SettingsScreen(
     }
     var customLayouts by remember { mutableStateOf(customLayoutManager.getAll()) }
 
-    var currentScreen by remember { mutableStateOf<SettingsNav>(SettingsNav.Main) }
+    var currentScreen by rememberSaveable(stateSaver = settingsNavSaver) { mutableStateOf<SettingsNav>(SettingsNav.Main) }
 
     when (val nav = currentScreen) {
         is SettingsNav.Main -> MainSettingsContent(
@@ -80,7 +82,8 @@ fun SettingsScreen(
             onManageCustomLayouts = { currentScreen = SettingsNav.CustomLayoutList },
             onEditCustomLayout = { layout -> currentScreen = SettingsNav.CustomLayoutEditor(layout) },
             onEditCustomPalette = { currentScreen = SettingsNav.CustomPaletteEditor },
-            onManageBlockedWords = { currentScreen = SettingsNav.BlockedWords }
+            onManageBlockedWords = { currentScreen = SettingsNav.BlockedWords },
+            onManageLearnedWords = { currentScreen = SettingsNav.LearnedWords }
         )
         is SettingsNav.CustomLayoutList -> CustomLayoutListScreen(
             customLayoutManager = customLayoutManager,
@@ -115,6 +118,7 @@ fun SettingsScreen(
             onClearAll = { scope.launch { preferencesManager.clearBlockedWords() } },
             onBack = { currentScreen = SettingsNav.Main }
         )
+        is SettingsNav.LearnedWords -> LearnedWordsScreen(onBack = { currentScreen = SettingsNav.Main })
     }
 }
 
@@ -124,4 +128,11 @@ sealed class SettingsNav {
     data class CustomLayoutEditor(val layout: CustomLayout) : SettingsNav()
     data object CustomPaletteEditor : SettingsNav()
     data object BlockedWords : SettingsNav()
+    data object LearnedWords : SettingsNav()
 }
+
+/** Keeps the Learned Words screen open when the phone rotates. Any other screen goes back to the main one. */
+private val settingsNavSaver = Saver<SettingsNav, Boolean>(
+    save = { it == SettingsNav.LearnedWords },
+    restore = { if (it) SettingsNav.LearnedWords else SettingsNav.Main }
+)

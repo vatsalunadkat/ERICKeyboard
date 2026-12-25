@@ -41,6 +41,12 @@ class WordBlocklistTest {
     }
 
     @Test
+    fun normalizeRefusesAWordOfMoreThan64Characters() {
+        assertEquals("a".repeat(64), WordBlocklist.normalize("a".repeat(64)))
+        assertNull(WordBlocklist.normalize("a".repeat(65)))
+    }
+
+    @Test
     fun everySuggestionNormalizesToItself() {
         for (language in KeyboardLanguage.entries) {
             val engine = WordPredictionEngine.createWithDefaultDictionary(language)

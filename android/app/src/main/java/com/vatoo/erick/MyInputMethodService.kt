@@ -123,9 +123,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     private val audioManager: AudioManager by lazy {
         getSystemService(AUDIO_SERVICE) as AudioManager
     }
-    private val predictionProfilePreferences by lazy {
-        getSharedPreferences("prediction_profile", MODE_PRIVATE)
-    }
+    private val predictionProfileStore by lazy { PredictionProfileStore(this) }
 
     override fun onCreate() {
         super.onCreate()
@@ -1062,13 +1060,11 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     }
 
     override fun loadPredictionProfile(): String {
-        return predictionProfilePreferences.getString("serialized_prediction_profile", "") ?: ""
+        return predictionProfileStore.load()
     }
 
     override fun savePredictionProfile(serializedProfile: String) {
-        predictionProfilePreferences.edit()
-            .putString("serialized_prediction_profile", serializedProfile)
-            .apply()
+        predictionProfileStore.save(serializedProfile)
     }
 
     private fun onSuggestionTapped(index: Int) {
@@ -1347,6 +1343,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         info?.let { it.imeOptions = it.imeOptions or EditorInfo.IME_FLAG_NO_EXTRACT_UI }
         super.onStartInputView(info, restarting)
         if (::stateMachine.isInitialized) {
+            stateMachine.refreshPredictionProfile()
             stateMachine.refreshAutoCapitalization()
             dismissBlockPrompt()
             updateLivePreview()

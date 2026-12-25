@@ -176,6 +176,7 @@ classDiagram
         +updateSuggestions()
         +setKeyboardLanguage(language: KeyboardLanguage)
         +setBlockedWords(words: Set~String~)
+        +refreshPredictionProfile()
         +setLayoutType(type: LayoutType)
         +setCustomLayout(layout: CustomLayout)
         +setControllerDeadZone(dz: Float)
@@ -221,6 +222,18 @@ classDiagram
         <<object>>
         +serialize(profiles: Map): String
         +deserialize(serialized: String): Map
+    }
+
+    class LearnedWords {
+        <<object>>
+        +words(bundle, language): List~LearnedWord~
+        +search(words, query): List~LearnedWord~
+        +addWord(bundle, language, word): String
+        +deleteWord(bundle, language, word): String
+        +clearWords(bundle, language): String
+        +exportFile(bundle, language): String
+        +readFile(text): LearnedWordsFile
+        +merge(bundle, file): String
     }
 
     class KeyboardActionDelegate {
@@ -270,6 +283,7 @@ classDiagram
     KeyboardStateMachine --> KeyboardLogic : uses
     KeyboardStateMachine --> WordPredictionEngine : uses
     KeyboardStateMachine --> PredictionProfileBundle : persists
+    LearnedWords --> PredictionProfileBundle : changes the stored text
     KeyboardStateMachine --> KeyboardActionDelegate : calls delegate
     KeyboardLogic --> KeyboardLanguageProfiles : resolves overlays
     WordPredictionEngine --> KeyboardLanguageProfiles : loads resources
@@ -836,7 +850,7 @@ With the `haptic_feedback` switch on, each action gives the vibration of its typ
 The user can block a word, and no suggestion shows it again: not as a completion, a correction, a next word, or a default suggestion. The list applies to all languages. A blocked word can still be typed, and ERICK still learns it, so it comes back with its rank when the user unblocks it.
 
 - **One owner**: the platform storage owns the list, under the key `blocked_words`. Android changes it in one DataStore edit (`PreferencesManager.addBlockedWord`, `removeBlockedWord`, `clearBlockedWords`). iOS reads the App Group again before each change (`BlockedWordsStore.swift`, one copy per target), and the keyboard also reads it in `textDidChange`, so that a change in the host app reaches a keyboard on screen.
-- **One rule for a word**: `WordBlocklist.normalize` makes a word lower case, uses the straight apostrophe, and removes everything but letters, digits, and apostrophes from both ends. It returns null when nothing is left, or when another character is left inside (`two words`, `well-known`), because no suggestion can match such a text. `KeyboardStateMachine` uses the same `isWordCharacter`.
+- **One rule for a word**: `WordBlocklist.normalize` makes a word lower case, uses the straight apostrophe, and removes everything but letters, digits, and apostrophes from both ends. It returns null when nothing is left, when it is longer than 64 characters, or when another character is left inside (`two words`, `well-known`), because no suggestion can match such a text. `KeyboardStateMachine` uses the same `isWordCharacter`.
 - **Filtering**: `WordPredictionEngine` leaves blocked words out before each limit applies, so other words fill the free places. `KeyboardStateMachine.setBlockedWords` keeps the list when a new engine is made for another language, and updates the visible suggestions at once.
 - **On the keyboard**: a long-press on a suggestion shows `Block "word"?` in place of the suggestion bar, with Block and Cancel. After Block, the bar shows "Blocked" for 1.5 seconds. Dial input, new suggestions, the emoji panel, the number pad, or opening the keyboard again closes the question.
 - **In settings**: the Blocked Words screen, under Prediction, adds, unblocks, and clears words. The iOS keyboard's own settings have a short version without the text field, because a keyboard cannot type into itself.
@@ -852,6 +866,20 @@ The `123` button in the top bar opens a number pad in the place of the dials (`K
 - **Backspace**: `pressNumpadBackspace` and `releaseNumpadBackspace` use the repeat of the dials (`startBackspaceRepeat`). A short tap deletes one character on release. `cancelNumpadBackspace` only stops the repeat: when the system cancels the touch, or when the pad closes.
 - **Pad digits are not learned**: a word that contains digits from the pad can be a PIN or a card number, so `finishBufferedWord` does not learn it (`wordHasNumpadDigits`). The mark stays until the word buffer has no digits. A word with a digit that the buffer reads back from the editor gets the mark too, because the editor does not say where its text comes from. Other words are learned as before.
 - **Tests**: `NumpadLayoutTest.kt` and `KeyboardStateMachineTest.kt`.
+
+### Learned Words (ERICK-162)
+
+The Learned Words screen, under Prediction in the settings, shows the learned words of one language with their counts. The user can search, add, delete, and clear them, export them to a JSON file, and import such a file. The User Guide describes the file.
+
+- **One place for each format**: `LearnedProfile.kt` parses and writes the stored text of one language, and `WordPredictionEngine` uses it. `PredictionProfileBundle.kt` joins the languages. `LearnedWordsFile.kt` reads and writes the JSON file, with the helpers of `JsonText.kt` that `CustomLayoutSerializer` uses too.
+- **Pure functions**: `LearnedWords` works on the stored text. A platform reads the text, calls a function, and stores the result, so both platforms follow the same rules. A word that the user enters follows the rule of the blocked words (`normalizeEnteredWord` in `WordText.kt`).
+- **Storage**: Android keeps the text in the SharedPreferences file `prediction_profile`, key `serialized_prediction_profile` (`PredictionProfileStore.kt`, for the keyboard and the screen). iOS keeps it in the App Group, key `prediction_profile`.
+- **The keyboard and the screen**: the keyboard holds the profiles in memory. Before it learns a word or changes the language, and when it opens, `KeyboardStateMachine` reads the stored text again. If another part changed it, the keyboard loads it into a new engine, so it never writes a deleted word back. If the user deleted the word that the keyboard still holds as typed text, the keyboard keeps the text but does not learn that word at the next finished word; after that it learns it as usual. The keyboard does not learn a word of more than 64 characters. After each save it reads the text back: where the platform cannot save (iOS without Full Access, the diagnostics screen on Android), the old text does not count as a change.
+- **Import**: the file names its language, and the words go there. The higher count wins, a set "added" flag stays set, and a count stops at 1000000. ERICK skips an entry that is not valid, a word of more than 64 characters, and a pair with a word that the file does not list. It refuses broken JSON, another format, a newer version, an unknown language, and a file larger than 5 MB, and then changes nothing.
+- **Export**: the file is plain text. Android writes it to the cache folder `learned_words`, the only folder that its `FileProvider` shares, and deletes it at the next visit to the screen. iOS deletes it when the share sheet closes.
+- **Order**: the file uses the plain order of the characters. Each platform sorts the shown list with its own rules for the chosen language, so that a word with an accent stands where a reader expects it.
+- **Not in the iOS keyboard**: its own settings do not have this screen. Without Full Access, the keyboard cannot give its words to the app, and the empty list says so.
+- **Tests**: `LearnedWordsTest.kt`, `CustomLayoutSerializerTest.kt`, and `KeyboardStateMachineTest.kt`.
 
 ## Configuration and Preferences
 
@@ -1019,6 +1047,11 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/shared/src/commonMain/kotlin/EmojiCatalogPayload.kt` - Shared Unicode/CLDR emoji payload bridge used by Android and iOS
 - `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt` - Trie, bigrams, autocorrect
 - `android/shared/src/commonMain/kotlin/WordBlocklist.kt` - How a blocked word is normalized
+- `android/shared/src/commonMain/kotlin/WordText.kt` - What counts as one word
+- `android/shared/src/commonMain/kotlin/LearnedProfile.kt` - The learned words and word pairs of one language, and their stored text
+- `android/shared/src/commonMain/kotlin/LearnedWords.kt` - What the Learned Words screen does with the stored text
+- `android/shared/src/commonMain/kotlin/LearnedWordsFile.kt` - The JSON file of the export and the import
+- `android/shared/src/commonMain/kotlin/JsonText.kt` - JSON helpers for the learned words file and the custom layouts
 - `android/shared/src/commonMain/kotlin/ColorPalettes.kt` - 7 accessibility color palettes incl. custom (ColorPaletteType, ColorEntry)
 - `android/shared/src/commonMain/kotlin/CustomLayout.kt` - Custom layout data model, manager, storage interface
 - `android/shared/src/commonMain/kotlin/CustomLayoutSerializer.kt` - JSON serialization for custom layouts
@@ -1037,6 +1070,9 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/app/src/main/java/com/vatoo/erick/HapticSettings.kt` - Rows with the vibration strength for each action type
 - `android/app/src/main/java/com/vatoo/erick/HapticPlayer.kt` - Plays a haptic pattern on the phone or a controller
 - `android/app/src/main/java/com/vatoo/erick/BlockedWordsScreen.kt` - The list of blocked words in settings
+- `android/app/src/main/java/com/vatoo/erick/LearnedWordsScreen.kt` - The learned words in settings, with export and import
+- `android/app/src/main/java/com/vatoo/erick/LearnedWordsFiles.kt` - Writes the exported file and reads the imported one
+- `android/app/src/main/java/com/vatoo/erick/PredictionProfileStore.kt` - The stored text of the learned words, for the keyboard and the screen
 - `android/app/src/main/java/com/vatoo/erick/SettingsViewModel.kt` - Settings MVVM state holder
 - `android/app/src/main/java/com/vatoo/erick/PreferencesManager.kt` - DataStore preferences, recent emoji storage, and AndroidCustomLayoutStorage
 - `android/app/src/main/java/com/vatoo/erick/RecentEmojisProviderImpl.kt` - Android recent-emoji persistence bridge
@@ -1060,6 +1096,8 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `ios/ERICK/ErickKeyBoard/IOSCustomLayoutStorage.swift` - App Group-based custom layout persistence
 - `ios/ERICK/ERICK/ContentView.swift` - Host app onboarding (StepCard, ControllerStatusCard)
 - `ios/ERICK/ERICK/SettingsView.swift` - Host app settings
+- `ios/ERICK/ERICK/LearnedWordsView.swift` - The learned words in the host app settings, with export and import
+- `ios/ERICK/ERICK/LearnedWordsStore.swift` - The stored text of the learned words in the App Group, and the files of the export and the import
 - `ios/ERICK/ERICK/ERICKApp.swift` - SwiftUI app entry point
 - `ios/ERICK/ERICK/ControllerBridge.swift` - GameController ↔ App Group bridge for extension
 - `ios/ERICK/ERICK/IOSCustomLayoutStorage.swift` - Custom layout storage (host app target)
@@ -1067,6 +1105,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 
 ### Resource Files
 - `android/app/src/main/res/xml/method.xml` - IME metadata
+- `android/app/src/main/res/xml/file_paths.xml` - The one folder that the share sheet can read
 - `android/app/src/main/res/layout/keyboard_simple.xml` - Keyboard XML layout (joystick + preview + suggestions)
 - `android/app/src/main/res/drawable/erick_logo.png` - App logo
 - `android/app/src/main/res/values/strings.xml` - String resources

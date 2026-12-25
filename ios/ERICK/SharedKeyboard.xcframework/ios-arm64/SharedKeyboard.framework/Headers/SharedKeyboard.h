@@ -6,7 +6,7 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSValue.h>
 
-@class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutSerializer, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardKeyboardLanguage, SharedKeyboardHapticLevel, SharedKeyboardHapticPulse, SharedKeyboardHapticType, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKeyboardHeightScale, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardSuggestionAcceptance, SharedKeyboardNumpadKey, SharedKeyboardPredictionDomain, SharedKeyboardNumpadAction, SharedKeyboardNumpadLayout, SharedKeyboardPredictionProfileBundle, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardWordBlocklist, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
+@class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutSerializer, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardKeyboardLanguage, SharedKeyboardHapticLevel, SharedKeyboardHapticPulse, SharedKeyboardHapticType, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKeyboardHeightScale, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardSuggestionAcceptance, SharedKeyboardNumpadKey, SharedKeyboardPredictionDomain, SharedKeyboardLearnedWord, SharedKeyboardLearnedWords, SharedKeyboardLearnedWordsFileRead, SharedKeyboardLearnedWordsFile, SharedKeyboardLearnedWordsFileProblem, SharedKeyboardNumpadAction, SharedKeyboardNumpadLayout, SharedKeyboardPredictionProfileBundle, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardWordBlocklist, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
 
 @protocol SharedKeyboardPlatform, SharedKeyboardKotlinx_coroutines_coreFlow, SharedKeyboardKotlinComparable, SharedKeyboardCustomLayoutStorage, SharedKeyboardKeyboardActionDelegate, SharedKeyboardKotlinx_coroutines_coreCoroutineScope, SharedKeyboardKotlinTimeSource, SharedKeyboardKotlinx_coroutines_coreFlowCollector, SharedKeyboardKotlinIterator, SharedKeyboardKotlinCoroutineContext, SharedKeyboardKotlinTimeMark, SharedKeyboardKotlinCoroutineContextElement, SharedKeyboardKotlinCoroutineContextKey;
 
@@ -725,6 +725,7 @@ __attribute__((swift_name("KeyboardStateMachine")))
 - (BOOL)isSymbolsMode __attribute__((swift_name("isSymbolsMode()")));
 - (void)pressNumpadBackspace __attribute__((swift_name("pressNumpadBackspace()")));
 - (void)refreshAutoCapitalization __attribute__((swift_name("refreshAutoCapitalization()")));
+- (void)refreshPredictionProfile __attribute__((swift_name("refreshPredictionProfile()")));
 - (void)releaseNumpadBackspace __attribute__((swift_name("releaseNumpadBackspace()")));
 - (void)setAutoCapitalizationEnabledEnabled:(BOOL)enabled __attribute__((swift_name("setAutoCapitalizationEnabled(enabled:)")));
 - (void)setBlockedWordsWords:(NSSet<NSString *> *)words __attribute__((swift_name("setBlockedWords(words:)")));
@@ -763,6 +764,74 @@ __attribute__((swift_name("LayoutType")))
 @property (class, readonly) SharedKeyboardLayoutType *custom __attribute__((swift_name("custom")));
 + (SharedKeyboardKotlinArray<SharedKeyboardLayoutType *> *)values __attribute__((swift_name("values()")));
 @property (class, readonly) NSArray<SharedKeyboardLayoutType *> *entries __attribute__((swift_name("entries")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("LearnedWord")))
+@interface SharedKeyboardLearnedWord : SharedKeyboardBase
+- (instancetype)initWithWord:(NSString *)word count:(int32_t)count added:(BOOL)added __attribute__((swift_name("init(word:count:added:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardLearnedWord *)doCopyWord:(NSString *)word count:(int32_t)count added:(BOOL)added __attribute__((swift_name("doCopy(word:count:added:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) BOOL added __attribute__((swift_name("added")));
+@property (readonly) int32_t count __attribute__((swift_name("count")));
+@property (readonly) NSString *word __attribute__((swift_name("word")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("LearnedWords")))
+@interface SharedKeyboardLearnedWords : SharedKeyboardBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)learnedWords __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardLearnedWords *shared __attribute__((swift_name("shared")));
+- (NSString *)addWordBundle:(NSString *)bundle language:(SharedKeyboardKeyboardLanguage *)language word:(NSString *)word __attribute__((swift_name("addWord(bundle:language:word:)")));
+- (BOOL)canAddWord:(NSString *)word __attribute__((swift_name("canAdd(word:)")));
+- (NSString *)clearWordsBundle:(NSString *)bundle language:(SharedKeyboardKeyboardLanguage *)language __attribute__((swift_name("clearWords(bundle:language:)")));
+- (NSString *)deleteWordBundle:(NSString *)bundle language:(SharedKeyboardKeyboardLanguage *)language word:(NSString *)word __attribute__((swift_name("deleteWord(bundle:language:word:)")));
+- (NSString *)exportFileBundle:(NSString *)bundle language:(SharedKeyboardKeyboardLanguage *)language __attribute__((swift_name("exportFile(bundle:language:)")));
+- (NSString *)fileNameLanguage:(SharedKeyboardKeyboardLanguage *)language __attribute__((swift_name("fileName(language:)")));
+- (NSString *)mergeBundle:(NSString *)bundle file:(SharedKeyboardLearnedWordsFileRead *)file __attribute__((swift_name("merge(bundle:file:)")));
+- (SharedKeyboardLearnedWordsFile *)readFileText:(NSString *)text __attribute__((swift_name("readFile(text:)")));
+- (NSArray<SharedKeyboardLearnedWord *> *)searchWords:(NSArray<SharedKeyboardLearnedWord *> *)words query:(NSString *)query __attribute__((swift_name("search(words:query:)")));
+- (NSArray<SharedKeyboardLearnedWord *> *)wordsBundle:(NSString *)bundle language:(SharedKeyboardKeyboardLanguage *)language __attribute__((swift_name("words(bundle:language:)")));
+@property (readonly) int32_t MAX_FILE_BYTES __attribute__((swift_name("MAX_FILE_BYTES")));
+@end
+
+__attribute__((swift_name("LearnedWordsFile")))
+@interface SharedKeyboardLearnedWordsFile : SharedKeyboardBase
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("LearnedWordsFile.Read")))
+@interface SharedKeyboardLearnedWordsFileRead : SharedKeyboardLearnedWordsFile
+@property (readonly) SharedKeyboardKeyboardLanguage *language __attribute__((swift_name("language")));
+@property (readonly) int32_t mergedCount __attribute__((swift_name("mergedCount")));
+@property (readonly) int32_t skippedCount __attribute__((swift_name("skippedCount")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("LearnedWordsFile.Refused")))
+@interface SharedKeyboardLearnedWordsFileRefused : SharedKeyboardLearnedWordsFile
+- (instancetype)initWithProblem:(SharedKeyboardLearnedWordsFileProblem *)problem __attribute__((swift_name("init(problem:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) SharedKeyboardLearnedWordsFileProblem *problem __attribute__((swift_name("problem")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("LearnedWordsFileProblem")))
+@interface SharedKeyboardLearnedWordsFileProblem : SharedKeyboardKotlinEnum<SharedKeyboardLearnedWordsFileProblem *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) SharedKeyboardLearnedWordsFileProblem *tooLarge __attribute__((swift_name("tooLarge")));
+@property (class, readonly) SharedKeyboardLearnedWordsFileProblem *broken __attribute__((swift_name("broken")));
+@property (class, readonly) SharedKeyboardLearnedWordsFileProblem *wrongFormat __attribute__((swift_name("wrongFormat")));
+@property (class, readonly) SharedKeyboardLearnedWordsFileProblem *newerVersion __attribute__((swift_name("newerVersion")));
+@property (class, readonly) SharedKeyboardLearnedWordsFileProblem *unknownLanguage __attribute__((swift_name("unknownLanguage")));
++ (SharedKeyboardKotlinArray<SharedKeyboardLearnedWordsFileProblem *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<SharedKeyboardLearnedWordsFileProblem *> *entries __attribute__((swift_name("entries")));
+@property (readonly) NSString *message __attribute__((swift_name("message")));
 @end
 
 __attribute__((objc_subclassing_restricted))

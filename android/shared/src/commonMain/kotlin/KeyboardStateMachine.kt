@@ -15,6 +15,8 @@ class KeyboardStateMachine(
     private var currentLanguage = KeyboardLanguage.ENGLISH
     private var currentPredictionDomain = PredictionDomain.GENERAL
     private var predictionProfilesByLanguage = mutableMapOf<KeyboardLanguage, String>()
+    // The stored text of all profiles when this keyboard last read or saved it
+    private var lastStoredProfiles = ""
     private var predictor = WordPredictionEngine.createWithDefaultDictionary(currentLanguage)
     private var blockedWords = emptySet<String>()
     private val DEADZONE_RADIUS = 40f
@@ -27,6 +29,8 @@ class KeyboardStateMachine(
     private var wordHasNumpadDigits = false
     // Tracks the last completed word for next-word prediction
     private var lastCompletedWord = ""
+    // The user deleted this word of this language while the word buffer held it
+    private var deletedTypedWord: Pair<KeyboardLanguage, String>? = null
     // Whether current suggestions are next-word predictions (buffer empty)
     var isNextWordMode: Boolean = false
         private set
@@ -36,11 +40,8 @@ class KeyboardStateMachine(
         private set
 
     init {
-        predictionProfilesByLanguage = PredictionProfileBundle.deserialize(delegate.loadPredictionProfile()).toMutableMap()
         processor.activeLanguage = currentLanguage
-        predictor = WordPredictionEngine.createWithDefaultDictionary(currentLanguage)
-        predictor.setPredictionDomain(currentPredictionDomain)
-        predictor.importLearnedProfile(predictionProfilesByLanguage[currentLanguage].orEmpty())
+        loadPredictionProfiles(delegate.loadPredictionProfile())
         // Show default suggestions when keyboard first opens
         updateSuggestions()
     }
@@ -268,6 +269,22 @@ class KeyboardStateMachine(
         updateSuggestions()
     }
 
+    /**
+     * Uses the stored profiles when the user changed them outside this keyboard, for example on the Learned Words screen.
+     * The platform calls this when the keyboard opens.
+     */
+    fun refreshPredictionProfile() {
+        val typedWord = normalizeWord(wordBuffer.toString())
+        val wasLearned = predictor.hasLearned(typedWord)
+        if (!reloadChangedPredictionProfiles()) return
+
+        if (wasLearned && !predictor.hasLearned(typedWord)) {
+            // The buffer stays, because the text field may still hold the word
+            deletedTypedWord = currentLanguage to typedWord
+        }
+        updateSuggestions()
+    }
+
     fun setAutoCapitalizationEnabled(enabled: Boolean) {
         autoCapitalizationEnabled = enabled
         autoShiftSuppressedContext = null
@@ -294,13 +311,11 @@ class KeyboardStateMachine(
     fun setKeyboardLanguage(language: KeyboardLanguage) {
         if (currentLanguage == language) return
 
+        reloadChangedPredictionProfiles()
         predictionProfilesByLanguage[currentLanguage] = predictor.exportLearnedProfile()
         currentLanguage = language
         processor.activeLanguage = language
-        predictor = WordPredictionEngine.createWithDefaultDictionary(language)
-        predictor.setBlockedWords(blockedWords)
-        predictor.setPredictionDomain(currentPredictionDomain)
-        predictor.importLearnedProfile(predictionProfilesByLanguage[language].orEmpty())
+        predictor = createPredictor()
         lastCompletedWord = ""
         persistPredictionProfiles()
         syncWordBufferFromEditor()
@@ -783,6 +798,7 @@ class KeyboardStateMachine(
     private fun finishBufferedWord() {
         if (wordHasNumpadDigits) {
             lastCompletedWord = ""
+            deletedTypedWord = null
         } else if (wordBuffer.isNotEmpty()) {
             finalizeCommittedWord(wordBuffer.toString())
         }
@@ -877,6 +893,15 @@ class KeyboardStateMachine(
         val normalizedWord = normalizeWord(word)
         if (normalizedWord.isBlank()) return
 
+        // Before learning, so that saving this word does not write a deleted one back
+        val wasLearned = predictor.hasLearned(normalizedWord) || deletedTypedWord == currentLanguage to normalizedWord
+        deletedTypedWord = null
+        reloadChangedPredictionProfiles()
+        val wasDeletedAfterTyping = wasLearned && !predictor.hasLearned(normalizedWord)
+        if (wasDeletedAfterTyping || normalizedWord.length > MAX_WORD_LENGTH) {
+            lastCompletedWord = ""
+            return
+        }
         val isNewWord = !predictor.contains(normalizedWord)
         predictor.learnWord(normalizedWord, count = boost, userAdded = isNewWord)
         if (lastCompletedWord.isNotBlank()) {
@@ -889,7 +914,33 @@ class KeyboardStateMachine(
     private fun persistPredictionProfiles() {
         predictionProfilesByLanguage[currentLanguage] = predictor.exportLearnedProfile()
         delegate.savePredictionProfile(PredictionProfileBundle.serialize(predictionProfilesByLanguage))
+        // Read it back: where the platform cannot save, the old text is not a change by the user
+        lastStoredProfiles = delegate.loadPredictionProfile()
     }
+
+    /** Returns whether the stored text was changed since this keyboard last read or saved it. */
+    private fun reloadChangedPredictionProfiles(): Boolean {
+        val storedProfiles = delegate.loadPredictionProfile()
+        if (storedProfiles == lastStoredProfiles) return false
+
+        loadPredictionProfiles(storedProfiles)
+        // A deleted word must not come back as the first word of the next pair
+        if (!predictor.hasLearned(lastCompletedWord)) lastCompletedWord = ""
+        return true
+    }
+
+    private fun loadPredictionProfiles(storedProfiles: String) {
+        lastStoredProfiles = storedProfiles
+        predictionProfilesByLanguage = PredictionProfileBundle.deserialize(storedProfiles).toMutableMap()
+        predictor = createPredictor()
+    }
+
+    private fun createPredictor(): WordPredictionEngine =
+        WordPredictionEngine.createWithDefaultDictionary(currentLanguage).also {
+            it.setBlockedWords(blockedWords)
+            it.setPredictionDomain(currentPredictionDomain)
+            it.importLearnedProfile(predictionProfilesByLanguage[currentLanguage].orEmpty())
+        }
 
     private fun normalizeWord(word: String): String {
         return word.lowercase().trim().filter { isWordCharacter(it) }

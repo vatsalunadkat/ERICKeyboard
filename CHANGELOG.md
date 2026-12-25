@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Typing Quality
 - **Double-Space for Period (Android and iOS)** - Two quick Space swipes after a word now type a period and a space, and the next letter is a capital when Auto-Capitalize is on. The new toggle in Settings, Input Mode, is on by default, also for people who update.
 - **Block a Word (Android and iOS)** - Long-press a suggestion and choose Block, and ERICK never suggests that word again, in any language. You can still type it. The new Blocked Words screen in Settings, Prediction, adds words, unblocks them, or clears the list.
+- **Learned Words (Android and iOS)** - The new Learned Words screen in Settings, Prediction, shows the words ERICK learned in each language and how often you typed them. You can search, add, delete, or clear them, and export them to a JSON file and import it on another device. The file is plain text, and ERICK never sends it: you choose where it goes.
 - **Spelling Corrections With Few Matches** - When ERICK has fewer than three suggestions for what you typed, it now also shows the corrections it found. Before, it left them out unless they filled all three places.
 
 ### Keyboard UI

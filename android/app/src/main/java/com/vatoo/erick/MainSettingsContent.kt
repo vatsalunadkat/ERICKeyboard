@@ -107,7 +107,8 @@ internal fun MainSettingsContent(
     onManageCustomLayouts: () -> Unit,
     onEditCustomLayout: (CustomLayout) -> Unit,
     onEditCustomPalette: () -> Unit,
-    onManageBlockedWords: () -> Unit
+    onManageBlockedWords: () -> Unit,
+    onManageLearnedWords: () -> Unit
 ) {
     val appLanguage = LocalAppLanguageKey.current
     fun t(english: String): String = erickText(appLanguage, english)
@@ -762,6 +763,13 @@ internal fun MainSettingsContent(
                 ) {
                     Text(t("Blocked Words"))
                 }
+
+                OutlinedButton(
+                    onClick = onManageLearnedWords,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(t("Learned Words"))
+                }
             }
 
             CollapsibleSection(
@@ -1108,13 +1116,13 @@ private fun predictionDomainDisplayName(predictionDomain: String, languageKey: S
     else -> erickText(languageKey, "General")
 }
 
-private data class KeyboardLanguageOption(
+internal data class KeyboardLanguageOption(
     val value: String,
     val label: String,
     val subtitle: String
 )
 
-private fun keyboardLanguageOptions(languageKey: String) = listOf(
+internal fun keyboardLanguageOptions(languageKey: String) = listOf(
     KeyboardLanguageOption(PreferencesManager.LANGUAGE_ENGLISH, bilingualLanguageDisplayName(PreferencesManager.LANGUAGE_ENGLISH), erickText(languageKey, "Full logical and efficiency support.")),
     KeyboardLanguageOption(PreferencesManager.LANGUAGE_SPANISH, bilingualLanguageDisplayName(PreferencesManager.LANGUAGE_SPANISH), erickText(languageKey, "Includes accented vowels, ü, ñ, and inverted punctuation.")),
     KeyboardLanguageOption(PreferencesManager.LANGUAGE_PORTUGUESE, bilingualLanguageDisplayName(PreferencesManager.LANGUAGE_PORTUGUESE), erickText(languageKey, "Includes accented vowels, tilde vowels, and ç.")),

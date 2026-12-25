@@ -17,4 +17,17 @@ class ErickAppTranslationsTest {
                 )
             }
     }
+
+    @Test
+    fun everyReasonToRefuseAFileIsTranslatedInEveryLanguage() {
+        for (problem in LearnedWordsFileProblem.entries) {
+            for (language in KeyboardLanguage.entries - KeyboardLanguage.ENGLISH) {
+                assertNotEquals(
+                    problem.message,
+                    ErickAppTranslations.text(language, problem.message),
+                    "Missing translation for $language",
+                )
+            }
+        }
+    }
 }
