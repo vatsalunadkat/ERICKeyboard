@@ -251,6 +251,8 @@ Current behavior:
 - The other supported languages use language-aware Logical maps plus extra symbol slots.
 - In **8-section** mode, extra language characters appear directly in the language-aware logical map.
 - In **6-section** mode, extra language characters live in the **Symbols** layer so the shipped utility wheel stays unchanged.
+- **Portuguese** is Brazilian Portuguese: the suggestions use words such as "celular", "trem" and "ônibus".
+- Each language has its own suggestions. In **German**, the nouns in ERICK's own word list are suggested with a capital, for example "Straße"; words that ERICK learned from you show in small letters. In **French** and **Italian**, a suggestion such as "l'" gets no space behind it, so you can type the next word directly, and ERICK completes and learns that word on its own.
 - Learned predictions are stored separately per language, so switching languages does not overwrite your English history.
 - The host app, settings, quickstart, practice lessons, help, and quote-practice UI follow the selected keyboard language on both Android and iOS.
 
@@ -408,7 +410,7 @@ The file is JSON in UTF-8, and you can edit it with a text editor:
 | `format` | Always `erick-learned-words` |
 | `version` | Always `1` |
 | `language` | `ENGLISH`, `SPANISH`, `PORTUGUESE`, `FRENCH`, `GERMAN`, `ITALIAN`, `NORWEGIAN_BOKMAL`, `DANISH`, `SWEDISH`, or `FINNISH` |
-| `words` | The learned words. `word` is one word of up to 64 characters, without spaces or hyphens. `count` is how often you typed it, a whole number from 1; a number above 1000000 counts as 1000000. `added` puts the word higher in the suggestions; without it, ERICK uses `false`. ERICK also sets it for a typed word that is not in its dictionary. |
+| `words` | The learned words. `word` is one word of up to 64 characters, without spaces or hyphens. `count` is how often you typed it, a whole number from 1; a number above 1000000 counts as 1000000. `added` puts the word higher in the suggestions; without it, ERICK uses `false`. In a language other than English, this counts only for a word that is not in ERICK's own dictionary. ERICK also sets it for a typed word that is not in its dictionary. |
 | `pairs` | Two words that you typed one after the other, with their `count`. Both must be in `words`; ERICK skips a pair with another word. ERICK uses the pairs to suggest the next word. |
 
 The order of the fields does not matter, and ERICK ignores fields that it does not know. It skips an entry that is not valid. The file can be up to 5 MB.
