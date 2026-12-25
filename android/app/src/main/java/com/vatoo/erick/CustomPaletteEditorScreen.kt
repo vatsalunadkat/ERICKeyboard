@@ -1,5 +1,6 @@
 package com.vatoo.erick
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -110,6 +111,8 @@ fun CustomPaletteEditorScreen(
     }
 
     LaunchedEffect(Unit) { syncFromHex(colors[0]) }
+
+    BackHandler(onBack = onBack)
 
     Scaffold(
         topBar = {

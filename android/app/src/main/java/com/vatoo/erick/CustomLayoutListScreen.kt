@@ -1,5 +1,6 @@
 package com.vatoo.erick
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -35,6 +37,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.vatoo.erick.shared.CustomLayout
@@ -62,6 +66,8 @@ fun CustomLayoutListScreen(
     var showCreateDialog by remember { mutableStateOf(false) }
     var showDuplicateDialog by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<CustomLayout?>(null) }
+
+    BackHandler(onBack = onBack)
 
     Scaffold(
         topBar = {
@@ -213,17 +219,33 @@ fun CustomLayoutListScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(t("Source:"), style = MaterialTheme.typography.labelMedium)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(
-                            selected = sourceLayout == LayoutType.LOGICAL,
-                            onClick = { sourceLayout = LayoutType.LOGICAL }
-                        )
-                        Text(t("Logical (A-Z)"))
+                        Row(
+                            modifier = Modifier.selectable(selected = sourceLayout == LayoutType.LOGICAL, role = Role.RadioButton) {
+                                sourceLayout = LayoutType.LOGICAL
+                            },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = sourceLayout == LayoutType.LOGICAL,
+                                onClick = null,
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            )
+                            Text(t("Logical (A-Z)"))
+                        }
                         Spacer(modifier = Modifier.width(16.dp))
-                        RadioButton(
-                            selected = sourceLayout == LayoutType.EFFICIENCY,
-                            onClick = { sourceLayout = LayoutType.EFFICIENCY }
-                        )
-                        Text(t("Efficiency"))
+                        Row(
+                            modifier = Modifier.selectable(selected = sourceLayout == LayoutType.EFFICIENCY, role = Role.RadioButton) {
+                                sourceLayout = LayoutType.EFFICIENCY
+                            },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = sourceLayout == LayoutType.EFFICIENCY,
+                                onClick = null,
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            )
+                            Text(t("Efficiency"))
+                        }
                     }
                 }
             },

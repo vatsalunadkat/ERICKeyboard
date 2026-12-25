@@ -47,6 +47,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.util.TypedValue
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import com.vatoo.erick.shared.ColorPalettes
@@ -651,6 +652,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         // Keyboard background
         root.setBackgroundColor(keyboardBackgroundColor(isDark, isPureBlack))
         backgroundView.show(backgroundPhoto, backgroundOverlayColor(backgroundImage, isDark))
+        applyNavigationBarTheme(isDark, isPureBlack)
 
         if (::previewCapsule.isInitialized) previewCapsule.setTheme(isDark, isPureBlack)
 
@@ -701,6 +703,19 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         if (::leftJoystick.isInitialized) {
             updateShiftIndicator(stateMachine.currentMode)
         }
+    }
+
+    /**
+     * Android draws its hide and switch buttons below the keyboard, on the theme's color also when there is a photo.
+     * Before Android 15 the bar there has its own color, which is black unless the keyboard changes it.
+     */
+    private fun applyNavigationBarTheme(isDark: Boolean, isPureBlack: Boolean) {
+        val dialogWindow = window?.window ?: return
+        val isLight = hasLightNavigationBar(isDark, Build.VERSION.SDK_INT)
+        @Suppress("DEPRECATION")
+        dialogWindow.navigationBarColor =
+            if (isLight) keyboardBackgroundColor(isDark, isPureBlack) else Color.BLACK
+        WindowCompat.getInsetsController(dialogWindow, dialogWindow.decorView).isAppearanceLightNavigationBars = isLight
     }
 
     /** The surface of a top bar button over a photo. The space around it keeps the buttons apart. */
@@ -1123,13 +1138,14 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         val isEmojiMode = mode == KeyboardMode.EMOJI
         val isNumpadMode = mode == KeyboardMode.NUMPAD
         emojiButton.text = if (isEmojiMode) "ABC" else "😀"
-        emojiButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isEmojiMode) 12f else 20f)
         emojiButton.typeface = if (isEmojiMode) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        fitButtonText(emojiButton, if (isEmojiMode) 12f else 20f, fromXml = false)
         emojiButton.contentDescription = erickText(
             currentLanguageKey,
             if (isEmojiMode) "emoji_button_back_abc" else "emoji_button_open",
         )
         numpadButton.text = if (isNumpadMode) "ABC" else "123"
+        fitButtonText(numpadButton, 12f, fromXml = true)
         numpadButton.contentDescription = erickText(
             currentLanguageKey,
             if (isNumpadMode) "Return to keyboard" else "Open number pad",
@@ -1167,6 +1183,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         shiftIndicator.text = text
         shiftIndicator.setTextColor(textColor)
         shiftIndicator.typeface = Typeface.DEFAULT_BOLD
+        // The badge is as wide as its text, so only its height limits the size
+        fitInBox(shiftIndicator, 15f, Float.MAX_VALUE, shiftIndicator.layoutParams.height.toFloat(), fromXml = true)
         shiftIndicator.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = 999f * resources.displayMetrics.density
@@ -1180,6 +1198,13 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         }
         shiftIndicator.visibility = View.VISIBLE
         shiftIndicator.contentDescription = contentDescription
+    }
+
+    private fun fitButtonText(button: TextView, sizeSp: Float, fromXml: Boolean) {
+        // The space around the surface that the button has over a photo
+        val inset = 2 * resources.displayMetrics.density
+        val box = button.layoutParams
+        fitInBox(button, sizeSp, box.width - 2 * inset, box.height - 2 * inset, fromXml)
     }
 
     private fun startEmojiBackspaceRepeat() {
