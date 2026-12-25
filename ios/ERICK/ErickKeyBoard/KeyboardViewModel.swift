@@ -54,10 +54,11 @@ class KeyboardViewModel: ObservableObject {
     @Published var previewText: String = ""
     @Published var previewItems: [KeyboardPreviewItem] = []
     @Published var highlightedPreviewIndex: Int?
+    /// The dial on the left of the screen, which is the action dial in left-handed mode.
     @Published var leftDirection: WheelDirection = .none
     @Published var rightDirection: WheelDirection = .none
     @Published var keyboardMode: WheelMode = .normal
-    @Published var isEfficiency: Bool = false
+    @Published var layoutType: LayoutType = .logical
     @Published var colorPaletteKey: String = "default"
     @Published var isLeftHanded: Bool = false
     @Published var sixSectionMode: Bool = false
@@ -67,13 +68,11 @@ class KeyboardViewModel: ObservableObject {
     @Published var backgroundPhoto: UIImage?
     @Published var backgroundOverlay: Color = .clear
     @Published var fontPreference: String = "system"
-    @Published var customNormalSections: [[String]]? = nil
-    @Published var customShiftedSections: [[String]]? = nil
+    @Published var customLayout: CustomLayout? = nil
     @Published var suggestions: [String] = []
     @Published var suggestionContextLabel: String = ""
     @Published var blockPrompt: BlockPrompt?
     @Published var bothDialsAtHome: Bool = true
-    @Published var lockedLeftDirection: WheelDirection = .none
     @Published var paletteRefreshToken: Int = 0
     @Published var leftControllerStickNormalized: (x: Float, y: Float) = (0, 0)
     @Published var rightControllerStickNormalized: (x: Float, y: Float) = (0, 0)
@@ -88,18 +87,6 @@ class KeyboardViewModel: ObservableObject {
         previewSize = TextSizePreset.companion.fromKey(key: defaults.string(forKey: "preview_size"))
         dialSize = DialSizePreset.companion.fromKey(key: defaults.string(forKey: "dial_size"))
         highEmphasisPreview = defaults.bool(forKey: "high_emphasis_preview")
-    }
-
-    /// Converts a KMP Direction-keyed chord map to an ordered [[String]] array for the SwiftUI JoystickView.
-    static func customLayoutToSections(_ chordMap: [Direction: [String]]) -> [[String]] {
-        let dirOrder: [Direction] = [.n, .ne, .e, .se, .s, .sw, .w, .nw]
-        return dirOrder.map { dir in
-            let chars = chordMap[dir] ?? []
-            // Pad to 8 entries if shorter
-            var result = chars.map { $0 as String }
-            while result.count < 8 { result.append("") }
-            return result
-        }
     }
 
     var resolvedFont: Font {

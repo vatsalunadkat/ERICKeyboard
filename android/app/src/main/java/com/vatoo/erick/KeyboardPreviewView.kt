@@ -19,6 +19,7 @@ import com.vatoo.erick.shared.KeyboardLogic
 import com.vatoo.erick.shared.KeyboardMode
 import com.vatoo.erick.shared.LayoutType
 import com.vatoo.erick.shared.TextSizePreset
+import kotlin.math.hypot
 
 /** Everything that changes how the keyboard looks in the preview. */
 internal data class KeyboardPreviewStyle(
@@ -146,13 +147,19 @@ internal class KeyboardPreviewView(context: Context) : LinearLayout(context) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
                 parent?.requestDisallowInterceptTouchEvent(true)
-                joystick.updateThumb(event.x - joystick.width / 2f, event.y - joystick.height / 2f)
-                val direction = joystick.activeDirection
+                val dx = event.x - joystick.width / 2f
+                val dy = event.y - joystick.height / 2f
+                joystick.updateThumb(dx, dy)
+                val direction = if (hypot(dx, dy) > START_DISTANCE) logic.getDirectionFromXY(dx, dy) else Direction.NONE
+                joystick.activeDirection = direction
                 if (direction != Direction.NONE) {
                     if (joystick.isRightSide) colorDirection = direction else letterDirection = direction
                 }
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> joystick.resetThumb()
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                joystick.resetThumb()
+                joystick.activeDirection = Direction.NONE
+            }
         }
         updateTexts()
     }
@@ -181,5 +188,10 @@ internal class KeyboardPreviewView(context: Context) : LinearLayout(context) {
             )
         }
         fitSuggestions(suggestionBar, suggestionViews, style.previewSize)
+    }
+
+    private companion object {
+        /** The keyboard ignores a touch closer to the center of the dial than this. */
+        const val START_DISTANCE = 40f
     }
 }

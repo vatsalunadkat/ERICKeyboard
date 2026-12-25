@@ -1,12 +1,6 @@
 import SwiftUI
 import SharedKeyboard
 
-private extension Array where Element == String {
-    func safe(_ index: Int) -> String {
-        index < count ? self[index] : ""
-    }
-}
-
 enum WheelDirection: CaseIterable {
     case none
     case n
@@ -62,10 +56,6 @@ enum WheelMode {
     var isPanel: Bool {
         self == .emoji || self == .numpad
     }
-
-    var usesShiftedSymbols: Bool {
-        self == .shifted || self == .capsLocked || self == .symbolsShifted
-    }
 }
 
 private struct LeftWheelSection {
@@ -78,8 +68,7 @@ private struct LeftWheelSection {
 enum LeftWheelSharedMapping {
     private static let keyboardLogic = KeyboardLogic()
 
-    fileprivate static func sections(for mode: WheelMode, efficiency: Bool, sixSection: Bool = false, language: KeyboardLanguage) -> [LeftWheelSection] {
-        let layoutType: LayoutType = efficiency ? .efficiency : .logical
+    fileprivate static func sections(for mode: WheelMode, layout: LayoutType, customLayout: CustomLayout?, sixSection: Bool, language: KeyboardLanguage) -> [LeftWheelSection] {
         let keyboardMode = sharedMode(for: mode)
         keyboardLogic.dialSectionMode = sixSection ? .sixSection : .eightSection
         keyboardLogic.activeLanguage = language
@@ -93,8 +82,8 @@ enum LeftWheelSharedMapping {
                     leftDir: sharedDirection(for: leftDirection),
                     rightDir: sharedDirection(for: rightDirection),
                     mode: keyboardMode,
-                    layout: layoutType,
-                    customLayout: nil
+                    layout: layout,
+                    customLayout: customLayout
                 )
             }
 
@@ -148,17 +137,43 @@ private struct RightWheelAction {
     let systemImage: String?
 }
 
+private enum RightWheelSharedMapping {
+    private static let keyboardLogic = KeyboardLogic()
+
+    static func action(for direction: WheelDirection, mode: WheelMode, sixSection: Bool, customLayout: CustomLayout?) -> RightWheelAction {
+        keyboardLogic.dialSectionMode = sixSection ? .sixSection : .eightSection
+        let sharedDirection = LeftWheelSharedMapping.sharedDirection(for: direction)
+        let sharedMode = LeftWheelSharedMapping.sharedMode(for: mode)
+        let result = keyboardLogic.getSingleSwipeResult(dir: sharedDirection, mode: sharedMode, customLayout: customLayout)
+        return RightWheelAction(
+            title: keyboardLogic.getSingleSwipeLabel(dir: sharedDirection, mode: sharedMode, customLayout: customLayout),
+            systemImage: (result as? InputAction).flatMap { systemImage(for: $0) }
+        )
+    }
+
+    private static func systemImage(for action: InputAction) -> String? {
+        switch action {
+        case .moveHome: return "arrow.up.to.line"
+        case .moveEnd: return "arrow.down.to.line"
+        case .enter: return "return"
+        case .toggleShift: return "shift.fill"
+        case .toggleCaps: return "capslock.fill"
+        case .backspace: return "delete.left"
+        default: return nil
+        }
+    }
+}
+
 struct JoystickView: View {
     var isRightSide: Bool
     var activeDirection: WheelDirection
     var keyboardMode: WheelMode
-    var isEfficiency: Bool = false
+    var layoutType: LayoutType = .logical
     var sixSectionMode: Bool = false
     var keyboardLanguage: KeyboardLanguage = .english
     var colorPaletteKey: String = "default"
     var fontPreference: String = "system"
-    var customNormalSections: [[String]]? = nil
-    var customShiftedSections: [[String]]? = nil
+    var customLayout: CustomLayout? = nil
     var paletteRefreshToken: Int = 0
     var isPureBlack: Bool = false
     var labelSize: TextSizePreset = .default_
@@ -166,8 +181,11 @@ struct JoystickView: View {
     var highEmphasis: Bool = false
     var controllerStickNormalized: (x: Float, y: Float) = (0, 0)
     var onTouch: ((Float, Float, Bool, Bool) -> Void)?
+    var onTouchCancelled: (() -> Void)?
 
     @State private var thumbOffset: CGSize = .zero
+    // Goes back to false also when the system cancels the touch, which does not call onEnded
+    @GestureState private var isTouched = false
 
     /// The white border, as a part of the diameter. Half of it is outside the wheel.
     static let borderRatio = CGFloat(DialRowFit.shared.BORDER_RATIO)
@@ -185,9 +203,9 @@ struct JoystickView: View {
 
             ZStack {
                 if isRightSide {
-                    RightWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference, isPureBlack: isPureBlack, labelScale: CGFloat(labelSize.labelScale), highEmphasis: highEmphasis)
+                    RightWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference, customLayout: customLayout, isPureBlack: isPureBlack, labelScale: CGFloat(labelSize.labelScale), highEmphasis: highEmphasis)
                 } else {
-                    LeftWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, isEfficiency: isEfficiency, sixSectionMode: sixSectionMode, keyboardLanguage: keyboardLanguage, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference, customNormalSections: customNormalSections, customShiftedSections: customShiftedSections, isPureBlack: isPureBlack, labelScale: CGFloat(labelSize.labelScale), highEmphasis: highEmphasis)
+                    LeftWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, layoutType: layoutType, sixSectionMode: sixSectionMode, keyboardLanguage: keyboardLanguage, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference, customLayout: customLayout, isPureBlack: isPureBlack, labelScale: CGFloat(labelSize.labelScale), highEmphasis: highEmphasis)
                 }
 
                 ZStack {
@@ -205,6 +223,7 @@ struct JoystickView: View {
             .contentShape(Circle())
             .gesture(
                 DragGesture(minimumDistance: 0)
+                    .updating($isTouched) { _, isTouched, _ in isTouched = true }
                     .onChanged { value in
                         let center = diameter / 2
                         let rawDx = value.location.x - center
@@ -230,6 +249,14 @@ struct JoystickView: View {
                         onTouch?(0, 0, false, true)
                     }
             )
+            // The cancel waits for the next turn of the run loop, so that onEnded of a normal release comes first
+            .onChange(of: isTouched) { _, isTouched in
+                guard !isTouched else { return }
+                DispatchQueue.main.async {
+                    thumbOffset = .zero
+                    onTouchCancelled?()
+                }
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -238,13 +265,12 @@ struct JoystickView: View {
 private struct LeftWheelBackground: View {
     let activeDirection: WheelDirection
     let keyboardMode: WheelMode
-    var isEfficiency: Bool = false
+    var layoutType: LayoutType = .logical
     var sixSectionMode: Bool = false
     var keyboardLanguage: KeyboardLanguage = .english
     var colorPaletteKey: String = "default"
     var fontPreference: String = "system"
-    var customNormalSections: [[String]]? = nil
-    var customShiftedSections: [[String]]? = nil
+    var customLayout: CustomLayout? = nil
     var isPureBlack: Bool = false
     var labelScale: CGFloat = 1
     var highEmphasis: Bool = false
@@ -273,7 +299,7 @@ private struct LeftWheelBackground: View {
     var body: some View {
         GeometryReader { geometry in
             let size = min(geometry.size.width, geometry.size.height)
-            let wheelSections = resolvedWheelSections()
+            let wheelSections = LeftWheelSharedMapping.sections(for: keyboardMode, layout: layoutType, customLayout: customLayout, sixSection: sixSectionMode, language: keyboardLanguage)
             let hideBlackRingGaps = activeDirection != .none
             let sectorGap: Double = 1.2
             let cellGap: Double = 0.75
@@ -530,23 +556,6 @@ private struct LeftWheelBackground: View {
         }
     }
 
-    private func resolvedWheelSections() -> [LeftWheelSection] {
-        let customData = keyboardMode.usesShiftedSymbols ? customShiftedSections : customNormalSections
-        if !sixSectionMode, let custom = customData {
-            let dirOrder: [WheelDirection] = [.n, .ne, .e, .se, .s, .sw, .w, .nw]
-            return dirOrder.enumerated().map { (i, dir) in
-                let chars = i < custom.count ? custom[i] : []
-                return LeftWheelSection(
-                    direction: dir,
-                    outer: [chars.safe(0), chars.safe(1), chars.safe(2)],
-                    middle: [chars.safe(3), chars.safe(4), chars.safe(5)],
-                    inner: [chars.safe(6), chars.safe(7)]
-                )
-            }
-        }
-        return leftWheelSections(for: keyboardMode, efficiency: isEfficiency)
-    }
-
     private func resolvedCharFont(size: CGFloat) -> Font {
         switch fontPreference {
         case "verdana": return .custom("Verdana", size: size).bold()
@@ -585,10 +594,6 @@ private struct LeftWheelBackground: View {
             outline: KeyboardFonts.outline(of: item, font: atDefault)
         )
         return (Font(atDefault.withSize(atDefault.pointSize * CGFloat(placement.scale)) as CTFont), CGFloat(placement.centerRadius))
-    }
-
-    private func leftWheelSections(for mode: WheelMode, efficiency: Bool = false) -> [LeftWheelSection] {
-        LeftWheelSharedMapping.sections(for: mode, efficiency: efficiency, sixSection: sixSectionMode, language: keyboardLanguage)
     }
 }
 
@@ -664,6 +669,7 @@ private struct RightWheelBackground: View {
     var sixSectionMode: Bool = false
     var colorPaletteKey: String = "default"
     var fontPreference: String = "system"
+    var customLayout: CustomLayout? = nil
     var isPureBlack: Bool = false
     var labelScale: CGFloat = 1
     var highEmphasis: Bool = false
@@ -710,7 +716,7 @@ private struct RightWheelBackground: View {
                     .fill(Color.white)
 
                 ForEach(dirs, id: \.self) { direction in
-                    let action = sixSectionMode ? action6(for: direction, mode: keyboardMode) : action(for: direction, mode: keyboardMode)
+                    let action = RightWheelSharedMapping.action(for: direction, mode: keyboardMode, sixSection: sixSectionMode, customLayout: customLayout)
                     let selected = activeDirection == direction
                     let dimmed = activeDirection != .none && !selected
                     let center = sixSectionMode ? direction.centerAngleDegrees6 : direction.centerAngleDegrees
@@ -790,41 +796,6 @@ private struct RightWheelBackground: View {
         )
         return (CGFloat(placement.scale), CGFloat(placement.centerRadius) / (size / 2))
     }
-
-    private func action(for direction: WheelDirection, mode: WheelMode) -> RightWheelAction {
-        switch (direction, mode.usesShiftedSymbols) {
-        case (.n, false): return RightWheelAction(title: "Home", systemImage: "arrow.up.to.line")
-        case (.n, true): return RightWheelAction(title: "End", systemImage: "arrow.down.to.line")
-        case (.ne, false): return RightWheelAction(title: ",", systemImage: nil)
-        case (.ne, true): return RightWheelAction(title: "<", systemImage: nil)
-        case (.e, _): return RightWheelAction(title: "Space", systemImage: nil)
-        case (.se, false): return RightWheelAction(title: ".", systemImage: nil)
-        case (.se, true): return RightWheelAction(title: ">", systemImage: nil)
-        case (.s, false): return RightWheelAction(title: "Enter", systemImage: "return")
-        case (.s, true): return RightWheelAction(title: "New Line", systemImage: "return")
-        case (.sw, _): return RightWheelAction(title: "Shift", systemImage: "shift.fill")
-        case (.w, _): return RightWheelAction(title: "Backspace", systemImage: "delete.left")
-        case (.nw, false): return RightWheelAction(title: "Caps", systemImage: "capslock.fill")
-        case (.nw, true): return RightWheelAction(title: "Caps Off", systemImage: "capslock.fill")
-        case (.none, _): return RightWheelAction(title: "", systemImage: nil)
-        }
-    }
-
-    private func action6(for direction: WheelDirection, mode: WheelMode) -> RightWheelAction {
-        let isShifted = mode == .shifted || mode == .symbolsShifted
-        let isCaps = mode == .capsLocked
-        let isSymbols = mode == .symbols || mode == .symbolsShifted
-
-        switch direction {
-        case .ne: return RightWheelAction(title: isCaps ? "Caps Off" : "Shift", systemImage: "shift.fill")
-        case .se: return RightWheelAction(title: "Space", systemImage: nil)
-        case .s: return RightWheelAction(title: (isShifted || isCaps) ? ">" : ".", systemImage: nil)
-        case .sw: return RightWheelAction(title: (isShifted || isCaps) ? "New Line" : "Enter", systemImage: "return")
-        case .nw: return RightWheelAction(title: "Backspace", systemImage: "delete.left")
-        case .n: return RightWheelAction(title: isSymbols ? "ABC" : "#+=", systemImage: nil)
-        default: return RightWheelAction(title: "", systemImage: nil)
-        }
-    }
 }
 
 private struct RightActionLabel: View {
@@ -833,12 +804,12 @@ private struct RightActionLabel: View {
     var scale: CGFloat = 1
     var textColor: Color = .white
 
-    private var isBigPunctuation: Bool {
-        action.systemImage == nil && action.title.count == 1 && ".,<>".contains(action.title)
+    private var isCharacter: Bool {
+        action.systemImage == nil && action.title.count == 1
     }
 
     private var textSize: CGFloat {
-        isBigPunctuation ? size * 0.7 : (action.title.count > 3 ? size * 0.24 : size * 0.34)
+        isCharacter ? size * 0.7 : (action.title.count > 3 ? size * 0.24 : size * 0.34)
     }
 
     private var iconSize: CGFloat { size * 0.44 }

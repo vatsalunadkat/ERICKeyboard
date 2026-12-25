@@ -6,43 +6,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import com.vatoo.erick.shared.ColorPaletteType
 import com.vatoo.erick.shared.ColorPalettes
-import com.vatoo.erick.shared.Direction
 import com.vatoo.erick.shared.HighEmphasis
-import com.vatoo.erick.shared.KeyboardMode
-
-internal fun getInfoForDirection(dir: Direction, keyboardMode: KeyboardMode): Pair<String, String> {
-    val isShifted = keyboardMode == KeyboardMode.SHIFTED
-    val isCaps = keyboardMode == KeyboardMode.CAPS_LOCKED
-    val isToggled = isShifted || isCaps
-
-    return when (dir) {
-        Direction.N -> if (isToggled) "end" to "End" else "home" to "Home"
-        Direction.NE -> "" to if (isToggled) "<" else ","
-        Direction.E -> "space" to "Space"
-        Direction.SE -> "" to if (isToggled) ">" else "."
-        Direction.S -> "enter" to if (isToggled) "New Line" else "Enter"
-        Direction.SW -> "shift" to "Shift"
-        Direction.W -> "backspace" to "Backspace"
-        Direction.NW -> "capslock" to if (isCaps) "Caps Off" else "Caps"
-        else -> "" to ""
-    }
-}
-
-internal fun getInfoForDirection6(dir: Direction, keyboardMode: KeyboardMode): Pair<String, String> {
-    val isShifted = keyboardMode == KeyboardMode.SHIFTED || keyboardMode == KeyboardMode.SYMBOLS_SHIFTED
-    val isCaps = keyboardMode == KeyboardMode.CAPS_LOCKED
-    val isSymbols = keyboardMode == KeyboardMode.SYMBOLS || keyboardMode == KeyboardMode.SYMBOLS_SHIFTED
-
-    return when (dir) {
-        Direction.NE -> "shift" to if (isCaps) "Caps Off" else "Shift"
-        Direction.SE -> "space" to "Space"
-        Direction.S -> "" to if (isShifted || isCaps) ">" else "."
-        Direction.SW -> "enter" to if (isShifted || isCaps) "New Line" else "Enter"
-        Direction.NW -> "backspace" to "Backspace"
-        Direction.N -> "" to if (isSymbols) "ABC" else "#+="
-        else -> "" to ""
-    }
-}
 
 internal fun fittedTextSize(
     basePaint: Paint,

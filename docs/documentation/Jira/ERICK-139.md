@@ -307,7 +307,7 @@ Existing custom layouts stored on user devices use 8 directions x 8 characters. 
 - [x] All 7 color palettes updated to 6 colors each; colorblind-safe palettes reviewed for 6-color distinguishability
 - [x] Custom palette editor shows 6 color slots instead of 8
 - [x] Existing custom layouts are handled gracefully (migration notice or reset)
-- [x] Custom layout creator works with 6 directions x 6 characters
+- [ ] Custom layout creator works with 6 directions x 6 characters (the shared model has this kind of layout, but no screen makes one)
 - [x] **Left-hand mode** works correctly with 6-section dial (mirrored layout)
 - [x] All **3 input methods** (Instant, Confirm, Assisted) work correctly with 6-section dial
 - [x] Word prediction and autocorrect continue to work (no changes needed)

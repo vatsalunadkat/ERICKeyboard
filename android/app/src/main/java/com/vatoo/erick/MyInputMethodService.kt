@@ -143,7 +143,6 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         // When the IME is created, initialize the state machine and pass this as the delegate
         stateMachine = KeyboardStateMachine(this, serviceScope)
         stateMachine.setControllerDeadZone(controllerDeadZone)
-        stateMachine.setControllerYAxisInverted(false)
         inputManager.registerInputDeviceListener(controllerListener, null)
         refreshControllerStatus()
         // Listen for layout preference changes and switch layouts in real-time (uses the same PreferencesManager as SettingsScreen)
@@ -178,6 +177,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                 leftJoystick.invalidate()
                 rightJoystick.invalidate()
             }
+            updateLivePreview()
         }.launchIn(serviceScope)
 
         preferencesManager.colorblindMode.combine(preferencesManager.colorPalette) { enabled, palette ->
@@ -270,6 +270,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                 rightJoystick.sixSectionMode = enabled
                 rightJoystick.invalidate()
             }
+            updateLivePreview()
         }.launchIn(serviceScope)
 
         // Monitor input mode preference
@@ -280,6 +281,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                 else -> InputMode.INSTANT
             }
             stateMachine.setInputMode(inputMode)
+            updateLivePreview()
         }.launchIn(serviceScope)
 
         preferencesManager.keyboardLanguage.onEach { languageKey ->
@@ -329,7 +331,6 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
         preferencesManager.controllerYAxisInverted.onEach { inverted ->
             controllerYAxisInverted = inverted
-            stateMachine.setControllerYAxisInverted(inverted)
         }.launchIn(serviceScope)
     }
 
@@ -531,6 +532,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             val rightX = event.getPreferredAxisValue(MotionEvent.AXIS_Z, MotionEvent.AXIS_RX)
             val rightY = event.getPreferredAxisValue(MotionEvent.AXIS_RZ, MotionEvent.AXIS_RY)
 
+            // Only here, and not also in the state machine: the thumb needs the same direction
             val effectiveLeftY = if (controllerYAxisInverted) -leftY else leftY
             val effectiveRightY = if (controllerYAxisInverted) -rightY else rightY
 
@@ -546,9 +548,6 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
             currentControllerDeviceId = event.deviceId
             dispatchControllerInput(leftX, effectiveLeftY, rightX, effectiveRightY)
-            syncAssistedLetterLock(
-                letterJoystickIsActivelyDriven = getLetterJoystick().activeDirection != Direction.NONE
-            )
             leftJoystick.keyboardMode = stateMachine.currentMode
             rightJoystick.keyboardMode = stateMachine.currentMode
             updateLivePreview()
@@ -614,25 +613,24 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
         val actionMasked = event.actionMasked
         val isDownOrMove = actionMasked == MotionEvent.ACTION_DOWN || actionMasked == MotionEvent.ACTION_MOVE
-        val isUpOrCancel = actionMasked == MotionEvent.ACTION_UP || actionMasked == MotionEvent.ACTION_CANCEL
+        val isUp = actionMasked == MotionEvent.ACTION_UP
+        val isCancelled = actionMasked == MotionEvent.ACTION_CANCEL
 
         // 1. Update the UI rendering
         if (isDownOrMove) {
             joystick.updateThumb(dx, dy)
-        } else if (isUpOrCancel) {
+        } else if (isUp || isCancelled) {
             joystick.resetThumb()
         }
 
         // 2. Dispatch data to the cross-platform state machine (it doesn't need to know about MotionEvent)
-        stateMachine.handleTouch(dx, dy, isLeft, isDownOrMove, isUpOrCancel)
+        if (isCancelled) {
+            stateMachine.cancelTouch(isLeft)
+        } else {
+            stateMachine.handleTouch(dx, dy, isLeft, isDownOrMove, isUp)
+        }
 
-        // 3. In one-handed mode, sync the left dial to show the locked direction
-        //    When the left dial is idle (not being actively touched), show the locked direction.
-        //    When a chord fires and the lock clears, this resets the highlight.
-        val isThisTheLetterJoystick = (isLeft && !stateMachine.leftHandedMode) || (!isLeft && stateMachine.leftHandedMode)
-        syncAssistedLetterLock(letterJoystickIsActivelyDriven = isThisTheLetterJoystick && isDownOrMove)
-
-        // 4. Update the action-wheel joystick mode (whichever currently shows right-side content)
+        // 3. Update the action-wheel joystick mode (whichever currently shows right-side content)
         val actionJoystick = if (stateMachine.leftHandedMode) leftJoystick else rightJoystick
         actionJoystick.keyboardMode = stateMachine.currentMode
 
@@ -762,20 +760,22 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         updateLivePreview()
     }
 
+    /** Shows on the dials and in the preview what the state machine would type now. Call it after each change there. */
     private fun updateLivePreview() {
         if (!::leftJoystick.isInitialized || !::rightJoystick.isInitialized || !::previewContainer.isInitialized) return
+
+        val letterDir = stateMachine.letterDirection
+        val colorDir = stateMachine.actionDirection
+        // In left-handed mode the letter dial is the physical right joystick
+        leftJoystick.activeDirection = if (stateMachine.leftHandedMode) colorDir else letterDir
+        rightJoystick.activeDirection = if (stateMachine.leftHandedMode) letterDir else colorDir
+
         if (stateMachine.isPanelOpen()) {
             previewCapsule.hide()
             suggestionBar.visibility = View.GONE
             dismissBlockPrompt()
             return
         }
-
-        // In left-handed mode the letter-group dial is the physical right joystick,
-        // and the color dial is the physical left joystick.
-        val isLH = stateMachine.leftHandedMode
-        val letterDir = if (isLH) rightJoystick.activeDirection else leftJoystick.activeDirection
-        val colorDir  = if (isLH) leftJoystick.activeDirection  else rightJoystick.activeDirection
 
         val logicalPreviewDirs = stateMachine.getDirections()
         val visualPreviewDirs = stateMachine.getPreviewDirections()
@@ -796,7 +796,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                 if (charStr.isBlank()) continue
                 val colorHex = if (stateMachine.getDialSectionMode() == DialSectionMode.SIX_SECTION) ColorPalettes.getColorForDirectionHex6(dirForChar, stateMachine.currentPaletteType) else ColorPalettes.getColorForDirectionHex(dirForChar, stateMachine.currentPaletteType)
                 previewChars.add(LivePreviewView.Character(charStr, colorHex))
-                if (dirForChar == colorDir && colorDir != Direction.NONE) {
+                if (dirForChar == stateMachine.activeCharacterDirection) {
                     highlightIndex = previewChars.size - 1
                 }
             }
@@ -822,20 +822,6 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         dismissBlockPrompt()
 
         previewCapsule.show(previewChars, highlightIndex)
-    }
-
-    private fun getLetterJoystick(): JoystickView {
-        return if (stateMachine.leftHandedMode) rightJoystick else leftJoystick
-    }
-
-    private fun syncAssistedLetterLock(letterJoystickIsActivelyDriven: Boolean) {
-        if (stateMachine.inputMode != InputMode.ASSISTED || !::leftJoystick.isInitialized || !::rightJoystick.isInitialized) {
-            return
-        }
-
-        if (!letterJoystickIsActivelyDriven) {
-            getLetterJoystick().setLockedDirection(stateMachine.lockedLeftDir)
-        }
     }
 
     // ==========================================
@@ -1166,11 +1152,10 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             joystickRow.visibility = if (isEmojiMode || isNumpadMode) View.GONE else View.VISIBLE
         }
 
-        if (::leftJoystick.isInitialized) {
-            leftJoystick.resetThumb()
-        }
-        if (::rightJoystick.isInitialized) {
-            rightJoystick.resetThumb()
+        // Not for Shift or Symbols: a finger can still hold a dial then
+        if (isEmojiMode || isNumpadMode) {
+            if (::leftJoystick.isInitialized) leftJoystick.resetThumb()
+            if (::rightJoystick.isInitialized) rightJoystick.resetThumb()
         }
 
         if (isEmojiMode) {
@@ -1317,6 +1302,15 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             dismissBlockPrompt()
             updateLivePreview()
         }
+    }
+    override fun onWindowHidden() {
+        super.onWindowHidden()
+        if (!::stateMachine.isInitialized) return
+        stateMachine.cancelTouch(isLeft = true)
+        stateMachine.cancelTouch(isLeft = false)
+        if (::leftJoystick.isInitialized) leftJoystick.resetThumb()
+        if (::rightJoystick.isInitialized) rightJoystick.resetThumb()
+        updateLivePreview()
     }
     override fun onEvaluateFullscreenMode(): Boolean = false
     override fun onUpdateExtractingVisibility(ei: EditorInfo?) { setExtractViewShown(false) }

@@ -8,7 +8,6 @@ import com.vatoo.erick.shared.ColorPalettes
 import com.vatoo.erick.shared.DialLabelFit
 import com.vatoo.erick.shared.DialSegment
 import com.vatoo.erick.shared.Direction
-import com.vatoo.erick.shared.KeyboardMode
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -27,7 +26,7 @@ internal fun drawRightDial(
     directions: List<Direction>,
     directions6: List<Direction>,
     activeDirection: Direction,
-    keyboardMode: KeyboardMode,
+    actionFor: (Direction) -> Pair<String, String>,
     colorPaletteType: ColorPaletteType,
     activeSegmentPaint: Paint,
     rightSegmentLinePaint: Paint,
@@ -59,11 +58,7 @@ internal fun drawRightDial(
         rightSegmentLinePaint.alpha = if (isInactive) INACTIVE_ALPHA else 255
         canvas.drawArc(dialBounds, startAngle, sweepAngle, true, rightSegmentLinePaint)
 
-        val (iconName, label) = if (sixSectionMode) {
-            getInfoForDirection6(direction, keyboardMode)
-        } else {
-            getInfoForDirection(direction, keyboardMode)
-        }
+        val (iconName, label) = actionFor(direction)
         val centerAngle = startAngle + sweepAngle / 2f
         val angleRad = Math.toRadians(centerAngle.toDouble())
         val contentCenterRadius = baseRadius * 0.66f
@@ -117,10 +112,10 @@ private fun drawRightDialContent(
     val lines = getRightDialLabelLines(label)
     val availableWidth = if (hasIcon) baseRadius * 0.43f else baseRadius * 0.48f
     val availableHeight = if (hasIcon) baseRadius * 0.36f else baseRadius * 0.30f
-    val isBigPunctuation = !hasIcon && lines.size == 1 && lines[0].length == 1 && lines[0][0] in ".,<>"
+    val isCharacter = !hasIcon && lines.size == 1 && lines[0].length == 1
     val textPaint = Paint(labelTextPaint).apply {
         this.color = textColor
-        textSize = if (isBigPunctuation) {
+        textSize = if (isCharacter) {
             minOf(baseRadius * 0.22f, availableHeight)
         } else {
             fittedTextSize(

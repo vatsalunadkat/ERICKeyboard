@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import com.vatoo.erick.shared.ColorPaletteType
 import com.vatoo.erick.shared.ColorPalettes
 import com.vatoo.erick.shared.CustomLayout
+import com.vatoo.erick.shared.DialSectionMode
 import com.vatoo.erick.shared.HapticLevel
 import com.vatoo.erick.shared.HapticType
 import com.vatoo.erick.shared.KeyboardHeightScale
@@ -322,12 +323,14 @@ internal fun MainSettingsContent(
                     }
                 )
 
+                val dialSectionMode = if (sixSectionDial) DialSectionMode.SIX_SECTION else DialSectionMode.EIGHT_SECTION
                 customLayouts.forEach { customLayout ->
+                    val worksWithDials = customLayout.worksWith(dialSectionMode)
                     LayoutRadioOption(
                         title = customLayout.name,
-                        subtitle = t("Custom layout"),
+                        subtitle = t(if (worksWithDials) "Custom layout" else "Custom layouts need 8 sections"),
                         selected = layoutType == PreferencesManager.LAYOUT_CUSTOM && customLayoutId == customLayout.id,
-                        enabled = true,
+                        enabled = worksWithDials,
                         onClick = {
                             scope.launch {
                                 preferencesManager.setCustomLayoutId(customLayout.id)

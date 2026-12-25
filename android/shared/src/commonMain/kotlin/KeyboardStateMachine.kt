@@ -104,6 +104,16 @@ class KeyboardStateMachine(
     var lockedLeftDir = Direction.NONE
         private set
 
+    /** The group of the letter dial that a chord uses now: the held one, or the locked one in One-Handed mode. */
+    val letterDirection: Direction
+        get() = if (leftActiveDir == Direction.NONE && inputMode == InputMode.ASSISTED) lockedLeftDir else leftActiveDir
+
+    /** Where the action dial is held, by touch or by a controller. */
+    val actionDirection: Direction get() = rightActiveDir
+
+    /** The place of the active character in the preview: none while Steady Type or One-Handed waits for both dials to go home. */
+    val activeCharacterDirection: Direction get() = if (isChordExecuted) Direction.NONE else rightActiveDir
+
     // Accelerating backspace state
     private var backspaceRepeatJob: Job? = null
     private var backspaceHoldFired = false  // true if hold-repeat already deleted chars
@@ -140,6 +150,14 @@ class KeyboardStateMachine(
         } else if (actionUp) {
             releaseDirectionalState(InputSource.TOUCH, effectiveIsLeft)
         }
+    }
+
+    /** Ends a touch without typing: for one that the system cancels, or a keyboard that closes. */
+    fun cancelTouch(isLeft: Boolean) {
+        val effectiveIsLeft = getEffectiveSide(isLeft)
+        // On iOS a cancel also follows each normal release: it must not stop a backspace that the other dial holds
+        if (getSourceDirection(InputSource.TOUCH, effectiveIsLeft) != Direction.NONE) cancelBackspaceRepeat()
+        clearSourceDirection(InputSource.TOUCH, effectiveIsLeft)
     }
 
     fun setControllerDeadZone(deadZone: Float) {
@@ -405,14 +423,7 @@ class KeyboardStateMachine(
             return ""
         }
 
-        val effectiveLeft = if (leftActiveDir != Direction.NONE) leftActiveDir
-            else if (inputMode == InputMode.ASSISTED) lockedLeftDir
-            else Direction.NONE
-        return if (effectiveLeft != Direction.NONE && rightActiveDir != Direction.NONE) {
-            processor.getChordResult(effectiveLeft, rightActiveDir, currentMode, currentLayoutType, activeCustomLayout)
-        } else {
-            ""
-        }
+        return processor.getChordResult(letterDirection, activeCharacterDirection, currentMode, currentLayoutType, activeCustomLayout)
     }
 
     fun getCharactersForDirection(dir: Direction): List<String> {
@@ -497,6 +508,10 @@ class KeyboardStateMachine(
             }
         }
 
+        clearSourceDirection(source, isLeft)
+    }
+
+    private fun clearSourceDirection(source: InputSource, isLeft: Boolean) {
         setSourceDirection(source, isLeft, Direction.NONE)
         recomputeActiveDirections()
 

@@ -221,7 +221,12 @@ class KeyboardLogic {
         return charList.getOrNull(index) ?: ""
     }
 
+    /** The custom layout, or null when the dials have another number of sections. */
+    private fun activeCustomLayout(customLayout: CustomLayout?): CustomLayout? =
+        customLayout?.takeIf { it.worksWith(dialSectionMode) }
+
     private fun resolveChordMap(mode: KeyboardMode, layout: LayoutType, customLayout: CustomLayout?): Map<Direction, List<String>> {
+        val activeCustomLayout = activeCustomLayout(customLayout)
         val effectiveLayout = if (layout == LayoutType.EFFICIENCY && !KeyboardLanguageProfiles.supportsEfficiencyLayout(activeLanguage)) {
             LayoutType.LOGICAL
         } else {
@@ -238,9 +243,9 @@ class KeyboardLogic {
 
         if (dialSectionMode == DialSectionMode.SIX_SECTION) {
             return when {
-                effectiveLayout == LayoutType.CUSTOM && customLayout != null -> {
-                    if (mode == KeyboardMode.NORMAL) customLayout.normalChordMap
-                    else customLayout.shiftedChordMap
+                effectiveLayout == LayoutType.CUSTOM && activeCustomLayout != null -> {
+                    if (mode == KeyboardMode.NORMAL) activeCustomLayout.normalChordMap
+                    else activeCustomLayout.shiftedChordMap
                 }
                 effectiveLayout == LayoutType.EFFICIENCY && mode == KeyboardMode.NORMAL -> efficiencyNormalMap6
                 effectiveLayout == LayoutType.EFFICIENCY -> efficiencyShiftedMap6
@@ -251,9 +256,9 @@ class KeyboardLogic {
 
         // 8-section (original)
         return when {
-            effectiveLayout == LayoutType.CUSTOM && customLayout != null -> {
-                if (mode == KeyboardMode.NORMAL) customLayout.normalChordMap
-                else customLayout.shiftedChordMap
+            effectiveLayout == LayoutType.CUSTOM && activeCustomLayout != null -> {
+                if (mode == KeyboardMode.NORMAL) activeCustomLayout.normalChordMap
+                else activeCustomLayout.shiftedChordMap
             }
             effectiveLayout == LayoutType.EFFICIENCY && mode == KeyboardMode.NORMAL -> efficiencyNormalMap
             effectiveLayout == LayoutType.EFFICIENCY -> efficiencyShiftedMap
@@ -305,8 +310,9 @@ class KeyboardLogic {
 
     // Note: Return type is Any because a single swipe may return a character (String) or a command (InputAction)
     fun getSingleSwipeResult(dir: Direction, mode: KeyboardMode, customLayout: CustomLayout? = null): Any? {
-        if (customLayout != null) {
-            val map = if (mode != KeyboardMode.NORMAL) customLayout.singleSwipeShiftedMap else customLayout.singleSwipeNormalMap
+        val activeCustomLayout = activeCustomLayout(customLayout)
+        if (activeCustomLayout != null) {
+            val map = if (mode != KeyboardMode.NORMAL) activeCustomLayout.singleSwipeShiftedMap else activeCustomLayout.singleSwipeNormalMap
             val binding = map[dir] ?: return null
             return when (binding) {
                 is SingleSwipeBinding.Character -> binding.char
@@ -349,6 +355,42 @@ class KeyboardLogic {
             Direction.NW -> InputAction.BACKSPACE
             Direction.N  -> InputAction.TOGGLE_SYMBOLS
             else -> null
+        }
+    }
+
+    /** What the action dial shows for a swipe: the character that it types, or the name of its action. */
+    fun getSingleSwipeLabel(dir: Direction, mode: KeyboardMode, customLayout: CustomLayout? = null): String {
+        return when (val result = getSingleSwipeResult(dir, mode, customLayout)) {
+            is String -> result
+            is InputAction -> getActionLabel(result, mode)
+            else -> ""
+        }
+    }
+
+    private fun getActionLabel(action: InputAction, mode: KeyboardMode): String {
+        val isCaps = mode == KeyboardMode.CAPS_LOCKED
+        val isShifted = isCaps || mode == KeyboardMode.SHIFTED || mode == KeyboardMode.SYMBOLS_SHIFTED
+        val isSymbols = mode == KeyboardMode.SYMBOLS || mode == KeyboardMode.SYMBOLS_SHIFTED
+        return when (action) {
+            InputAction.SPACE -> "Space"
+            InputAction.ENTER -> if (isShifted) "New Line" else "Enter"
+            InputAction.BACKSPACE -> "Backspace"
+            InputAction.DELETE_FORWARD -> "Delete Forward"
+            InputAction.DELETE_WORD -> "Delete Word"
+            // The built-in 6-section dial has no Caps key, so there Shift turns Caps Lock off
+            InputAction.TOGGLE_SHIFT -> if (isCaps && dialSectionMode == DialSectionMode.SIX_SECTION) "Caps Off" else "Shift"
+            InputAction.TOGGLE_CAPS -> if (isCaps) "Caps Off" else "Caps"
+            InputAction.TOGGLE_SYMBOLS -> if (isSymbols) "ABC" else "#+="
+            InputAction.TOGGLE_EMOJI -> "Emoji"
+            InputAction.MOVE_HOME -> "Home"
+            InputAction.MOVE_END -> "End"
+            InputAction.DPAD_UP -> "Move Up"
+            InputAction.DPAD_DOWN -> "Move Down"
+            InputAction.DPAD_LEFT -> "Move Left"
+            InputAction.DPAD_RIGHT -> "Move Right"
+            InputAction.PAGE_UP -> "Page Up"
+            InputAction.PAGE_DOWN -> "Page Down"
+            InputAction.TAB -> "Tab"
         }
     }
 }
