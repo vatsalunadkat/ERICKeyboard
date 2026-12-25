@@ -1579,6 +1579,107 @@ class KeyboardStateMachineTest {
     }
 
     @Test
+    fun aFieldWithoutLearningShowsSuggestionsButLearnsNothing() = runTest {
+        val typeInField = mapOf<String, (KeyboardStateMachine) -> Unit>(
+            "dials" to { typeHello(it); swipeSpace(it); typeA(it); swipeSpace(it) },
+            "enter" to { typeHello(it); rightSwipe(it, x = 0f, y = 100f) },
+            "pad period" to { typeHello(it); it.toggleNumpad(); pressNumpadKeys(it, "."); it.toggleNumpad() },
+            "suggestion" to { it.acceptSuggestion("hello"); it.acceptSuggestion("erick") },
+        )
+        for ((name, type) in typeInField) {
+            val delegate = RecordingDelegate()
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setAutoCapitalizationEnabled(false)
+
+            stateMachine.setFieldAllowsLearning(false)
+            assertEquals(false, stateMachine.isLearningAllowed, name)
+            type(stateMachine)
+            assertTrue(stateMachine.currentSuggestions.isNotEmpty(), name)
+            assertEquals(emptyList(), learnedWords(delegate), name)
+
+            // The next field learns as before, and makes no pair with the text of this one
+            delegate.textBeforeCursor = ""
+            stateMachine.setFieldAllowsLearning(true)
+            assertTrue(stateMachine.isLearningAllowed, name)
+            typeA(stateMachine)
+            swipeSpace(stateMachine)
+            assertEquals("[words]\na\t1\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH), name)
+        }
+    }
+
+    @Test
+    fun wordsAroundAFieldWithoutLearningMakeNoPair() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setAutoCapitalizationEnabled(false)
+        typeHello(stateMachine)
+        swipeSpace(stateMachine)
+
+        stateMachine.setFieldAllowsLearning(false)
+        stateMachine.setFieldAllowsLearning(true)
+        typeA(stateMachine)
+        swipeSpace(stateMachine)
+
+        assertEquals("[words]\na\t1\t0\nhello\t1\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+    }
+
+    @Test
+    fun aFieldWithoutLearningSuggestsTheNextWord() = runTest {
+        val delegate = RecordingDelegate()
+        delegate.storeProfiles(KeyboardLanguage.ENGLISH to "[words]\nhello\t3\t0\nerick\t3\t1\n[bigrams]\nhello\terick\t3\n")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setAutoCapitalizationEnabled(false)
+        val stored = delegate.storedProfile(KeyboardLanguage.ENGLISH)
+
+        stateMachine.setFieldAllowsLearning(false)
+        typeHello(stateMachine)
+        swipeSpace(stateMachine)
+
+        assertEquals("erick", stateMachine.currentSuggestions.first())
+        assertEquals(stored, delegate.storedProfile(KeyboardLanguage.ENGLISH))
+    }
+
+    @Test
+    fun aHalfWordIsNotLearnedAfterAFieldWithoutLearning() = runTest {
+        for (startsAllowed in listOf(false, true)) {
+            val delegate = RecordingDelegate()
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setAutoCapitalizationEnabled(false)
+
+            stateMachine.setFieldAllowsLearning(startsAllowed)
+            typeHello(stateMachine)
+            // The text is still there, as when the same field changes its settings
+            stateMachine.setFieldAllowsLearning(!startsAllowed)
+            assertEquals("hello", stateMachine.getCurrentWordBuffer(), "starts allowed: $startsAllowed")
+            swipeSpace(stateMachine)
+
+            assertEquals(emptyList(), learnedWords(delegate), "starts allowed: $startsAllowed")
+        }
+    }
+
+    @Test
+    fun theSameLearningValueKeepsTheTypedWord() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setAutoCapitalizationEnabled(false)
+
+        typeHello(stateMachine)
+        stateMachine.setFieldAllowsLearning(true)
+        swipeSpace(stateMachine)
+
+        assertEquals(listOf("hello"), learnedWords(delegate))
+    }
+
+    @Test
+    fun aPrivateFieldAllowsNoLearning() = runTest {
+        val stateMachine = KeyboardStateMachine(RecordingDelegate(), this)
+
+        assertTrue(stateMachine.isLearningAllowed)
+        stateMachine.setPrivateField(true)
+        assertEquals(false, stateMachine.isLearningAllowed)
+    }
+
+    @Test
     fun aHalfWordIsNotJoinedWithTextFromAPrivateField() = runTest {
         for (startsPrivate in listOf(false, true)) {
             val delegate = RecordingDelegate()

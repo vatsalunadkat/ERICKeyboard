@@ -832,16 +832,22 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         stateMachine.setBlockedWords(words: words)
     }
 
-    /// iOS shows its own keyboard in these fields, so this is a second lock. A shown password without a content type,
-    /// as on each web page, looks like any other text here.
+    /// iOS shows its own keyboard in these fields, so this is a second lock. A shown password without a content type
+    /// is not one of them: see isAutocorrectionAndSpellCheckingOff. On most web pages it looks like any other text.
     private var isPasswordField: Bool {
         let contentType: UITextContentType? = textDocumentProxy.textContentType ?? nil
         return textDocumentProxy.isSecureTextEntry == true || contentType == .password || contentType == .newPassword
     }
 
-    /// ERICK learns nothing in a password.
+    /// iOS turns both off in a UIKit field that was secure before, so it can be a password that the app shows now.
+    private var isAutocorrectionAndSpellCheckingOff: Bool {
+        textDocumentProxy.autocorrectionType == .no && textDocumentProxy.spellCheckingType == .no
+    }
+
+    /// ERICK learns nothing in a password, or in a field that may show one.
     private func applyPrivateField() {
         stateMachine.setPrivateField(isPrivate: isPasswordField)
+        stateMachine.setFieldAllowsLearning(allowsLearning: !isAutocorrectionAndSpellCheckingOff)
     }
 
     /// A password must not start with a capital that the user did not choose.
@@ -892,7 +898,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         commitText(text: text)
         // iOS does not call textDidChange for the text of the keyboard itself
         stateMachine.refreshCurrentWord()
-        if !stateMachine.isPrivateField {
+        if stateMachine.isLearningAllowed {
             viewModel.recentEmojis = recentEmojisStore.record(text)
         }
         refreshViewState()
