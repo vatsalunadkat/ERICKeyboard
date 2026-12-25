@@ -70,7 +70,7 @@ internal class BackgroundPhotoPicker(val store: BackgroundImageStore, private va
 
     fun remove() {
         hasFailed = false
-        scope.launch { store.remove() }
+        scope.launch { hasFailed = !store.remove() }
     }
 }
 

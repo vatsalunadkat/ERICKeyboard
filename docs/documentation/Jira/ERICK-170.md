@@ -150,6 +150,8 @@ Three other places say that ERICK stores no personal data, and a photo can be pe
 - Line 213, "Data retention and deletion": "does not collect or store any personal data"
 - Lines 234 and 235, "International users": "no personal data is collected, processed, or stored"
 
+The privacy text inside both apps has the same sentence, "Does not store passwords or personal data", in all ten languages. It needs the same change (`MainSettingsContent.kt` on Android, `SettingsView.swift` of the app on iOS). The learned words can also hold personal data, such as names.
+
 ---
 
 ## Out of Scope
