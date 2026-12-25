@@ -385,6 +385,10 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         leftJoystick.colorPaletteType = currentPalette
         rightJoystick.colorPaletteType = currentPalette
 
+        // Android makes new dials after a rotation, and only a change of the mode reaches them later
+        leftJoystick.keyboardMode = stateMachine.currentMode
+        rightJoystick.keyboardMode = stateMachine.currentMode
+
         previewContainer = view.findViewById(R.id.live_preview_container)
         keyboardContentContainer = view.findViewById(R.id.keyboard_content_container)
         keyboardContentContainer.heightScale = keyboardHeightScale
