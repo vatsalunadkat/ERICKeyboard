@@ -12,33 +12,50 @@ class WordPredictionEngine {
     private var wordCount = 0
     // Bigram map: previousWord -> nextWord -> frequency
     private val bigrams = mutableMapOf<String, MutableMap<String, Int>>()
+    // The same pair -> the next word with its capitals: German has "bis morgen", but "guten Morgen"
+    private val nextWordDisplayForms = mutableMapOf<Pair<String, String>, String>()
     private var learned = LearnedProfile()
     // Default suggestions when no context is available
     private var defaultSuggestions = listOf("I", "The", "Hello")
     private var activeDomain: PredictionDomain = PredictionDomain.GENERAL
+    private var isEnglish = true
     // The words of the domain packs are English
-    private var usesDomainPacks = true
-    private val domainPack get() = if (usesDomainPacks) domainPacks[activeDomain] else null
+    private val domainPack get() = if (isEnglish) domainPacks[activeDomain] else null
     private var blockedWords = emptySet<String>()
+    // Words such as the French "l'", which the next word joins
+    private var elisions = emptySet<String>()
+    private var elisionsOfWholeWords = emptySet<String>()
+    private var notAfterElision = emptySet<String>()
 
     // ── Trie data structure ──
 
     private class TrieNode {
         val children = mutableMapOf<Char, TrieNode>()
         var isWord = false
+        // False for a word that ERICK only learned
+        var isInWordList = false
         var frequency = 0
+        // How a suggestion shows the word, when that is not in small letters: a German noun has a capital
+        var displayForm: String? = null
     }
 
     fun insert(word: String, frequency: Int = 1) {
-        if (word.isBlank()) return
-        val lower = word.lowercase().trim()
+        insertNode(word, frequency)?.isInWordList = true
+    }
+
+    private fun insertNode(word: String, frequency: Int): TrieNode? {
+        if (word.isBlank()) return null
+        val text = word.trim()
+        val lower = text.lowercase()
         var node = root
         for (ch in lower) {
             node = node.children.getOrPut(ch) { TrieNode() }
         }
+        if (text != lower) node.displayForm = text
         if (!node.isWord) wordCount++
         node.isWord = true
         node.frequency = maxOf(node.frequency, frequency)
+        return node
     }
 
     fun insertBigram(word: String, nextWord: String, frequency: Int = 1) {
@@ -47,12 +64,13 @@ class WordPredictionEngine {
         if (key.isBlank() || value.isBlank()) return
         val map = bigrams.getOrPut(key) { mutableMapOf() }
         map[value] = maxOf(map[value] ?: 0, frequency)
+        nextWordDisplayForms[key to value] = nextWord.trim()
     }
 
     fun learnWord(word: String, count: Int = 1, userAdded: Boolean = false) {
         val normalized = normalizeWord(word)
         if (normalized.isBlank()) return
-        insert(normalized, frequency = 1)
+        insertNode(normalized, frequency = 1)
         learned.wordCounts[normalized] = (learned.wordCounts[normalized] ?: 0) + count.coerceAtLeast(1)
         if (userAdded) {
             learned.addedWords += normalized
@@ -82,13 +100,43 @@ class WordPredictionEngine {
 
     private fun isBlocked(word: String): Boolean = word.lowercase() in blockedWords
 
-    fun contains(word: String): Boolean {
-        val lower = word.lowercase().trim()
+    fun contains(word: String): Boolean = findNode(word.lowercase().trim())?.isWord == true
+
+    private fun isInWordList(lower: String): Boolean = findNode(lower)?.isInWordList == true
+
+    private fun findNode(lower: String): TrieNode? {
         var node = root
         for (ch in lower) {
-            node = node.children[ch] ?: return false
+            node = node.children[ch] ?: return null
         }
-        return node.isWord
+        return node
+    }
+
+    /** The word with its capitals. A next word of [previousWord] has its own form. */
+    private fun displayForm(lower: String, previousWord: String = ""): String =
+        nextWordDisplayForms[previousWord.lowercase().trim() to lower] ?: findNode(lower)?.displayForm ?: lower
+
+    // ── Elisions ──
+
+    fun isElision(word: String): Boolean = word.lowercase() in elisions
+
+    /** Returns the elision at the start of [word], such as "l'" in "l'maison", or "" when no other word follows it. */
+    fun elisionBefore(word: String): String =
+        word.substring(0, word.indexOf('\'') + 1).takeIf { it != word && isElision(it) }.orEmpty()
+
+    /** Returns the word that ERICK learns: "maison" for "l'maison", but "l'eau", which the word list has as a whole. */
+    fun withoutElision(word: String): String =
+        if (isInWordList(word.lowercase())) word else word.removePrefix(elisionBefore(word))
+
+    /** An elision stands only before the sound of a vowel: "l'école" and "l'homme", but "la maison". */
+    private fun canFollowElision(word: String): Boolean =
+        word.first().lowercaseChar() in STARTS_AFTER_ELISION && word !in notAfterElision
+
+    /** Puts the elision of [typed] in front of each of the [words] that can follow it. */
+    private fun joinToElision(typed: String, words: List<String>): List<String> {
+        val elision = elisionBefore(typed)
+        if (elision in elisionsOfWholeWords) return emptyList()
+        return words.filter(::canFollowElision).map { elision + it }.filterNot { it == typed || isBlocked(it) }
     }
 
     // ── Word completion ──
@@ -97,15 +145,12 @@ class WordPredictionEngine {
      * Returns up to [limit] word completions for the given [prefix],
      * sorted by frequency (descending).
      */
-    fun getCompletions(prefix: String, limit: Int = 3): List<String> {
+    fun getCompletions(prefix: String, limit: Int = 3, previousWord: String = ""): List<String> {
         if (prefix.isBlank()) return emptyList()
         val lower = prefix.lowercase().trim()
 
         // Navigate to prefix node
-        var node = root
-        for (ch in lower) {
-            node = node.children[ch] ?: return emptyList()
-        }
+        val node = findNode(lower) ?: return emptyList()
 
         // Collect all words under this prefix
         val results = mutableListOf<Pair<String, Int>>() // word -> frequency
@@ -117,8 +162,15 @@ class WordPredictionEngine {
                     .thenBy { it.first.length }
                     .thenBy { it.first }
             )
-            .map { it.first }
             .take(limit)
+            .map { displayForm(it.first, previousWord) }
+    }
+
+    /** Completes the word behind an elision, and keeps the elision in front of it. */
+    private fun getCompletionsAfterElision(word: String, limit: Int): List<String> {
+        val elision = elisionBefore(word)
+        if (elision.isEmpty()) return emptyList()
+        return joinToElision(word, getCompletions(word.removePrefix(elision), limit = Int.MAX_VALUE)).take(limit)
     }
 
     private fun collectWords(
@@ -143,7 +195,7 @@ class WordPredictionEngine {
      * Levenshtein edit distance (max distance = [maxDistance]).
      * Only returns corrections that are different from the input word.
      */
-    fun getCorrections(word: String, limit: Int = 3, maxDistance: Int = 2): List<String> {
+    fun getCorrections(word: String, limit: Int = 3, maxDistance: Int = 2, previousWord: String = ""): List<String> {
         if (word.isBlank()) return emptyList()
         val lower = word.lowercase().trim()
 
@@ -163,6 +215,7 @@ class WordPredictionEngine {
             .map { it.first }
             .filter { it != lower }
             .take(limit)
+            .map { displayForm(it, previousWord) }
     }
 
     private fun collectCorrectionCandidates(
@@ -196,18 +249,23 @@ class WordPredictionEngine {
      * Returns up to [limit] suggestions for the current word.
      * Prioritizes exact-prefix completions, then fills with corrections.
      * Works with any prefix length including single characters.
+     * The [previousWord] only decides the capitals: "guten Morgen", but "bis morgen".
      */
-    fun getSuggestions(currentWord: String, limit: Int = 3): List<String> {
+    fun getSuggestions(currentWord: String, limit: Int = 3, previousWord: String = ""): List<String> {
         if (currentWord.isBlank()) return emptyList()
         val lower = currentWord.lowercase().trim()
 
-        val completions = getCompletions(lower, limit)
+        val completions = getCompletions(lower, limit, previousWord).ifEmpty { getCompletionsAfterElision(lower, limit) }
         if (completions.size >= limit) return completions
 
         // Fill remaining slots with corrections (only for 2+ char words)
         if (lower.length >= 2) {
             val completionSet = completions.toSet()
-            val corrections = getCorrections(lower, limit, maxDistance = 1)
+            val elision = elisionBefore(lower)
+            val correctionsAfterElision = if (elision.isEmpty() || contains(lower)) emptyList()
+            else joinToElision(lower, getCorrections(lower.removePrefix(elision), limit, maxDistance = 1))
+            val corrections = (getCorrections(lower, limit, maxDistance = 1, previousWord) + correctionsAfterElision)
+                .distinct()
                 .filter { it !in completionSet && it != lower }
             return (completions + corrections).take(limit)
         }
@@ -235,8 +293,8 @@ class WordPredictionEngine {
         if (combined.isEmpty()) return getDefaultSuggestions(limit)
         return combined.entries
             .sortedByDescending { it.value }
-            .map { it.key }
             .take(limit)
+            .map { displayForm(it.key, previousWord) }
     }
 
     /**
@@ -256,7 +314,7 @@ class WordPredictionEngine {
 
     fun importLearnedProfile(serializedProfile: String) {
         learned = LearnedProfile.parse(serializedProfile)
-        learned.wordCounts.keys.forEach { insert(it, frequency = 1) }
+        learned.wordCounts.keys.forEach { insertNode(it, frequency = 1) }
     }
 
     private fun normalizeWord(word: String): String {
@@ -265,7 +323,9 @@ class WordPredictionEngine {
 
     private fun scoreWordCandidate(word: String, baseFrequency: Int, exactMatch: Boolean): Int {
         val learnedFrequency = learned.wordCounts[word] ?: 0
-        val userBoost = if (word in learned.addedWords) 50_000 else 0
+        // The lists of the other languages were short before, so old profiles have most common words as added
+        val countsAsAdded = isEnglish || !isInWordList(withoutElision(word))
+        val userBoost = if (word in learned.addedWords && countsAsAdded) 50_000 else 0
         val exactBoost = if (exactMatch) 20_000 else 0
         val domainBoost = domainPack?.wordBoosts?.get(word) ?: 0
         return exactBoost + userBoost + domainBoost + (learnedFrequency * 1_000) + baseFrequency
@@ -317,6 +377,9 @@ class WordPredictionEngine {
     // ── Built-in dictionary ──
 
     companion object {
+        // An "h" is silent in these words. French also has "l'y" and "d'y".
+        private const val STARTS_AFTER_ELISION = "aàâäeéèêëiîïíoôöóuùûühyœæ"
+
         private data class DomainPack(
             val defaultSuggestions: List<String>,
             val wordBoosts: Map<String, Int>,
@@ -416,11 +479,13 @@ class WordPredictionEngine {
          */
         fun createWithDefaultDictionary(language: KeyboardLanguage = KeyboardLanguage.ENGLISH): WordPredictionEngine {
             val engine = WordPredictionEngine()
-            if (language == KeyboardLanguage.ENGLISH) {
+            val words = LanguageWords.of(language)
+            if (words == null) {
                 loadDefaultDictionary(engine)
             } else {
-                engine.usesDomainPacks = false
-                loadLanguageResources(engine, KeyboardLanguageProfiles.profile(language))
+                engine.isEnglish = false
+                loadLanguageResources(engine, words)
+                engine.defaultSuggestions = KeyboardLanguageProfiles.profile(language).defaultSuggestions
             }
             return engine
         }
@@ -574,16 +639,18 @@ class WordPredictionEngine {
             engine.defaultSuggestions = listOf("I", "The", "Hello")
         }
 
-        private fun loadLanguageResources(engine: WordPredictionEngine, profile: KeyboardLanguageProfile) {
-            profile.dictionaryWords.forEach { (word, frequency) ->
+        private fun loadLanguageResources(engine: WordPredictionEngine, words: LanguageWords) {
+            engine.elisions = words.elisions()
+            engine.elisionsOfWholeWords = words.elisionsOfWholeWords()
+            engine.notAfterElision = words.notAfterElision()
+            words.frequencies().forEach { (word, frequency) ->
                 engine.insert(word, frequency)
             }
-            profile.bigrams.forEach { (word, nextWords) ->
+            words.nextWords().forEach { (word, nextWords) ->
                 nextWords.forEach { (nextWord, frequency) ->
                     engine.insertBigram(word, nextWord, frequency)
                 }
             }
-            engine.defaultSuggestions = profile.defaultSuggestions
         }
 
         private fun loadDomainVocabulary(engine: WordPredictionEngine) {

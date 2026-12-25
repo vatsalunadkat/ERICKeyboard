@@ -978,7 +978,7 @@ class KeyboardStateMachine(
         if (prefix.isNotEmpty()) {
             // Currently typing a word — show completions/corrections
             isNextWordMode = false
-            currentSuggestions = predictor.getSuggestions(prefix, limit = 3)
+            currentSuggestions = predictor.getSuggestions(prefix, limit = 3, previousWord = lastCompletedWord)
         } else {
             // Buffer is empty — show next-word predictions or defaults
             isNextWordMode = true
@@ -1002,7 +1002,9 @@ class KeyboardStateMachine(
         val isWordBeforeCursor = textBeforeCursor.endsWith(wordBuffer)
         val charsToDelete = if (isWordBeforeCursor) wordBuffer.length else 0
         val leadingText = if (charsToDelete == 0 && shouldPrependSpaceBeforeSuggestion(textBeforeCursor)) " " else ""
-        val needsTrailingSpace = if (charsToDelete > 0) {
+        val needsTrailingSpace = if (predictor.isElision(suggestion)) {
+            false
+        } else if (charsToDelete > 0) {
             shouldAppendTrailingSpace(textAfterCursor)
         } else {
             // A new word must not join the word behind the cursor
@@ -1014,7 +1016,9 @@ class KeyboardStateMachine(
         lastCommit = null
         // The word before belongs to another place, so it makes no pair with this one
         if (!isWordBeforeCursor) lastCompletedWord = ""
-        finalizeCommittedWord(suggestion, boost = 2)
+        // "l'" and "heure" are one word in the text
+        val word = if (charsToDelete == 0 && leadingText.isEmpty()) elisionAtEnd(textBeforeCursor) + suggestion else suggestion
+        finalizeCommittedWord(word, boost = 2)
         clearWordBuffer()
         acceptedWord = newTextBeforeCursor.takeLastWhile(::isWordCharacter)
         // After accepting, show next-word predictions for the accepted word
@@ -1022,7 +1026,7 @@ class KeyboardStateMachine(
             suppressSuggestions()
         } else {
             isNextWordMode = true
-            currentSuggestions = predictor.getNextWordSuggestions(suggestion, limit = 3)
+            currentSuggestions = predictor.getNextWordSuggestions(normalizeWord(word), limit = 3)
             delegate.onSuggestionsUpdated(currentSuggestions)
         }
         updateAutoCapitalizationFromContext(newTextBeforeCursor, allowTerminalPunctuation = false)
@@ -1036,7 +1040,8 @@ class KeyboardStateMachine(
 
     private fun finalizeCommittedWord(word: String, boost: Int = 1) {
         if (isPrivateField) return
-        val normalizedWord = normalizeWord(word)
+        val joinedWord = wordCharactersOf(word)
+        val normalizedWord = predictor.withoutElision(joinedWord)
         if (normalizedWord.isBlank()) return
         if (!isLearningAllowed) {
             lastCompletedWord = normalizedWord
@@ -1055,7 +1060,11 @@ class KeyboardStateMachine(
         }
         val isNewWord = !predictor.contains(normalizedWord)
         predictor.learnWord(normalizedWord, count = boost, userAdded = isNewWord)
-        if (lastCompletedWord.isNotBlank() && isLastWordTyped) {
+        val elision = predictor.elisionBefore(joinedWord)
+        if (normalizedWord != joinedWord) {
+            // The elision is the word before this one. Both words of a pair must be learned words.
+            if (predictor.hasLearned(elision)) predictor.learnBigram(elision, normalizedWord, count = boost)
+        } else if (lastCompletedWord.isNotBlank() && lastCompletedWord != elision && isLastWordTyped) {
             predictor.learnBigram(lastCompletedWord, normalizedWord, count = boost)
         }
         lastCompletedWord = normalizedWord
@@ -1094,15 +1103,25 @@ class KeyboardStateMachine(
             it.importLearnedProfile(predictionProfilesByLanguage[currentLanguage].orEmpty())
         }
 
-    private fun normalizeWord(word: String): String {
-        return word.lowercase().trim().filter { isWordCharacter(it) }
-    }
+    /** The word as the predictor learns it. */
+    private fun normalizeWord(word: String): String = predictor.withoutElision(wordCharactersOf(word))
+
+    private fun wordCharactersOf(word: String): String = word.lowercase().trim().filter { isWordCharacter(it) }
+
+    /** The elision before the cursor. An opening quote can stand before it. */
+    private fun elisionAtEnd(text: String): String =
+        text.takeLastWhile(::isWordCharacter).trimStart('\'').takeIf(predictor::isElision).orEmpty()
 
     private fun shouldPrependSpaceBeforeSuggestion(textBeforeCursor: String): Boolean {
         if (textBeforeCursor.isEmpty()) return false
         val lastChar = textBeforeCursor.last()
         if (lastChar.isWhitespace()) return false
-        return lastChar !in listOf('(', '[', '{', '\n', '\t', '"', '\'')
+        if (lastChar == '\'') {
+            // An opening quote stands alone. Other words that end in an apostrophe, such as "po'", get a space.
+            val isQuote = textBeforeCursor.takeLastWhile(::isWordCharacter).all { it == '\'' }
+            return !isQuote && elisionAtEnd(textBeforeCursor).isEmpty()
+        }
+        return lastChar !in listOf('(', '[', '{', '\n', '\t', '"')
     }
 
     private fun shouldAppendTrailingSpace(textAfterCursor: String): Boolean {

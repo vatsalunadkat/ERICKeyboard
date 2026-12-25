@@ -5,9 +5,7 @@ data class KeyboardLanguageProfile(
     val languageCode: String,
     val logical8Extras: List<String> = emptyList(),
     val symbols6Extras: List<String> = emptyList(),
-    val defaultSuggestions: List<String> = emptyList(),
-    val dictionaryWords: Map<String, Int> = emptyMap(),
-    val bigrams: Map<String, List<Pair<String, Int>>> = emptyMap()
+    val defaultSuggestions: List<String> = emptyList()
 )
 
 object KeyboardLanguageProfiles {
@@ -64,152 +62,64 @@ object KeyboardLanguageProfiles {
             languageCode = "es",
             logical8Extras = listOf("á", "é", "í", "ó", "ú", "ü", "ñ", "¿", "¡"),
             symbols6Extras = listOf("á", "é", "í", "ó", "ú", "ü", "ñ", "¿", "¡"),
-            defaultSuggestions = listOf("Hola", "Gracias", "Quiero"),
-            dictionaryWords = weightedDictionary(
-                1000 to listOf("hola", "gracias", "yo", "tú", "usted", "que", "como", "por", "favor", "sí", "no"),
-                600 to listOf("quiero", "tengo", "bien", "dónde", "cuándo", "mañana", "niño", "niña", "años", "está", "estás", "día")
-            ),
-            bigrams = mapOf(
-                "yo" to listOf("soy" to 900, "quiero" to 800, "tengo" to 700),
-                "por" to listOf("favor" to 1000),
-                "gracias" to listOf("por" to 800),
-                "buenos" to listOf("días" to 900),
-                "cómo" to listOf("estás" to 900)
-            )
+            defaultSuggestions = listOf("Hola", "Gracias", "Quiero")
         ),
+        // The Brazilian variant: "você", "celular", "trem", "ônibus"
         KeyboardLanguage.PORTUGUESE to KeyboardLanguageProfile(
             displayName = "Portuguese",
             languageCode = "pt",
             logical8Extras = listOf("á", "à", "â", "ã", "ç", "é", "ê", "í", "ó", "ô", "õ", "ú"),
             symbols6Extras = listOf("á", "à", "â", "ã", "ç", "é", "ê", "í", "ó", "ô", "õ", "ú"),
-            defaultSuggestions = listOf("Olá", "Obrigado", "Quero"),
-            dictionaryWords = weightedDictionary(
-                1000 to listOf("olá", "obrigado", "eu", "você", "que", "como", "por", "favor", "sim", "não"),
-                600 to listOf("quero", "tenho", "bem", "onde", "quando", "amanhã", "ação", "coração", "está", "dias", "gosto")
-            ),
-            bigrams = mapOf(
-                "eu" to listOf("sou" to 900, "quero" to 850, "tenho" to 800),
-                "por" to listOf("favor" to 1000),
-                "bom" to listOf("dia" to 900),
-                "boa" to listOf("noite" to 900),
-                "como" to listOf("vai" to 700)
-            )
+            defaultSuggestions = listOf("Olá", "Obrigado", "Quero")
         ),
         KeyboardLanguage.FRENCH to KeyboardLanguageProfile(
             displayName = "French",
             languageCode = "fr",
             logical8Extras = listOf("à", "â", "é", "è", "ê", "ë", "î", "ï", "ô", "ù", "û", "ü", "ç"),
             symbols6Extras = listOf("à", "â", "é", "è", "ê", "ë", "î", "ï", "ô", "ù", "û", "ü", "ç"),
-            defaultSuggestions = listOf("Bonjour", "Merci", "Je"),
-            dictionaryWords = weightedDictionary(
-                1000 to listOf("bonjour", "merci", "je", "tu", "vous", "nous", "que", "comment", "oui", "non"),
-                600 to listOf("où", "quand", "être", "avoir", "déjà", "très", "garçon", "ça", "avec", "pour", "bonjour", "soir")
-            ),
-            bigrams = mapOf(
-                "je" to listOf("suis" to 900, "veux" to 800, "vais" to 700),
-                "tu" to listOf("es" to 900),
-                "merci" to listOf("beaucoup" to 850),
-                "bon" to listOf("jour" to 650),
-                "à" to listOf("bientôt" to 750)
-            )
+            defaultSuggestions = listOf("Bonjour", "Merci", "Je")
         ),
         KeyboardLanguage.GERMAN to KeyboardLanguageProfile(
             displayName = "German",
             languageCode = "de",
             logical8Extras = listOf("ä", "ö", "ü", "ß"),
             symbols6Extras = listOf("ä", "ö", "ü", "ß"),
-            defaultSuggestions = listOf("Hallo", "Danke", "Ich"),
-            dictionaryWords = weightedDictionary(
-                1000 to listOf("hallo", "danke", "ich", "du", "wir", "sie", "ja", "nein", "bitte", "ist"),
-                600 to listOf("guten", "tag", "schön", "groß", "straße", "über", "für", "nicht", "bin", "morgen", "abend")
-            ),
-            bigrams = mapOf(
-                "ich" to listOf("bin" to 950, "habe" to 850),
-                "du" to listOf("bist" to 900),
-                "guten" to listOf("tag" to 1000, "morgen" to 900),
-                "wie" to listOf("geht" to 850)
-            )
+            defaultSuggestions = listOf("Hallo", "Danke", "Ich")
         ),
         KeyboardLanguage.ITALIAN to KeyboardLanguageProfile(
             displayName = "Italian",
             languageCode = "it",
             logical8Extras = listOf("à", "è", "é", "ì", "ò", "ù"),
             symbols6Extras = listOf("à", "è", "é", "ì", "ò", "ù"),
-            defaultSuggestions = listOf("Ciao", "Grazie", "Io"),
-            dictionaryWords = weightedDictionary(
-                1000 to listOf("ciao", "grazie", "io", "tu", "noi", "loro", "che", "come", "sì", "no"),
-                600 to listOf("dove", "quando", "perché", "già", "più", "città", "sarà", "essere", "avere", "bene", "oggi")
-            ),
-            bigrams = mapOf(
-                "io" to listOf("sono" to 950, "voglio" to 850),
-                "come" to listOf("stai" to 900),
-                "grazie" to listOf("mille" to 800),
-                "buon" to listOf("giorno" to 900)
-            )
+            defaultSuggestions = listOf("Ciao", "Grazie", "Io")
         ),
         KeyboardLanguage.NORWEGIAN_BOKMAL to KeyboardLanguageProfile(
             displayName = "Norwegian Bokmal",
             languageCode = "nb",
             logical8Extras = listOf("æ", "ø", "å"),
             symbols6Extras = listOf("æ", "ø", "å"),
-            defaultSuggestions = listOf("Hei", "Takk", "Jeg"),
-            dictionaryWords = weightedDictionary(
-                1000 to listOf("hei", "takk", "jeg", "du", "vi", "de", "ja", "nei", "hvor", "når"),
-                600 to listOf("hvordan", "god", "morgen", "kveld", "språk", "år", "åpne", "gjøre", "blå", "vær")
-            ),
-            bigrams = mapOf(
-                "jeg" to listOf("er" to 950, "har" to 850),
-                "god" to listOf("morgen" to 900, "kveld" to 800),
-                "takk" to listOf("for" to 750)
-            )
+            defaultSuggestions = listOf("Hei", "Takk", "Jeg")
         ),
         KeyboardLanguage.DANISH to KeyboardLanguageProfile(
             displayName = "Danish",
             languageCode = "da",
             logical8Extras = listOf("æ", "ø", "å"),
             symbols6Extras = listOf("æ", "ø", "å"),
-            defaultSuggestions = listOf("Hej", "Tak", "Jeg"),
-            dictionaryWords = weightedDictionary(
-                1000 to listOf("hej", "tak", "jeg", "du", "vi", "de", "ja", "nej", "hvor", "når"),
-                600 to listOf("hvordan", "god", "morgen", "aften", "smør", "år", "åbne", "gøre", "blå", "sprog")
-            ),
-            bigrams = mapOf(
-                "jeg" to listOf("er" to 950, "har" to 850),
-                "god" to listOf("morgen" to 900),
-                "tak" to listOf("for" to 750)
-            )
+            defaultSuggestions = listOf("Hej", "Tak", "Jeg")
         ),
         KeyboardLanguage.SWEDISH to KeyboardLanguageProfile(
             displayName = "Swedish",
             languageCode = "sv",
             logical8Extras = listOf("å", "ä", "ö"),
             symbols6Extras = listOf("å", "ä", "ö"),
-            defaultSuggestions = listOf("Hej", "Tack", "Jag"),
-            dictionaryWords = weightedDictionary(
-                1000 to listOf("hej", "tack", "jag", "du", "vi", "de", "ja", "nej", "var", "när"),
-                600 to listOf("hur", "god", "morgon", "kväll", "språk", "år", "göra", "blå", "vän", "snäll")
-            ),
-            bigrams = mapOf(
-                "jag" to listOf("är" to 950, "har" to 850),
-                "god" to listOf("morgon" to 900),
-                "tack" to listOf("så" to 700)
-            )
+            defaultSuggestions = listOf("Hej", "Tack", "Jag")
         ),
         KeyboardLanguage.FINNISH to KeyboardLanguageProfile(
             displayName = "Finnish",
             languageCode = "fi",
             logical8Extras = listOf("ä", "ö"),
             symbols6Extras = listOf("ä", "ö"),
-            defaultSuggestions = listOf("Hei", "Kiitos", "Minä"),
-            dictionaryWords = weightedDictionary(
-                1000 to listOf("hei", "kiitos", "minä", "sinä", "me", "he", "kyllä", "ei", "missä", "milloin"),
-                600 to listOf("hyvää", "päivää", "yötä", "työ", "sää", "käsi", "tehdä", "olla", "ystävä", "kieli")
-            ),
-            bigrams = mapOf(
-                "minä" to listOf("olen" to 950),
-                "hyvää" to listOf("päivää" to 900),
-                "kiitos" to listOf("paljon" to 800)
-            )
+            defaultSuggestions = listOf("Hei", "Kiitos", "Minä")
         )
     )
 
@@ -255,16 +165,6 @@ object KeyboardLanguageProfiles {
         return when (value) {
             "ß" -> "ẞ"
             else -> if (value.any { it.isLetter() }) value.uppercase() else value
-        }
-    }
-
-    private fun weightedDictionary(vararg groups: Pair<Int, List<String>>): Map<String, Int> {
-        return buildMap {
-            groups.forEach { (frequency, words) ->
-                words.forEach { word ->
-                    put(word, frequency)
-                }
-            }
         }
     }
 }

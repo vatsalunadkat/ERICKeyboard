@@ -376,6 +376,186 @@ class KeyboardStateMachineTest {
     }
 
     @Test
+    fun wordsLearnedInOneLanguageDoNotAppearInAnother() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        val learnedWords = KeyboardLanguage.entries.associateWith { "qqq${'a' + it.ordinal}" }
+        for ((language, word) in learnedWords) {
+            stateMachine.setKeyboardLanguage(language)
+            stateMachine.acceptSuggestion(word)
+        }
+
+        delegate.textBeforeCursor = "qqq"
+        for ((language, word) in learnedWords) {
+            stateMachine.setKeyboardLanguage(language)
+            stateMachine.refreshCurrentWord()
+            assertEquals(listOf(word), stateMachine.currentSuggestions, "$language")
+        }
+    }
+
+    @Test
+    fun aGermanNounKeepsItsCapitalAfterItIsLearned() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "stra")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.GERMAN)
+        assertEquals("Straße", stateMachine.currentSuggestions.first())
+
+        delegate.tapSuggestion(stateMachine, "Straße")
+
+        assertEquals("Straße ", delegate.textBeforeCursor)
+        assertEquals("[words]\nstraße\t2\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.GERMAN))
+        delegate.textBeforeCursor = "stra"
+        stateMachine.refreshCurrentWord()
+        assertEquals("Straße", stateMachine.currentSuggestions.first())
+    }
+
+    @Test
+    fun theNextWordJoinsAnElision() = runTest {
+        val cases = listOf(
+            Triple(KeyboardLanguage.FRENCH, listOf("l'", "heure"), "l'heure"),
+            Triple(KeyboardLanguage.FRENCH, listOf("c'est", "bon"), "c'est bon"),
+            Triple(KeyboardLanguage.ITALIAN, listOf("dell'", "anno"), "dell'anno"),
+            Triple(KeyboardLanguage.ITALIAN, listOf("un", "po'", "Ciao"), "un po' Ciao"),
+            Triple(KeyboardLanguage.ITALIAN, listOf("va'", "a"), "va' a"),
+            Triple(KeyboardLanguage.ENGLISH, listOf("dogs'", "I"), "dogs' I")
+        )
+        for ((language, words, text) in cases) {
+            val delegate = RecordingDelegate()
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setKeyboardLanguage(language)
+
+            words.forEach { delegate.tapSuggestion(stateMachine, it) }
+
+            assertEquals(text, delegate.textBeforeCursor, "$language")
+        }
+    }
+
+    @Test
+    fun theNextWordJoinsAnElisionBehindAnOpeningQuote() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.FRENCH)
+        delegate.textBeforeCursor = "'"
+
+        delegate.tapSuggestion(stateMachine, "l'")
+        delegate.tapSuggestion(stateMachine, "heure")
+
+        assertEquals("'l'heure", delegate.textBeforeCursor)
+        assertTrue("l'heure\t" in delegate.storedProfile(KeyboardLanguage.FRENCH))
+    }
+
+    @Test
+    fun onlyAnElisionGetsNoSpaceWhenItReplacesTheTypedLetters() = runTest {
+        val cases = listOf(
+            Triple(KeyboardLanguage.FRENCH, "l'", "l'"),
+            Triple(KeyboardLanguage.ITALIAN, "dell'", "dell'"),
+            Triple(KeyboardLanguage.ITALIAN, "po'", "po' "),
+            Triple(KeyboardLanguage.ITALIAN, "va'", "va' "),
+            Triple(KeyboardLanguage.ENGLISH, "dogs'", "dogs' ")
+        )
+        for ((language, word, textAfterTap) in cases) {
+            val delegate = RecordingDelegate(textBeforeCursor = word.take(1))
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setKeyboardLanguage(language)
+            stateMachine.refreshCurrentWord()
+
+            delegate.tapSuggestion(stateMachine, word)
+
+            assertEquals(textAfterTap, delegate.textBeforeCursor, "$language")
+        }
+    }
+
+    @Test
+    fun aWordInQuotesGetsNoSpaceBeforeIt() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "say '")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+
+        delegate.tapSuggestion(stateMachine, "hello")
+
+        assertEquals("say 'hello", delegate.textBeforeCursor)
+    }
+
+    @Test
+    fun theWordAfterAnElisionIsLearnedWithoutIt() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.FRENCH)
+        delegate.tapSuggestion(stateMachine, "l'")
+        typeWord(stateMachine, "hist")
+        assertTrue("l'histoire" in stateMachine.currentSuggestions)
+
+        typeWord(stateMachine, "oire")
+        swipeSpace(stateMachine)
+
+        assertEquals("l'histoire ", delegate.textBeforeCursor)
+        assertEquals(
+            "[words]\nhistoire\t1\t0\nl'\t2\t0\n[bigrams]\nl'\thistoire\t1\n",
+            delegate.storedProfile(KeyboardLanguage.FRENCH)
+        )
+    }
+
+    @Test
+    fun aTappedWordAfterAnElisionIsLearnedWithoutIt() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "l'hist")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.FRENCH)
+
+        delegate.tapSuggestion(stateMachine, "l'histoire")
+
+        assertEquals("l'histoire ", delegate.textBeforeCursor)
+        assertEquals(
+            "[words]\nhistoire\t2\t0\n[bigrams]\n",
+            delegate.storedProfile(KeyboardLanguage.FRENCH)
+        )
+    }
+
+    @Test
+    fun anElisionAndTheNextWordCountAsTheWordOfTheList() = runTest {
+        for (typed in listOf(false, true)) {
+            val delegate = RecordingDelegate()
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setKeyboardLanguage(KeyboardLanguage.FRENCH)
+            delegate.tapSuggestion(stateMachine, "j'")
+
+            if (typed) {
+                typeWord(stateMachine, "ai")
+                swipeSpace(stateMachine)
+            } else {
+                delegate.tapSuggestion(stateMachine, "ai")
+            }
+
+            assertEquals(listOf("besoin", "pas", "envie"), stateMachine.currentSuggestions, "typed: $typed")
+            assertTrue("j'ai\t" in delegate.storedProfile(KeyboardLanguage.FRENCH))
+        }
+    }
+
+    @Test
+    fun aGermanWordTakesTheCapitalThatFitsTheWordBefore() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.GERMAN)
+        typeWord(stateMachine, "guten")
+        swipeSpace(stateMachine)
+        typeWord(stateMachine, "mor")
+        assertEquals("Morgen", stateMachine.currentSuggestions.first())
+    }
+
+    /** Types [word] with the chords of the logical layout. */
+    private fun typeWord(stateMachine: KeyboardStateMachine, word: String) {
+        val logic = KeyboardLogic()
+        val places = KeyboardLogic.directions8.zip(
+            listOf(0f to -100f, 100f to -100f, 100f to 0f, 100f to 100f, 0f to 100f, -100f to 100f, -100f to 0f, -100f to -100f)
+        )
+        val chords = word.map { letter ->
+            places.firstNotNullOf { (left, leftPlace) ->
+                places.firstOrNull { (right, _) -> logic.getChordResult(left, right, KeyboardMode.NORMAL) == "$letter" }
+                    ?.let { leftPlace to it.second }
+            }
+        }
+        typeChords(stateMachine, chords) {}
+    }
+
+    @Test
     fun backspaceHoldStartsRepeatingAfterDelay() = runTest {
         val delegate = RecordingDelegate()
         val stateMachine = KeyboardStateMachine(delegate, this)
@@ -1415,7 +1595,7 @@ class KeyboardStateMachineTest {
         val stateMachine = KeyboardStateMachine(delegate, this)
         stateMachine.setKeyboardLanguage(KeyboardLanguage.SPANISH)
         stateMachine.setPredictionDomain(PredictionDomain.GAMING)
-        stateMachine.setBlockedWords(setOf("erizo", "match"))
+        stateMachine.setBlockedWords(setOf("erizo", "era", "match"))
         assertEquals(emptyList(), stateMachine.currentSuggestions)
 
         delegate.storeProfiles(KeyboardLanguage.SPANISH to "[words]\nerick\t2\t1\nerizo\t9\t1\n[bigrams]\n")
@@ -1551,7 +1731,7 @@ class KeyboardStateMachineTest {
         assertEquals("a", stateMachine.getCurrentWordBuffer())
         swipeSpace(stateMachine)
 
-        assertEquals("[words]\na\t1\t1\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.SPANISH))
+        assertEquals("[words]\na\t1\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.SPANISH))
         assertEquals("[words]\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
     }
 

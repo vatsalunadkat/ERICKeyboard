@@ -574,6 +574,7 @@ Located in `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt`
 - **Default Suggestions**: Common sentence starters ("I", "The", "Hello") when no context is available
 - **Domain Packs**: Extra English words for a prediction domain. Other languages do not use them
 - **~700 Word Dictionary**: 4 frequency tiers (ultra-common 1000, common 500, everyday 200, extended 100)
+- **Words of the other languages**: `words/` has one file for each language, with the same 4 tiers and the next words. A word stands there as a suggestion shows it, for example the German "Straße"; matching, blocking and learning use small letters
 
 **Key Methods**:
 - `getSuggestions(currentWord, limit)`: Completions + corrections for a partial word
@@ -1096,6 +1097,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/shared/src/commonMain/kotlin/NumpadLayout.kt` - Pages, rows and keys of the number pad
 - `android/shared/src/commonMain/kotlin/EmojiCatalogPayload.kt` - Shared Unicode/CLDR emoji payload bridge used by Android and iOS
 - `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt` - Trie, bigrams, autocorrect
+- `android/shared/src/commonMain/kotlin/words/` - The words and next words of each language except English
 - `android/shared/src/commonMain/kotlin/WordBlocklist.kt` - How a blocked word is normalized
 - `android/shared/src/commonMain/kotlin/WordText.kt` - What counts as one word
 - `android/shared/src/commonMain/kotlin/LearnedProfile.kt` - The learned words and word pairs of one language, and their stored text
