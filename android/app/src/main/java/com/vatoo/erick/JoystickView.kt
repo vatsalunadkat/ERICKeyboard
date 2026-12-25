@@ -9,6 +9,7 @@ import android.util.AttributeSet
 import android.view.View
 import com.vatoo.erick.shared.ColorPaletteType
 import com.vatoo.erick.shared.ColorPalettes
+import com.vatoo.erick.shared.CustomLayout
 import com.vatoo.erick.shared.DialSizePreset
 import com.vatoo.erick.shared.Direction
 import com.vatoo.erick.shared.KeyboardLanguage
@@ -83,15 +84,7 @@ class JoystickView @JvmOverloads constructor(
                 invalidate()
             }
         }
-    var customCharsNormal: Map<Direction, List<String>>? = null
-        set(value) {
-            if (field != value) {
-                field = value
-                letters = null
-                invalidate()
-            }
-        }
-    var customCharsShifted: Map<Direction, List<String>>? = null
+    var customLayout: CustomLayout? = null
         set(value) {
             if (field != value) {
                 field = value
@@ -406,8 +399,7 @@ class JoystickView @JvmOverloads constructor(
         language = keyboardLanguage,
         mode = keyboardMode,
         layout = layoutType,
-        customNormal = customCharsNormal,
-        customShifted = customCharsShifted
+        customLayout = customLayout
     ).also { letters = it }
 
     fun updateThumb(dx: Float, dy: Float) {
