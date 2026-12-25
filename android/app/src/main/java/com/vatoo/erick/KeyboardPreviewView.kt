@@ -126,8 +126,8 @@ internal class KeyboardPreviewView(context: Context) : LinearLayout(context) {
             joystick.colorPaletteType = newStyle.paletteType
             joystick.sixSectionMode = newStyle.sixSectionMode
             joystick.layoutType = newStyle.layoutType
-            joystick.customCharsNormal = newStyle.customLayout?.normalChordMap
-            joystick.customCharsShifted = newStyle.customLayout?.shiftedChordMap
+            joystick.keyboardLanguage = newStyle.language
+            joystick.customLayout = newStyle.customLayout
             joystick.labelSize = newStyle.labelSize
             joystick.dialSize = newStyle.dialSize
             joystick.highEmphasis = newStyle.highEmphasis

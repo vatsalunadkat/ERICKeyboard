@@ -154,27 +154,12 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             stateMachine.setLayoutType(layoutType)
             if (layoutType == LayoutType.CUSTOM && customId.isNotEmpty()) {
                 customLayoutManager.loadAll()  // Reload in case layouts were edited in settings
-                val cl = customLayoutManager.getById(customId)
-                stateMachine.activeCustomLayout = cl
-                if (::leftJoystick.isInitialized) {
-                    leftJoystick.customCharsNormal = cl?.normalChordMap
-                    leftJoystick.customCharsShifted = cl?.shiftedChordMap
-                }
-                if (::rightJoystick.isInitialized) {
-                    rightJoystick.customCharsNormal = cl?.normalChordMap
-                    rightJoystick.customCharsShifted = cl?.shiftedChordMap
-                }
+                stateMachine.activeCustomLayout = customLayoutManager.getById(customId)
             } else {
                 stateMachine.activeCustomLayout = null
-                if (::leftJoystick.isInitialized) {
-                    leftJoystick.customCharsNormal = null
-                    leftJoystick.customCharsShifted = null
-                }
-                if (::rightJoystick.isInitialized) {
-                    rightJoystick.customCharsNormal = null
-                    rightJoystick.customCharsShifted = null
-                }
             }
+            if (::leftJoystick.isInitialized) leftJoystick.customLayout = stateMachine.activeCustomLayout
+            if (::rightJoystick.isInitialized) rightJoystick.customLayout = stateMachine.activeCustomLayout
             if (::leftJoystick.isInitialized) leftJoystick.layoutType = layoutType
             if (::rightJoystick.isInitialized) rightJoystick.layoutType = layoutType
         }.launchIn(serviceScope)
@@ -305,6 +290,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                 else -> KeyboardLanguage.ENGLISH
             }
             stateMachine.setKeyboardLanguage(keyboardLanguage)
+            if (::leftJoystick.isInitialized) leftJoystick.keyboardLanguage = keyboardLanguage
+            if (::rightJoystick.isInitialized) rightJoystick.keyboardLanguage = keyboardLanguage
             if (::suggestionBar.isInitialized) {
                 updateBlockActionLabels()
                 updateSuggestionBar()
@@ -366,14 +353,11 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         leftJoystick.layoutType = currentLayout
         rightJoystick.layoutType = currentLayout
 
-        // Apply custom layout data if active
-        val cl = stateMachine.activeCustomLayout
-        if (currentLayout == LayoutType.CUSTOM && cl != null) {
-            leftJoystick.customCharsNormal = cl.normalChordMap
-            leftJoystick.customCharsShifted = cl.shiftedChordMap
-            rightJoystick.customCharsNormal = cl.normalChordMap
-            rightJoystick.customCharsShifted = cl.shiftedChordMap
-        }
+        leftJoystick.keyboardLanguage = stateMachine.getKeyboardLanguage()
+        rightJoystick.keyboardLanguage = stateMachine.getKeyboardLanguage()
+
+        leftJoystick.customLayout = stateMachine.activeCustomLayout
+        rightJoystick.customLayout = stateMachine.activeCustomLayout
 
         // Apply current 6-section dial mode to the newly created joystick views
         val isSixSection = stateMachine.getDialSectionMode() == DialSectionMode.SIX_SECTION

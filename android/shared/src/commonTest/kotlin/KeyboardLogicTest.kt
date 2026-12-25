@@ -278,4 +278,31 @@ class KeyboardLogicTest {
         assertEquals(8, stateMachine.getDirections().size)
         logic.dialSectionMode = DialSectionMode.EIGHT_SECTION
     }
+
+    @Test
+    fun charactersForDirectionMatchChordResults() {
+        val symbolModes = setOf(KeyboardMode.SYMBOLS, KeyboardMode.SYMBOLS_SHIFTED)
+        for (sectionMode in DialSectionMode.entries) {
+            for (language in KeyboardLanguage.entries) {
+                logic.dialSectionMode = sectionMode
+                logic.activeLanguage = language
+                for (layout in LayoutType.entries.filter { it != LayoutType.CUSTOM }) {
+                    for (mode in KeyboardMode.entries) {
+                        // Only the 6-section dial has a symbols layer
+                        if (sectionMode == DialSectionMode.EIGHT_SECTION && mode in symbolModes) continue
+                        for (left in logic.getDirections()) {
+                            assertEquals(
+                                logic.getDirections().map { right -> logic.getChordResult(left, right, mode, layout) },
+                                logic.getCharactersForDirection(left, mode, layout),
+                                "$sectionMode $language $layout $mode $left"
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        logic.activeLanguage = KeyboardLanguage.ENGLISH
+        logic.dialSectionMode = DialSectionMode.EIGHT_SECTION
+    }
 }
