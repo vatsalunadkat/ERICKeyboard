@@ -26,7 +26,7 @@ struct KeyboardPreviewBar: View {
         case "georgia":
             return .custom("Georgia", size: size).weight(weight)
         case "opendyslexic":
-            return .custom("OpenDyslexic", size: size).weight(weight)
+            return .custom(KeyboardFonts.openDyslexic, size: size).weight(weight)
         default:
             return .system(size: size, weight: weight, design: .rounded)
         }
@@ -34,6 +34,10 @@ struct KeyboardPreviewBar: View {
 
     private var strokeColor: Color {
         isDarkMode ? .white : .black
+    }
+
+    private func lineHeight(of font: UIFont) -> CGFloat {
+        font.lineHeight / KeyboardFonts.spareLineHeight(preference: fontPreference)
     }
 
     /// The preview must fit between the top bar buttons, and larger text must also fit the height of the bar.
@@ -45,8 +49,8 @@ struct KeyboardPreviewBar: View {
                 KotlinFloat(float: Float(KeyboardFonts.width(of: item.text, font: highlightedIndex == index ? highlightFont : textFont)))
             },
             highlightIndex: Int32(highlightedIndex ?? -1),
-            textHeight: Float(textFont.lineHeight),
-            highlightHeight: Float(highlightFont.lineHeight * Self.highlightZoom),
+            textHeight: Float(lineHeight(of: textFont)),
+            highlightHeight: Float(lineHeight(of: highlightFont) * Self.highlightZoom),
             cellWidth: Float(Self.cellWidth),
             spacing: Float(Self.spacing),
             maxWidth: Float(maxWidth - Self.horizontalPadding * 2),
@@ -60,8 +64,8 @@ struct KeyboardPreviewBar: View {
     private func verticalPadding(for fit: PreviewBarFit) -> CGFloat {
         if isDefaultStyle { return 4 }
         let size = highlightedIndex == nil ? Self.textSize * CGFloat(fit.textScale) : Self.highlightSize * CGFloat(fit.highlightScale)
-        let lineHeight = KeyboardFonts.uiFont(preference: fontPreference, size: size).lineHeight
-        return min(4, max(0, (topBarHeight - lineHeight) / 2))
+        let font = KeyboardFonts.uiFont(preference: fontPreference, size: size)
+        return min(4, max(0, (topBarHeight - lineHeight(of: font)) / 2))
     }
 
     /// Where a character is best to read, with all of its ink inside the bar.
@@ -101,6 +105,7 @@ struct KeyboardPreviewBar: View {
                     }
                     .fixedSize()
                     .offset(y: isDefaultStyle ? 0 : inkOffset(of: item.text, size: fontSize, isHighlighted: highlightedIndex == index))
+                    .padding(.vertical, -KeyboardFonts.spareHeight(preference: fontPreference, size: fontSize) / 2)
                     .frame(minWidth: Self.cellWidth * CGFloat(fit.cellScale))
                     .scaleEffect(highlightedIndex == index ? Self.highlightZoom : 1.0)
                     .animation(.easeInOut(duration: 0.12), value: highlightedIndex)

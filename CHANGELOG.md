@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Background Image (Android and iOS)** - Choose a photo in Settings, Appearance, and ERICK shows it behind the dials, the top bar, the emoji keyboard and the number pad. An overlay from 0% to 80%, a blur, and a dark or light overlay style keep the text readable. ERICK keeps a small copy on the device, without its location data, needs no new permission, and cannot see your other photos. Remove Image deletes the copy.
 - **Readable Settings Inside the iOS Keyboard** - In the System, Light and Dark themes, the dials showed through the settings of the keyboard. The settings now have the background of the keyboard.
 - **AMOLED Black theme (Android and iOS)** - A fourth Theme choice with a pure black keyboard for OLED screens. It uses the dark theme's text and icons, keeps the direction colors, and leaves the app's own screens in the normal dark theme.
+- **OpenDyslexic on iPhone (iOS)** - Choosing the OpenDyslexic font now changes the letters. Before, the iOS app and keyboard kept showing the system font.
 
 ### Typing Quality
 - **Double-Space for Period (Android and iOS)** - Two quick Space swipes after a word now type a period and a space, and the next letter is a capital when Auto-Capitalize is on. The new toggle in Settings, Input Mode, is on by default, also for people who update.

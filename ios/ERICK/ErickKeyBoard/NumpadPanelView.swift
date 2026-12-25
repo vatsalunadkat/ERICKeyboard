@@ -75,6 +75,7 @@ struct NumpadPanelView: View {
             .minimumScaleFactor(0.5)
             .foregroundColor(isDarkMode ? .white : Color(hex: "#1E1E1E"))
             .padding(.horizontal, 4)
+            .padding(.vertical, -KeyboardFonts.spareHeight(preference: fontPreference, size: Self.keyFontSize) / 2)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -86,16 +87,18 @@ struct NumpadPanelView: View {
             .contentShape(Rectangle())
     }
 
+    private static let keyFontSize: CGFloat = 22
+
     private var keyFont: Font {
         switch fontPreference {
         case "verdana":
-            return .custom("Verdana", size: 22).weight(.semibold)
+            return .custom("Verdana", size: Self.keyFontSize).weight(.semibold)
         case "georgia":
-            return .custom("Georgia", size: 22).weight(.semibold)
+            return .custom("Georgia", size: Self.keyFontSize).weight(.semibold)
         case "opendyslexic":
-            return .custom("OpenDyslexic", size: 22).weight(.semibold)
+            return .custom(KeyboardFonts.openDyslexic, size: Self.keyFontSize).weight(.semibold)
         default:
-            return .system(size: 22, weight: .semibold, design: .rounded)
+            return .system(size: Self.keyFontSize, weight: .semibold, design: .rounded)
         }
     }
 }

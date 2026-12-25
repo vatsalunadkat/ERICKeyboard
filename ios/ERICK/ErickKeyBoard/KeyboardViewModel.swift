@@ -106,7 +106,7 @@ class KeyboardViewModel: ObservableObject {
         switch fontPreference {
         case "verdana": return .custom("Verdana", size: 14)
         case "georgia": return .custom("Georgia", size: 14)
-        case "opendyslexic": return .custom("OpenDyslexic", size: 14)
+        case "opendyslexic": return .custom(KeyboardFonts.openDyslexic, size: 14)
         default: return .system(size: 14)
         }
     }
@@ -115,7 +115,7 @@ class KeyboardViewModel: ObservableObject {
         switch fontPreference {
         case "verdana": return UIFont(name: "Verdana", size: size) ?? .systemFont(ofSize: size)
         case "georgia": return UIFont(name: "Georgia", size: size) ?? .systemFont(ofSize: size)
-        case "opendyslexic": return UIFont(name: "OpenDyslexic", size: size) ?? .systemFont(ofSize: size)
+        case "opendyslexic": return UIFont(name: KeyboardFonts.openDyslexic, size: size) ?? .systemFont(ofSize: size)
         default: return .systemFont(ofSize: size)
         }
     }
