@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -465,7 +466,7 @@ internal fun MainSettingsContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
+                                .selectable(selected = fontPreference == key, role = Role.RadioButton) {
                                     scope.launch { preferencesManager.setFontPreference(key) }
                                 }
                                 .padding(vertical = 6.dp, horizontal = 8.dp),
@@ -473,7 +474,8 @@ internal fun MainSettingsContent(
                         ) {
                             RadioButton(
                                 selected = fontPreference == key,
-                                onClick = { scope.launch { preferencesManager.setFontPreference(key) } }
+                                onClick = null,
+                                modifier = Modifier.minimumInteractiveComponentSize()
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
@@ -1309,6 +1311,7 @@ internal fun SettingToggle(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1318,10 +1321,12 @@ internal fun SettingToggle(
             modifier = Modifier.weight(1f),
             color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
         )
+        // The row takes the click, so TalkBack reads the label and the state together
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
-            enabled = enabled
+            onCheckedChange = null,
+            enabled = enabled,
+            modifier = Modifier.minimumInteractiveComponentSize()
         )
     }
 }
@@ -1340,11 +1345,11 @@ internal fun PaletteRadioOption(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(vertical = 8.dp, horizontal = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(selected = selected, onClick = onClick)
+            RadioButton(selected = selected, onClick = null, modifier = Modifier.minimumInteractiveComponentSize())
             Spacer(modifier = Modifier.width(8.dp))
             Column {
                 Text(text = title, style = MaterialTheme.typography.bodyLarge)
@@ -1406,11 +1411,11 @@ internal fun CustomPaletteRadioOption(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onSelect() }
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .padding(vertical = 8.dp, horizontal = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(selected = selected, onClick = onSelect)
+            RadioButton(selected = selected, onClick = null, modifier = Modifier.minimumInteractiveComponentSize())
             Spacer(modifier = Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = erickText(appLanguage, "Create Your Own"), style = MaterialTheme.typography.bodyLarge)

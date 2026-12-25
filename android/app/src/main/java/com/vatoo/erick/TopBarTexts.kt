@@ -84,6 +84,46 @@ internal fun fitBlockPrompt(prompt: LinearLayout, question: TextView, buttons: L
     (buttons + question).forEach { it.setTextSize(TypedValue.COMPLEX_UNIT_PX, questionPaint.textSize * scale) }
 }
 
+/**
+ * The size of a text in a box that keeps its size, such as a top bar button. Android makes the text larger with the
+ * system text, but not larger than the box allows. [width] and [height] are those of the text at [defaultSize].
+ */
+internal fun textSizeInBox(
+    defaultSize: Float,
+    systemSize: Float,
+    width: Float,
+    height: Float,
+    boxWidth: Float,
+    boxHeight: Float,
+): Float =
+    if (systemSize <= defaultSize) {
+        systemSize
+    } else {
+        defaultSize * TextFit.scale(systemSize / defaultSize, width, height, boxWidth, boxHeight)
+    }
+
+/** Android rounds a text size from the XML to whole pixels. A size that the code sets keeps its fraction. */
+internal fun textPixels(pixels: Float, fromXml: Boolean): Float = if (fromXml) pixels.roundToInt().toFloat() else pixels
+
+/**
+ * Gives [view] the size [sizeSp], or less when its text does not fit in the box, which is in pixels.
+ * [fromXml] is for a view whose size at normal system text was that of its XML.
+ */
+internal fun fitInBox(view: TextView, sizeSp: Float, boxWidth: Float, boxHeight: Float, fromXml: Boolean) {
+    val metrics = view.resources.displayMetrics
+    val defaultSize = textPixels(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, sizeSp, metrics), fromXml)
+    val paint = Paint(view.paint).apply { textSize = defaultSize }
+    val size = textSizeInBox(
+        defaultSize = defaultSize,
+        systemSize = textPixels(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sizeSp, metrics), fromXml),
+        width = paint.measureText(view.text.toString()),
+        height = lineHeight(paint),
+        boxWidth = boxWidth,
+        boxHeight = boxHeight,
+    )
+    view.setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
+}
+
 private fun widthInBar(content: View): Int =
     ((content.parent as? ViewGroup)?.width ?: 0) - content.marginStart - content.marginEnd
 

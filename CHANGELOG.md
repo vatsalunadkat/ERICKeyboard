@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Background Image (Android and iOS)** - Choose a photo in Settings, Appearance, and ERICK shows it behind the dials, the top bar, the emoji keyboard and the number pad. An overlay from 0% to 80%, a blur, and a dark or light overlay style keep the text readable. ERICK keeps a small copy on the device, without its location data, needs no new permission, and cannot see your other photos. Remove Image deletes the copy.
 - **Readable Settings Inside the iOS Keyboard** - In the System, Light and Dark themes, the dials showed through the settings of the keyboard. The settings now have the background of the keyboard.
 - **AMOLED Black theme (Android and iOS)** - A fourth Theme choice with a pure black keyboard for OLED screens. It uses the dark theme's text and icons, keeps the direction colors, and leaves the app's own screens in the normal dark theme.
+- **Auto-Capitalize in Your Language (Android and iOS)** - The Auto-Capitalize setting and its explanation are now translated. Before, they stayed in English.
+- **Back Goes Back One Screen (Android)** - On the Custom Layouts, layout editor and Custom Palette screens, Android's Back now goes to the screen before. Before, it closed all of Settings.
+- **TalkBack Says the Selected Font (Android)** - TalkBack now reads which font is selected in Settings, Appearance. It also reads which color palette or source layout is selected, and the name of each on/off switch together with its state.
+- **Large System Text on the Top Bar (Android)** - With a large system text size, the emoji and `123` buttons and the Shift badge no longer cut off their labels.
+- **Dark Buttons on a Light Keyboard (Android)** - With a light keyboard, the hide and switch buttons that Android draws below it are now dark. Before, they were white on light gray.
 - **OpenDyslexic on iPhone (iOS)** - Choosing the OpenDyslexic font now changes the letters. Before, the iOS app and keyboard kept showing the system font.
 
 ### Typing Quality
