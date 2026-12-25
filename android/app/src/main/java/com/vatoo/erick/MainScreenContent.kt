@@ -154,7 +154,7 @@ fun MainScreen(
                 erickText(appLanguage, "No typed text is collected or stored."),
                 erickText(appLanguage, "Passwords and personal data stay on your device."),
                 erickText(appLanguage, "No text is transmitted from the keyboard."),
-                erickText(appLanguage, "Only keyboard preferences are stored locally."),
+                erickText(appLanguage, "Only keyboard preferences and your background image are stored locally."),
                 erickText(appLanguage, "The app requests no internet access for typing data."),
                 erickText(appLanguage, "The project is open source for inspection.")
             ),

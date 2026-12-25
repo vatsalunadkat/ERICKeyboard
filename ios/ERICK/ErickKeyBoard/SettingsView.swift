@@ -298,6 +298,10 @@ struct SettingsView: View {
 
                         Divider().padding(.vertical, 4)
 
+                        BackgroundImageSection(languageKey: keyboardLanguage, onChanged: { onSettingsChanged?() })
+
+                        Divider().padding(.vertical, 4)
+
                         // Keyboard height slider
                         Text("\(t("Keyboard Height")): \(keyboardHeightPercentage)%")
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -561,7 +565,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(t("Your privacy is our priority. ERICKeyboard:"))
                             .font(.caption).fontWeight(.semibold)
-                        Text(t("Does NOT collect any text you type\nDoes NOT store passwords\nOnly stores preferences locally"))
+                        Text(t("Does NOT collect any text you type\nDoes NOT store passwords\nOnly stores preferences and your background image locally"))
                             .font(.caption2).foregroundColor(.secondary)
                         Link(destination: URL(string: "https://github.com/vatsalunadkat/ERICKeyboard")!) {
                             HStack {

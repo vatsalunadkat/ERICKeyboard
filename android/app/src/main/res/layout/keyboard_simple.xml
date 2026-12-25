@@ -4,6 +4,14 @@
     android:layout_height="wrap_content"
     android:background="@color/keyboard_background">
 
+    <!-- The user's photo. The root's padding keeps it above the navigation bar -->
+    <com.vatoo.erick.KeyboardBackgroundView
+        android:id="@+id/keyboard_background_photo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

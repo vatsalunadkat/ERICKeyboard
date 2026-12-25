@@ -87,7 +87,7 @@ ERICK is built around the idea that accessibility should improve the product for
 - [x] Offline typing assistance with autocorrect, next-word suggestions, and per-language learned prediction profiles that you can view, edit, export, and import
 - [x] Guided learning flows including Quickstart, Practice Hub lessons, and quote practice
 - [x] Controller-focused features including Android diagnostics, controller tuning, and supported controller rumble
-- [x] Accessibility and personalization options including left-handed mode, colorblind-safe palettes, custom colors, theme support, and OpenDyslexic
+- [x] Accessibility and personalization options including left-handed mode, colorblind-safe palettes, custom colors, theme support, a photo behind the keyboard, and OpenDyslexic
 - [x] Typing polish such as haptic feedback, typing sounds, shift and Caps Lock indicators, accelerating backspace, and offline-first privacy
 
 ### Future Directions

@@ -469,6 +469,13 @@ Settings are organized into collapsible sections with short summaries so you can
   - The dials stay round. In portrait on a phone they already fill the width, so a height above 100% adds space around them and does not make them larger. A smaller height can make them smaller.
   - Above 100%, the keyboard stops at 60% of the screen height, so in landscape the slider may have little or no effect above 100%.
   - The top bar keeps its height, and the emoji keyboard and the number pad have the same height as the dials.
+- **Background Image**: a photo of your own behind the whole keyboard, also behind the emoji keyboard and the number pad
+  - Tap **Choose Image** and pick a photo. ERICK shows the middle of it, and a small preview in the settings. On iOS, do this in the ERICK app: the keyboard's own settings can change the overlay and remove the image, but not choose or blur it.
+  - **Overlay Opacity** puts a see-through layer between the photo and the keyboard, from 0% to 80%. It starts at 40%. Below 20%, text can be hard to read, and the settings say so.
+  - **Overlay Style** sets the color of that layer. **Auto** is light in a light theme and dark in a dark theme. You can also choose **Dark** or **Light**.
+  - **Blur** goes from 0 to 20 and starts at 0. It makes a busy photo calmer.
+  - **Remove Image** deletes ERICK's copy of the photo and brings back the normal background.
+  - The photo also replaces the black background of the AMOLED Black theme. It does not show in the ERICK app itself.
 - **Font**: System Default, OpenDyslexic, Verdana, Georgia, Atkinson Hyperlegible (iOS only)
 
 ### Accessibility
@@ -572,6 +579,8 @@ ERICK is designed to work fully offline.
 - No keystroke collection
 
 Your typed text stays on your device. The one exception is a file that you make yourself: when you [export your learned words](#export-and-import), you choose where the file goes.
+
+If you choose a background image, ERICK keeps a small copy of that one photo on your device, without its location data and outside backups. It cannot see your other photos.
 
 ---
 

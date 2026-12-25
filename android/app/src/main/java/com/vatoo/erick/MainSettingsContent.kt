@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -114,6 +115,7 @@ internal fun MainSettingsContent(
     fun t(english: String): String = erickText(appLanguage, english)
     val languageOptions = keyboardLanguageOptions(appLanguage)
     var showSetupWizard by remember { mutableStateOf(false) }
+    val backgroundPhotoPicker = rememberBackgroundPhotoPicker(preferencesManager)
 
     if (showSetupWizard) {
         SetupWizardDialog(
@@ -373,6 +375,18 @@ internal fun MainSettingsContent(
                         onClick = { scope.launch { preferencesManager.setThemeMode(key) } }
                     )
                 }
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+                BackgroundImageSection(
+                    preferencesManager = preferencesManager,
+                    picker = backgroundPhotoPicker,
+                    isDarkTheme = when (themeMode) {
+                        PreferencesManager.THEME_DARK, PreferencesManager.THEME_AMOLED -> true
+                        PreferencesManager.THEME_LIGHT -> false
+                        else -> isSystemInDarkTheme()
+                    }
+                )
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
@@ -834,7 +848,7 @@ internal fun MainSettingsContent(
                     text = t("Does not collect any text you type") + "\n" +
                         t("Does not store passwords or personal data") + "\n" +
                         t("Does not transmit any data from your device") + "\n" +
-                        t("Only stores your keyboard preferences locally") + "\n" +
+                        t("Only stores your keyboard preferences and your background image locally") + "\n" +
                         t("Has no internet permissions") + "\n" +
                         t("Is source available for transparency"),
                     style = MaterialTheme.typography.bodyMedium

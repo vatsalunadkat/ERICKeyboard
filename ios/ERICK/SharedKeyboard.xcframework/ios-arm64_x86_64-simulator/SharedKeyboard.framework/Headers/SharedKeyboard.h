@@ -6,7 +6,7 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSValue.h>
 
-@class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutSerializer, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardKeyboardLanguage, SharedKeyboardHapticLevel, SharedKeyboardHapticPulse, SharedKeyboardHapticType, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKeyboardHeightScale, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardSuggestionAcceptance, SharedKeyboardNumpadKey, SharedKeyboardPredictionDomain, SharedKeyboardLearnedWord, SharedKeyboardLearnedWords, SharedKeyboardLearnedWordsFileRead, SharedKeyboardLearnedWordsFile, SharedKeyboardLearnedWordsFileProblem, SharedKeyboardNumpadAction, SharedKeyboardNumpadLayout, SharedKeyboardPredictionProfileBundle, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardWordBlocklist, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
+@class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutSerializer, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardKeyboardLanguage, SharedKeyboardHapticLevel, SharedKeyboardHapticPulse, SharedKeyboardHapticType, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardBackground, SharedKeyboardPhotoSize, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKeyboardHeightScale, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardSuggestionAcceptance, SharedKeyboardNumpadKey, SharedKeyboardPredictionDomain, SharedKeyboardLearnedWord, SharedKeyboardLearnedWords, SharedKeyboardLearnedWordsFileRead, SharedKeyboardLearnedWordsFile, SharedKeyboardLearnedWordsFileProblem, SharedKeyboardNumpadAction, SharedKeyboardNumpadLayout, SharedKeyboardPredictionProfileBundle, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardWordBlocklist, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinIntArray, SharedKeyboardKotlinIntIterator, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
 
 @protocol SharedKeyboardPlatform, SharedKeyboardKotlinx_coroutines_coreFlow, SharedKeyboardKotlinComparable, SharedKeyboardCustomLayoutStorage, SharedKeyboardKeyboardActionDelegate, SharedKeyboardKotlinx_coroutines_coreCoroutineScope, SharedKeyboardKotlinTimeSource, SharedKeyboardKotlinx_coroutines_coreFlowCollector, SharedKeyboardKotlinIterator, SharedKeyboardKotlinCoroutineContext, SharedKeyboardKotlinTimeMark, SharedKeyboardKotlinCoroutineContextElement, SharedKeyboardKotlinCoroutineContextKey;
 
@@ -576,6 +576,32 @@ __attribute__((swift_name("KeyboardActionDelegate")))
 @end
 
 __attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("KeyboardBackground")))
+@interface SharedKeyboardKeyboardBackground : SharedKeyboardBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)keyboardBackground __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardKeyboardBackground *shared __attribute__((swift_name("shared")));
+- (int32_t)blurStored:(SharedKeyboardInt * _Nullable)stored __attribute__((swift_name("blur(stored:)")));
+- (float)blurSigmaBlur:(int32_t)blur size:(SharedKeyboardPhotoSize *)size __attribute__((swift_name("blurSigma(blur:size:)")));
+- (BOOL)isHardToReadOverlayPercent:(int32_t)overlayPercent __attribute__((swift_name("isHardToRead(overlayPercent:)")));
+- (BOOL)isOverlayDarkStyle:(NSString * _Nullable)style isDarkTheme:(BOOL)isDarkTheme __attribute__((swift_name("isOverlayDark(style:isDarkTheme:)")));
+- (int32_t)overlayPercentStored:(SharedKeyboardInt * _Nullable)stored __attribute__((swift_name("overlayPercent(stored:)")));
+- (NSString *)overlayStyleStored:(NSString * _Nullable)stored __attribute__((swift_name("overlayStyle(stored:)")));
+- (SharedKeyboardPhotoSize *)storedSizeWidth:(int32_t)width height:(int32_t)height __attribute__((swift_name("storedSize(width:height:)")));
+@property (readonly) int32_t DEFAULT_BLUR __attribute__((swift_name("DEFAULT_BLUR")));
+@property (readonly) int32_t DEFAULT_OVERLAY_PERCENT __attribute__((swift_name("DEFAULT_OVERLAY_PERCENT")));
+@property (readonly) int32_t MAX_BLUR __attribute__((swift_name("MAX_BLUR")));
+@property (readonly) int32_t MAX_OVERLAY_PERCENT __attribute__((swift_name("MAX_OVERLAY_PERCENT")));
+@property (readonly) int32_t MIN_BLUR __attribute__((swift_name("MIN_BLUR")));
+@property (readonly) int32_t MIN_OVERLAY_PERCENT __attribute__((swift_name("MIN_OVERLAY_PERCENT")));
+@property (readonly) NSString *OVERLAY_AUTO __attribute__((swift_name("OVERLAY_AUTO")));
+@property (readonly) NSString *OVERLAY_DARK __attribute__((swift_name("OVERLAY_DARK")));
+@property (readonly) NSString *OVERLAY_LIGHT __attribute__((swift_name("OVERLAY_LIGHT")));
+@property (readonly) int32_t OVERLAY_STEP_PERCENT __attribute__((swift_name("OVERLAY_STEP_PERCENT")));
+@end
+
+__attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("KeyboardFactory")))
 @interface SharedKeyboardKeyboardFactory : SharedKeyboardBase
 + (instancetype)alloc __attribute__((unavailable));
@@ -872,6 +898,18 @@ __attribute__((swift_name("NumpadLayout")))
 @end
 
 __attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("PhotoSize")))
+@interface SharedKeyboardPhotoSize : SharedKeyboardBase
+- (instancetype)initWithWidth:(int32_t)width height:(int32_t)height __attribute__((swift_name("init(width:height:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardPhotoSize *)doCopyWidth:(int32_t)width height:(int32_t)height __attribute__((swift_name("doCopy(width:height:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) int32_t height __attribute__((swift_name("height")));
+@property (readonly) int32_t width __attribute__((swift_name("width")));
+@end
+
+__attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("PredictionDomain")))
 @interface SharedKeyboardPredictionDomain : SharedKeyboardKotlinEnum<SharedKeyboardPredictionDomain *>
 + (instancetype)alloc __attribute__((unavailable));
@@ -993,6 +1031,12 @@ __attribute__((swift_name("WordPredictionEngine.Companion")))
 @end
 
 __attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("PhotoBlurKt")))
+@interface SharedKeyboardPhotoBlurKt : SharedKeyboardBase
++ (void)blurPhotoPixels:(SharedKeyboardKotlinIntArray *)pixels width:(int32_t)width height:(int32_t)height sigma:(float)sigma __attribute__((swift_name("blurPhoto(pixels:width:height:sigma:)")));
+@end
+
+__attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("Platform_iosKt")))
 @interface SharedKeyboardPlatform_iosKt : SharedKeyboardBase
 + (id<SharedKeyboardPlatform>)getPlatform __attribute__((swift_name("getPlatform()")));
@@ -1057,6 +1101,19 @@ __attribute__((swift_name("KotlinTimeSource")))
 @protocol SharedKeyboardKotlinTimeSource
 @required
 - (id<SharedKeyboardKotlinTimeMark>)markNow __attribute__((swift_name("markNow()")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("KotlinIntArray")))
+@interface SharedKeyboardKotlinIntArray : SharedKeyboardBase
++ (instancetype)arrayWithSize:(int32_t)size __attribute__((swift_name("init(size:)")));
++ (instancetype)arrayWithSize:(int32_t)size init:(SharedKeyboardInt *(^)(SharedKeyboardInt *))init __attribute__((swift_name("init(size:init:)")));
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (int32_t)getIndex:(int32_t)index __attribute__((swift_name("get(index:)")));
+- (SharedKeyboardKotlinIntIterator *)iterator __attribute__((swift_name("iterator()")));
+- (void)setIndex:(int32_t)index value:(int32_t)value __attribute__((swift_name("set(index:value:)")));
+@property (readonly) int32_t size __attribute__((swift_name("size")));
 @end
 
 __attribute__((swift_name("KotlinThrowable")))
@@ -1165,6 +1222,14 @@ __attribute__((swift_name("KotlinTimeMark")))
 - (BOOL)hasPassedNow __attribute__((swift_name("hasPassedNow()")));
 - (id<SharedKeyboardKotlinTimeMark>)minusDuration:(int64_t)duration __attribute__((swift_name("minus(duration:)")));
 - (id<SharedKeyboardKotlinTimeMark>)plusDuration:(int64_t)duration __attribute__((swift_name("plus(duration:)")));
+@end
+
+__attribute__((swift_name("KotlinIntIterator")))
+@interface SharedKeyboardKotlinIntIterator : SharedKeyboardBase <SharedKeyboardKotlinIterator>
+- (instancetype)init __attribute__((swift_name("init()"))) __attribute__((objc_designated_initializer));
++ (instancetype)new __attribute__((availability(swift, unavailable, message="use object initializers instead")));
+- (SharedKeyboardInt *)next __attribute__((swift_name("next()")));
+- (int32_t)nextInt __attribute__((swift_name("nextInt()")));
 @end
 
 __attribute__((swift_name("KotlinCoroutineContextElement")))

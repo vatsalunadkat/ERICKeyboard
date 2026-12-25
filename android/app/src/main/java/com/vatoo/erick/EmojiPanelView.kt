@@ -117,6 +117,7 @@ class EmojiPanelView @JvmOverloads constructor(
     private var currentLanguageKey: String = PreferencesManager.LANGUAGE_ENGLISH
     private var isDarkMode: Boolean = false
     private var isPureBlack: Boolean = false
+    private var hasPhoto: Boolean = false
     private var currentTypeface: Typeface? = null
     private var currentTabId: String = defaultTabId(emptyList())
     private var recentEmojis: List<String> = emptyList()
@@ -177,6 +178,14 @@ class EmojiPanelView @JvmOverloads constructor(
             return
         }
         this.isPureBlack = isPureBlack
+        applyVisualStyle()
+    }
+
+    fun setHasPhoto(hasPhoto: Boolean) {
+        if (this.hasPhoto == hasPhoto) {
+            return
+        }
+        this.hasPhoto = hasPhoto
         applyVisualStyle()
     }
 
@@ -429,12 +438,16 @@ class EmojiPanelView @JvmOverloads constructor(
 
     private fun applyVisualStyle() {
         val panelSurfaceColor = when {
+            hasPhoto -> Color.TRANSPARENT
             isPureBlack -> AmoledColors.BACKGROUND
             isDarkMode -> Color.parseColor("#1C1E20")
             else -> Color.parseColor("#EEF2F4")
         }
         setBackgroundColor(panelSurfaceColor)
-        gridAdapter.isDarkMode = isDarkMode
+        gridAdapter.setStyle(
+            isDarkMode = isDarkMode,
+            photoSurfaceColor = if (hasPhoto) raisedSurfaceColor(isDarkMode, isPureBlack) else null,
+        )
 
         tabScrollView.setBackgroundColor(panelSurfaceColor)
         tabStrip.setBackgroundColor(panelSurfaceColor)
@@ -444,6 +457,7 @@ class EmojiPanelView @JvmOverloads constructor(
             cornerRadius = dp(18).toFloat()
             setColor(
                 when {
+                    hasPhoto -> Color.TRANSPARENT
                     isPureBlack -> AmoledColors.BACKGROUND
                     isDarkMode -> Color.parseColor("#26282B")
                     else -> Color.parseColor("#F5F7F8")
