@@ -40,6 +40,9 @@ class DialAreaLayout @JvmOverloads constructor(
 
     private companion object {
         val UNLIMITED_HEIGHT = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+
+        /** The app above keeps the rest. In landscape, an app that has no room left closes the keyboard at once. */
+        const val MAX_SHARE_OF_AVAILABLE_HEIGHT = 0.7f
     }
 
     private lateinit var dialRow: LinearLayout
@@ -80,11 +83,13 @@ class DialAreaLayout @JvmOverloads constructor(
         // and a limit would apply the scale a second time.
         measureChildWithMargins(dialRow, widthMeasureSpec, 0, UNLIMITED_HEIGHT, 0)
         val topBarHeight = resources.getDimensionPixelSize(R.dimen.keyboard_top_bar_height)
-        val keyboardHeight = KeyboardHeightScale.targetHeight(
-            defaultHeight = min(dialRow.measuredHeight + topBarHeight, availableHeight()).toFloat(),
+        val availableHeight = availableHeight()
+        val scaledHeight = KeyboardHeightScale.targetHeight(
+            defaultHeight = min(dialRow.measuredHeight + topBarHeight, availableHeight).toFloat(),
             scale = heightScale,
             screenHeight = resources.displayMetrics.heightPixels.toFloat(),
-        ).roundToInt()
+        )
+        val keyboardHeight = min(scaledHeight, availableHeight * MAX_SHARE_OF_AVAILABLE_HEIGHT).roundToInt()
         val height = resolveSize(keyboardHeight - topBarHeight, heightMeasureSpec)
         super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
     }

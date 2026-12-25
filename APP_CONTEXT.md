@@ -820,7 +820,7 @@ Two Space swipes within 300 ms (`DOUBLE_SPACE_WINDOW_MS` in `KeyboardStateMachin
 A slider in settings, Appearance, sets the keyboard height from 75% to 150% of the default, in steps of 5%.
 
 - **The rule**: `KeyboardHeightScale.kt` in the shared module owns the limits, the rounding, and `targetHeight`. The height it returns is for the whole keyboard with its top bar. Above 100% it stops at 60% of the screen height, but never below the default height. At 100% or less, the screen height does not matter.
-- **Android**: `DialAreaLayout` holds the dials, the emoji panel and the number pad. It measures the dials for the default height, applies the rule, and takes off the top bar, which stays 40dp (`keyboard_top_bar_height`). All children fill it, so a panel always has the height of the dial area.
+- **Android**: `DialAreaLayout` holds the dials, the emoji panel and the number pad. It measures the dials for the default height, applies the rule, and takes off the top bar, which stays 40dp (`keyboard_top_bar_height`). The keyboard is at most 70% of the available height (`MAX_SHARE_OF_AVAILABLE_HEIGHT`) at every scale: in landscape, an app such as Chrome closes the keyboard when it covers everything. All children fill it, so a panel always has the height of the dial area.
 - **iOS**: `KeyboardViewController.updateKeyboardHeight` sets the constant of the height constraint. The default is 280 points. The priority stays 999, so the limits of the system win.
 - **Dials**: they stay round and use the space they have. In portrait on a phone they already fill the width, so above 100% the dial area gets taller and the dials do not grow.
 - **Setting**: `keyboard_height_scale`, default `1.0`. A change applies while the keyboard is open.
