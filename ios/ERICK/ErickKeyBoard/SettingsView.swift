@@ -36,6 +36,7 @@ struct SettingsView: View {
 
     @State private var showCustomLayoutList = false
     @State private var showCustomPaletteEditor = false
+    @State private var showBlockedWords = false
     @State private var showSetupWizard = false
     @Environment(\.colorScheme) private var colorScheme
 
@@ -63,6 +64,11 @@ struct SettingsView: View {
                 )
             } else if showCustomLayoutList {
                 CustomLayoutListView(onBack: { showCustomLayoutList = false })
+            } else if showBlockedWords {
+                BlockedWordsView(
+                    onBack: { showBlockedWords = false },
+                    onWordsChanged: { onSettingsChanged?() }
+                )
             } else {
                 mainSettingsForm
             }
@@ -535,6 +541,14 @@ struct SettingsView: View {
                             selected: predictionDomain == "gaming",
                             action: { predictionDomain = "gaming" }
                         )
+
+                        Divider().padding(.vertical, 4)
+
+                        Button(action: { showBlockedWords = true }) {
+                            Text(t("Blocked Words"))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
+                        }
                     }
                 }
 

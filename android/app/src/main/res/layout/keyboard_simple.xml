@@ -114,6 +114,57 @@
                     android:focusable="true" />
             </LinearLayout>
 
+            <!-- Takes the place of the suggestion bar while a word is being blocked -->
+            <LinearLayout
+                android:id="@+id/block_prompt"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="horizontal"
+                android:gravity="center"
+                android:visibility="gone"
+                android:paddingStart="44dp"
+                android:paddingEnd="44dp">
+
+                <TextView
+                    android:id="@+id/block_prompt_text"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:textSize="13sp"
+                    android:maxLines="2"
+                    android:ellipsize="end"
+                    android:accessibilityLiveRegion="polite" />
+
+                <TextView
+                    android:id="@+id/block_prompt_confirm"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:minWidth="48dp"
+                    android:paddingHorizontal="8dp"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <TextView
+                    android:id="@+id/block_prompt_cancel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:minWidth="48dp"
+                    android:paddingHorizontal="8dp"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true" />
+            </LinearLayout>
+
             <!-- Settings button — right side -->
             <ImageButton
                 android:id="@+id/btn_settings"

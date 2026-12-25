@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | In Progress |
 | **Type** | Story |
 | **Priority** | Low |
 | **Story Points** | 5 |
-| **Assignee** | Vatsal Unadkat |
+| **Assignee** | Samiksha Bisen |
 | **Sprint** | Backlog |
 | **Parent Epic** | ERICK-77 Kotlin Shared Core |
 | **Labels** | feature, prediction, shared, android, ios, privacy, settings |
@@ -83,15 +83,28 @@ Both Android and iOS should support the same blocklist behavior and management U
 
 ## Acceptance Criteria
 
-- [ ] Blocked words never appear in any suggestion type (completion, correction, next-word, default)
+- [x] Blocked words never appear in any suggestion type (completion, correction, next-word, default)
 - [ ] Users can block a word directly from the suggestion bar via long-press or swipe
 - [ ] Users can view and manage their blocklist in settings
 - [ ] Users can manually add words to the blocklist
 - [ ] Users can unblock previously blocked words
 - [ ] Blocklist persists across keyboard restarts and device reboots
-- [ ] Blocking is case-insensitive ("Hello" blocks "hello", "HELLO", etc.)
+- [x] Blocking is case-insensitive ("Hello" blocks "hello", "HELLO", etc.)
 - [ ] Works identically on Android and iOS
-- [ ] Blocked words are still typeable via chords — only suggestions are suppressed
+- [x] Blocked words are still typeable via chords — only suggestions are suppressed
+
+---
+
+## Implementation Notes
+
+- The platform storage owns the list, under the key `blocked_words`. `WordPredictionEngine.setBlockedWords` filters every suggestion source before its limit, so other words fill the free places.
+- `WordBlocklist.normalize` is the one rule for a word: lower case, straight apostrophe, and other characters removed from both ends. It refuses a text with a space, a hyphen, or another such character inside.
+- A long-press asks `Block "word"?` before it blocks, so that a long-press by accident changes nothing. Swiping a suggestion away is not built.
+- A blocked word is still learned, so it keeps its rank for when the user unblocks it.
+- A blocked word that is a typo gets corrections, although the learned dictionary contains it.
+- `getSuggestions` used to drop its corrections when they did not fill all places. Blocking one word could then remove two, so it now returns what it has.
+- The iOS keyboard's own settings can unblock and clear, but not add: a keyboard cannot type into its own text field.
+- Boxes still open above wait for the iOS build and a check by hand on both platforms.
 
 ---
 

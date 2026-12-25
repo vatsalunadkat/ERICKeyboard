@@ -6,6 +6,9 @@ struct KeyboardContainerView: View {
     var onTouch: (Float, Float, Bool, Bool, Bool) -> Void
     var onSettingsChanged: () -> Void
     var onSuggestionTapped: (Int) -> Void
+    var onSuggestionLongPressed: (Int) -> Void
+    var onBlockConfirmed: () -> Void
+    var onBlockCancelled: () -> Void
     var onEmojiButtonTapped: () -> Void
     var onEmojiCommitText: (String) -> Void
     var onEmojiBackspacePressStarted: () -> Void
@@ -130,13 +133,24 @@ struct KeyboardContainerView: View {
                             isPureBlack: viewModel.isPureBlack,
                             fontPreference: viewModel.fontPreference
                         )
+                    } else if viewModel.keyboardMode != .emoji && viewModel.bothDialsAtHome, let blockPrompt = viewModel.blockPrompt {
+                        KeyboardBlockPromptBar(
+                            prompt: blockPrompt,
+                            isDarkMode: viewModel.isDarkMode,
+                            isPureBlack: viewModel.isPureBlack,
+                            languageKey: keyboardLanguage,
+                            onConfirm: onBlockConfirmed,
+                            onCancel: onBlockCancelled
+                        )
                     } else if viewModel.keyboardMode != .emoji && viewModel.bothDialsAtHome && !viewModel.suggestions.isEmpty {
                         KeyboardSuggestionBar(
                             suggestionContextLabel: viewModel.suggestionContextLabel,
                             suggestions: viewModel.suggestions,
                             isDarkMode: viewModel.isDarkMode,
                             isPureBlack: viewModel.isPureBlack,
-                            onTap: onSuggestionTapped
+                            languageKey: keyboardLanguage,
+                            onTap: onSuggestionTapped,
+                            onLongPress: onSuggestionLongPressed
                         )
                     }
                 }
@@ -277,7 +291,9 @@ private struct KeyboardSuggestionBar: View {
     let suggestions: [String]
     var isDarkMode: Bool = false
     var isPureBlack: Bool = false
+    let languageKey: String
     var onTap: (Int) -> Void
+    var onLongPress: (Int) -> Void
 
     @ViewBuilder
     private var separator: some View {
@@ -309,15 +325,20 @@ private struct KeyboardSuggestionBar: View {
                 if index > 0 {
                     separator
                 }
-                Button(action: { onTap(index) }) {
-                    Text(word)
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(isDarkMode ? .white : Color(hex: "#333333"))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 40)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                // Not a Button: its action would also run when a long-press ends
+                Text(word)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(isDarkMode ? .white : Color(hex: "#333333"))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 40)
+                    .contentShape(Rectangle())
+                    .onTapGesture { onTap(index) }
+                    .onLongPressGesture { onLongPress(index) }
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { onTap(index) }
+                    .accessibilityAction(named: Text(erickText("Block this word", languageKey: languageKey))) {
+                        onLongPress(index)
+                    }
             }
         }
         .padding(.horizontal, 12)
@@ -328,5 +349,55 @@ private struct KeyboardSuggestionBar: View {
         )
         .frame(maxWidth: .infinity, alignment: .center)
         .padding(.horizontal, 24)
+    }
+}
+
+private struct KeyboardBlockPromptBar: View {
+    let prompt: BlockPrompt
+    let isDarkMode: Bool
+    let isPureBlack: Bool
+    let languageKey: String
+    var onConfirm: () -> Void
+    var onCancel: () -> Void
+
+    private var textColor: Color {
+        isDarkMode ? .white : Color(hex: "#333333")
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(prompt.text(languageKey: languageKey))
+                .font(.system(size: 14))
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
+            if case .confirm = prompt {
+                promptButton("Block", action: onConfirm)
+                promptButton("Cancel", action: onCancel)
+            }
+        }
+        .foregroundColor(textColor)
+        .frame(height: 40)
+        .padding(.horizontal, 12)
+        .background(
+            Capsule()
+                .fill(isPureBlack ? AmoledColors.raised : isDarkMode ? Color(hex: "#323232").opacity(0.96) : Color.white.opacity(0.96))
+                .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
+        )
+        .padding(.horizontal, 8)
+    }
+
+    private func promptButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(erickText(title, languageKey: languageKey))
+                .font(.system(size: 14, weight: .bold))
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 8)
+                .frame(minWidth: 44)
+                .frame(height: 40)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

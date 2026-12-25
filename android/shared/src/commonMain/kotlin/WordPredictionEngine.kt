@@ -18,6 +18,7 @@ class WordPredictionEngine {
     // Default suggestions when no context is available
     private var defaultSuggestions = listOf("I", "The", "Hello")
     private var activeDomain: PredictionDomain = PredictionDomain.GENERAL
+    private var blockedWords = emptySet<String>()
 
     // ── Trie data structure ──
 
@@ -73,6 +74,13 @@ class WordPredictionEngine {
         activeDomain = domain
     }
 
+    /** Replaces the words that no suggestion may show. They stay in the dictionary and the learned profile. */
+    fun setBlockedWords(words: Set<String>) {
+        blockedWords = words.mapNotNull(WordBlocklist::normalize).toSet()
+    }
+
+    private fun isBlocked(word: String): Boolean = word.lowercase() in blockedWords
+
     fun contains(word: String): Boolean {
         val lower = word.lowercase().trim()
         var node = root
@@ -119,7 +127,7 @@ class WordPredictionEngine {
         maxCollect: Int
     ) {
         if (results.size >= maxCollect) return
-        if (node.isWord) {
+        if (node.isWord && !isBlocked(current.toString())) {
             results.add(current.toString() to node.frequency)
         }
         // Visit children in alphabetical order for deterministic results
@@ -142,8 +150,8 @@ class WordPredictionEngine {
         if (word.isBlank()) return emptyList()
         val lower = word.lowercase().trim()
 
-        // If the word is already correct, no corrections needed
-        if (contains(lower)) return emptyList()
+        // If the word is already correct, no corrections needed. A blocked word may be a learned typo.
+        if (contains(lower) && !isBlocked(lower)) return emptyList()
 
         val candidates = mutableListOf<Pair<String, Int>>() // word -> frequency
         collectCorrectionCandidates(root, StringBuilder(), lower, maxDistance, candidates)
@@ -169,7 +177,7 @@ class WordPredictionEngine {
     ) {
         if (node.isWord) {
             val dist = editDistance(current.toString(), target)
-            if (dist <= maxDistance) {
+            if (dist <= maxDistance && !isBlocked(current.toString())) {
                 results.add(current.toString() to node.frequency)
             }
         }
@@ -204,11 +212,10 @@ class WordPredictionEngine {
             val completionSet = completions.toSet()
             val corrections = getCorrections(lower, limit, maxDistance = 1)
                 .filter { it !in completionSet && it != lower }
-            val combined = (completions + corrections).take(limit)
-            if (combined.size >= limit) return combined
+            return (completions + corrections).take(limit)
         }
 
-        return completions.take(limit)
+        return completions
     }
 
     /**
@@ -227,6 +234,7 @@ class WordPredictionEngine {
         domainPacks[activeDomain]?.nextWordBoosts?.get(lower)?.forEach { (word, frequency) ->
             combined[word] = (combined[word] ?: 0) + frequency
         }
+        combined.keys.removeAll(::isBlocked)
         if (combined.isEmpty()) return getDefaultSuggestions(limit)
         return combined.entries
             .sortedByDescending { it.value }
@@ -241,6 +249,7 @@ class WordPredictionEngine {
     fun getDefaultSuggestions(limit: Int = 3): List<String> {
         return (domainPacks[activeDomain]?.defaultSuggestions.orEmpty() + defaultSuggestions)
             .distinct()
+            .filterNot(::isBlocked)
             .take(limit)
     }
 

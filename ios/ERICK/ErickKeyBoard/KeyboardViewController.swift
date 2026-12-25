@@ -30,6 +30,10 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     private var hasRegisteredControllerObservers = false
     private var isDispatchingControllerInput = false
     private let recentEmojisStore = RecentEmojisStore()
+    private let blockedWordsStore = BlockedWordsStore()
+    private var lastStoredBlockedWords: Set<String> = []
+    private static let blockedMessageDuration: TimeInterval = 1.5
+    private var blockedMessageToken = UUID()
     private var emojiBackspaceToken = UUID()
     private var heightConstraint: NSLayoutConstraint?
     
@@ -58,6 +62,12 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             self?.handleSettingsChanged()
         } onSuggestionTapped: { [weak self] index in
             self?.onSuggestionTapped(index)
+        } onSuggestionLongPressed: { [weak self] index in
+            self?.askToBlockSuggestion(index)
+        } onBlockConfirmed: { [weak self] in
+            self?.blockPromptedWord()
+        } onBlockCancelled: { [weak self] in
+            self?.dismissBlockPrompt()
         } onEmojiButtonTapped: { [weak self] in
             self?.toggleEmojiPanel()
         } onEmojiCommitText: { [weak self] text in
@@ -486,6 +496,10 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
 
     func onSuggestionsUpdated(suggestions: [String]) {
         DispatchQueue.main.async { [weak self] in
+            // The question is about a suggestion on the bar; new suggestions make it out of date
+            if case .confirm = self?.viewModel.blockPrompt, suggestions != self?.viewModel.suggestions {
+                self?.dismissBlockPrompt()
+            }
             self?.viewModel.suggestions = suggestions
             self?.viewModel.suggestionContextLabel = self?.suggestionContextLabel(for: suggestions) ?? ""
         }
@@ -545,6 +559,38 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         refreshViewState()
     }
 
+    // MARK: - Block a suggested word (ERICK-164)
+
+    /// Asks before it blocks, so that a long-press by accident changes nothing.
+    private func askToBlockSuggestion(_ index: Int) {
+        guard index < viewModel.suggestions.count else { return }
+        showBlockPrompt(.confirm(word: viewModel.suggestions[index]))
+    }
+
+    private func showBlockPrompt(_ prompt: BlockPrompt) {
+        viewModel.blockPrompt = prompt
+        UIAccessibility.post(notification: .announcement, argument: prompt.text(languageKey: keyboardLanguageKey))
+    }
+
+    private func blockPromptedWord() {
+        guard case .confirm(let word) = viewModel.blockPrompt else { return }
+        stateMachine.setBlockedWords(words: blockedWordsStore.add(word))
+        lastStoredBlockedWords = blockedWordsStore.load()
+        showBlockPrompt(.blocked)
+
+        let token = UUID()
+        blockedMessageToken = token
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.blockedMessageDuration) { [weak self] in
+            guard let self = self, self.blockedMessageToken == token else { return }
+            self.dismissBlockPrompt()
+        }
+    }
+
+    private func dismissBlockPrompt() {
+        blockedMessageToken = UUID()
+        viewModel.blockPrompt = nil
+    }
+
     private static let appGroupDefaults = UserDefaults(suiteName: "group.com.vatoo.erick") ?? .standard
 
     private var isEfficiencyLayout: Bool {
@@ -591,8 +637,12 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         return Self.appGroupDefaults.bool(forKey: "double_space_period")
     }
 
+    private var keyboardLanguageKey: String {
+        return Self.appGroupDefaults.string(forKey: "keyboard_language") ?? "english"
+    }
+
     private func applyLayoutPreference() {
-        let languageKey = Self.appGroupDefaults.string(forKey: "keyboard_language") ?? "english"
+        let languageKey = keyboardLanguageKey
         let keyboardLanguage: KeyboardLanguage
         switch languageKey {
         case "spanish":
@@ -714,6 +764,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             predictionDomain = .general
         }
         stateMachine.setPredictionDomain(domain: predictionDomain)
+        lastStoredBlockedWords = blockedWordsStore.load()
+        stateMachine.setBlockedWords(words: lastStoredBlockedWords)
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -724,6 +776,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         setupControllerInput()
         startControllerBridgePolling()
         stateMachine.refreshAutoCapitalization()
+        dismissBlockPrompt()
         refreshViewState()
     }
 
@@ -739,8 +792,18 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         super.textDidChange(textInput)
         guard stateMachine != nil else { return }
         applyDoubleSpacePeriod()
+        applyBlockedWordsIfChanged()
         stateMachine.refreshAutoCapitalization()
         refreshViewState()
+    }
+
+    /// The host app can change the list while the keyboard is on screen. This runs for every letter, so it only
+    /// compares the stored list with the last one read, and a word that could not be stored stays blocked.
+    private func applyBlockedWordsIfChanged() {
+        let words = blockedWordsStore.load()
+        guard words != lastStoredBlockedWords else { return }
+        lastStoredBlockedWords = words
+        stateMachine.setBlockedWords(words: words)
     }
 
     /// Two spaces must stay two spaces in a password, an email address or a web address.
@@ -828,6 +891,9 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         viewModel.isEfficiency = isEfficiencyLayout
         viewModel.colorPaletteKey = currentColorPaletteKey
         viewModel.bothDialsAtHome = stateMachine.areBothDialsAtHome()
+        if !viewModel.bothDialsAtHome || mirroredMode == .emoji {
+            dismissBlockPrompt()
+        }
         viewModel.lockedLeftDirection = wheelDirection(for: stateMachine.lockedLeftDir)
         viewModel.suggestionContextLabel = suggestionContextLabel(for: viewModel.suggestions)
         updatePreviewState()

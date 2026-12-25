@@ -106,7 +106,8 @@ internal fun MainSettingsContent(
     onClose: () -> Unit,
     onManageCustomLayouts: () -> Unit,
     onEditCustomLayout: (CustomLayout) -> Unit,
-    onEditCustomPalette: () -> Unit
+    onEditCustomPalette: () -> Unit,
+    onManageBlockedWords: () -> Unit
 ) {
     val appLanguage = LocalAppLanguageKey.current
     fun t(english: String): String = erickText(appLanguage, english)
@@ -752,6 +753,15 @@ internal fun MainSettingsContent(
                     enabled = true,
                     onClick = { scope.launch { preferencesManager.setPredictionDomain(PreferencesManager.PREDICTION_DOMAIN_GAMING) } }
                 )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedButton(
+                    onClick = onManageBlockedWords,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(t("Blocked Words"))
+                }
             }
 
             CollapsibleSection(

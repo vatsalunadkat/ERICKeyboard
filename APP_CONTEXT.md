@@ -175,6 +175,7 @@ classDiagram
         +acceptSuggestion(suggestion, textBeforeCursor, textAfterCursor): SuggestionAcceptance
         +updateSuggestions()
         +setKeyboardLanguage(language: KeyboardLanguage)
+        +setBlockedWords(words: Set~String~)
         +setLayoutType(type: LayoutType)
         +setCustomLayout(layout: CustomLayout)
         +setControllerDeadZone(dz: Float)
@@ -193,6 +194,7 @@ classDiagram
         +getSuggestions(currentWord, limit): List~String~
         +getNextWordSuggestions(prevWord, limit): List~String~
         +getDefaultSuggestions(limit): List~String~
+        +setBlockedWords(words: Set~String~)
         +learnWord(word, count, userAdded)
         +learnBigram(previousWord, nextWord, count)
         +exportLearnedProfile(): String
@@ -556,6 +558,7 @@ Located in `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt`
 - `getSuggestions(currentWord, limit)`: Completions + corrections for a partial word
 - `getNextWordSuggestions(previousWord, limit)`: Bigram-based next-word predictions
 - `getDefaultSuggestions(limit)`: Fallback suggestions for start of input
+- `setBlockedWords(words)`: Words that no suggestion shows (see [Word Blocklist](#word-blocklist-erick-164))
 - `acceptSuggestion(suggestion)`: Returns (charsToDelete, wordToInsert) for proper replacement
 
 ### 2.5. CustomLayout & CustomLayoutSerializer (Shared Module)
@@ -828,6 +831,17 @@ With the `haptic_feedback` switch on, each action gives the vibration of its typ
 - **Settings**: `HapticSettings.kt` on Android and `HapticSettingsView.swift` in the iOS keyboard extension. The iOS host app has no feedback settings.
 - **Tests**: `HapticFeedbackTest.kt` for the patterns, defaults and stored keys, and `KeyboardStateMachineTest.kt` for the reports.
 
+### Word Blocklist (ERICK-164)
+
+The user can block a word, and no suggestion shows it again: not as a completion, a correction, a next word, or a default suggestion. The list applies to all languages. A blocked word can still be typed, and ERICK still learns it, so it comes back with its rank when the user unblocks it.
+
+- **One owner**: the platform storage owns the list, under the key `blocked_words`. Android changes it in one DataStore edit (`PreferencesManager.addBlockedWord`, `removeBlockedWord`, `clearBlockedWords`). iOS reads the App Group again before each change (`BlockedWordsStore.swift`, one copy per target), and the keyboard also reads it in `textDidChange`, so that a change in the host app reaches a keyboard on screen.
+- **One rule for a word**: `WordBlocklist.normalize` makes a word lower case, uses the straight apostrophe, and removes everything but letters, digits, and apostrophes from both ends. It returns null when nothing is left, or when another character is left inside (`two words`, `well-known`), because no suggestion can match such a text. `KeyboardStateMachine` uses the same `isWordCharacter`.
+- **Filtering**: `WordPredictionEngine` leaves blocked words out before each limit applies, so other words fill the free places. `KeyboardStateMachine.setBlockedWords` keeps the list when a new engine is made for another language, and updates the visible suggestions at once.
+- **On the keyboard**: a long-press on a suggestion shows `Block "word"?` in place of the suggestion bar, with Block and Cancel. After Block, the bar shows "Blocked" for 1.5 seconds. Dial input, new suggestions, the emoji panel, or opening the keyboard again closes the question.
+- **In settings**: the Blocked Words screen, under Prediction, adds, unblocks, and clears words. The iOS keyboard's own settings have a short version without the text field, because a keyboard cannot type into itself.
+- **Tests**: `WordBlocklistTest.kt` and `KeyboardStateMachineTest.kt`.
+
 ## Configuration and Preferences
 
 ### DataStore Schema (Android - Preferences DataStore)
@@ -861,6 +875,7 @@ Keys and defaults as defined in `PreferencesManager.kt`:
 | `controller_dead_zone` | float | `0.25` |
 | `controller_y_axis_inverted` | boolean | `false` |
 | `recent_emojis` | string | `[]` |
+| `blocked_words` | string set (a string array on iOS) | empty |
 | `onboarding_completed`, `onboarding_dismissed` | boolean | `false` |
 | `onboarding_step` | int | `0` |
 | `practice_attempted_lessons`, `practice_completed_lessons` | string set | empty |
@@ -991,6 +1006,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/shared/src/commonMain/kotlin/HapticFeedback.kt` - Haptic action types, levels, defaults and patterns
 - `android/shared/src/commonMain/kotlin/EmojiCatalogPayload.kt` - Shared Unicode/CLDR emoji payload bridge used by Android and iOS
 - `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt` - Trie, bigrams, autocorrect
+- `android/shared/src/commonMain/kotlin/WordBlocklist.kt` - How a blocked word is normalized
 - `android/shared/src/commonMain/kotlin/ColorPalettes.kt` - 7 accessibility color palettes incl. custom (ColorPaletteType, ColorEntry)
 - `android/shared/src/commonMain/kotlin/CustomLayout.kt` - Custom layout data model, manager, storage interface
 - `android/shared/src/commonMain/kotlin/CustomLayoutSerializer.kt` - JSON serialization for custom layouts
@@ -1007,6 +1023,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/app/src/main/java/com/vatoo/erick/SettingsScreen.kt` - Jetpack Compose settings (CollapsibleSection accordion)
 - `android/app/src/main/java/com/vatoo/erick/HapticSettings.kt` - Rows with the vibration strength for each action type
 - `android/app/src/main/java/com/vatoo/erick/HapticPlayer.kt` - Plays a haptic pattern on the phone or a controller
+- `android/app/src/main/java/com/vatoo/erick/BlockedWordsScreen.kt` - The list of blocked words in settings
 - `android/app/src/main/java/com/vatoo/erick/SettingsViewModel.kt` - Settings MVVM state holder
 - `android/app/src/main/java/com/vatoo/erick/PreferencesManager.kt` - DataStore preferences, recent emoji storage, and AndroidCustomLayoutStorage
 - `android/app/src/main/java/com/vatoo/erick/RecentEmojisProviderImpl.kt` - Android recent-emoji persistence bridge
@@ -1021,6 +1038,8 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `ios/ERICK/ErickKeyBoard/EmojiCellView.swift` - SwiftUI cell view for one emoji or emoticon entry
 - `ios/ERICK/ErickKeyBoard/EmojiCatalog.swift` - Shared-payload loader and category lookup for iOS emoji mode
 - `ios/ERICK/ErickKeyBoard/RecentEmojisStore.swift` - App Group-backed recent emoji persistence helper
+- `ios/ERICK/ErickKeyBoard/BlockedWordsStore.swift`, `ios/ERICK/ERICK/BlockedWordsStore.swift` - App Group-backed list of blocked words, one copy per target
+- `ios/ERICK/ErickKeyBoard/BlockedWordsView.swift`, `ios/ERICK/ERICK/BlockedWordsView.swift` - The blocked words screens of the keyboard and the host app
 - `ios/ERICK/ErickKeyBoard/SettingsView.swift` - Extension settings (CollapsibleSettingsSection, custom layout editor)
 - `ios/ERICK/ErickKeyBoard/HapticSettingsView.swift` - Rows with the vibration strength for each action type
 - `ios/ERICK/ErickKeyBoard/HapticPlayer.swift` - Plays a haptic pattern on the phone

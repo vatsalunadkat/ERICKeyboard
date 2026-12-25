@@ -728,6 +728,83 @@ class KeyboardStateMachineTest {
         rightSwipe(stateMachine, x = 100f, y = 0f)
     }
 
+    @Test
+    fun blockingAWordUpdatesTheVisibleSuggestionsAtOnce() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        assertEquals(listOf("I", "The", "Hello"), stateMachine.currentSuggestions)
+
+        stateMachine.setBlockedWords(setOf("hello"))
+
+        assertEquals(listOf("I", "The"), stateMachine.currentSuggestions)
+        assertEquals(listOf("I", "The"), delegate.suggestionsSnapshots.last())
+    }
+
+    @Test
+    fun unblockingAWordShowsItAgain() = runTest {
+        val stateMachine = KeyboardStateMachine(RecordingDelegate(), this)
+
+        stateMachine.setBlockedWords(setOf("hello"))
+        stateMachine.setBlockedWords(emptySet())
+
+        assertEquals(listOf("I", "The", "Hello"), stateMachine.currentSuggestions)
+    }
+
+    @Test
+    fun blockedWordsStayBlockedAfterALanguageChange() = runTest {
+        val stateMachine = KeyboardStateMachine(RecordingDelegate(), this)
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.SPANISH)
+        assertTrue("Hola" in stateMachine.currentSuggestions)
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.ENGLISH)
+
+        stateMachine.setBlockedWords(setOf("hola", "hello"))
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.SPANISH)
+        assertTrue(stateMachine.currentSuggestions.isNotEmpty())
+        assertTrue("Hola" !in stateMachine.currentSuggestions)
+
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.ENGLISH)
+        assertEquals(listOf("I", "The"), stateMachine.currentSuggestions)
+    }
+
+    @Test
+    fun blockedWordsStayBlockedAfterADomainChange() = runTest {
+        val stateMachine = KeyboardStateMachine(RecordingDelegate(), this)
+
+        stateMachine.setBlockedWords(setOf("quest"))
+        stateMachine.setPredictionDomain(PredictionDomain.GAMING)
+
+        assertEquals(listOf("Party", "Match", "I"), stateMachine.currentSuggestions)
+    }
+
+    @Test
+    fun acceptingASuggestionDoesNotPredictABlockedWord() = runTest {
+        val stateMachine = KeyboardStateMachine(RecordingDelegate(), this)
+        stateMachine.setBlockedWords(setOf("am"))
+
+        stateMachine.acceptSuggestion("I")
+
+        assertEquals(listOf("have", "was", "will"), stateMachine.currentSuggestions)
+    }
+
+    @Test
+    fun blockedWordIsStillTypedAndLearned() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setAutoCapitalizationEnabled(false)
+        stateMachine.setBlockedWords(setOf("a"))
+
+        pressLeft(stateMachine, x = 0f, y = -100f)
+        rightSwipe(stateMachine, x = 0f, y = -100f)
+        releaseLeft(stateMachine)
+        assertTrue("a" !in stateMachine.currentSuggestions)
+        rightSwipe(stateMachine, x = 100f, y = 0f)
+
+        assertEquals(listOf("a"), delegate.committedTexts)
+        assertEquals(listOf(InputAction.SPACE), delegate.inputActions)
+        val profiles = PredictionProfileBundle.deserialize(delegate.serializedPredictionProfile)
+        assertTrue(profiles.getValue(KeyboardLanguage.ENGLISH).contains("a\t1\t0"))
+    }
+
     private fun pressLeft(stateMachine: KeyboardStateMachine, x: Float, y: Float) {
         stateMachine.handleTouch(x, y, isLeft = true, actionDownOrMove = true, actionUp = false)
     }
