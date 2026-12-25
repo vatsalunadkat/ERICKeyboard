@@ -52,6 +52,7 @@ struct KeyboardDialRow: View {
             keyboardMode: viewModel.keyboardMode,
             isEfficiency: viewModel.isEfficiency,
             sixSectionMode: viewModel.sixSectionMode,
+            keyboardLanguage: viewModel.keyboardLanguage,
             colorPaletteKey: viewModel.colorPaletteKey,
             fontPreference: viewModel.fontPreference,
             customNormalSections: viewModel.customNormalSections,

@@ -61,6 +61,7 @@ class KeyboardViewModel: ObservableObject {
     @Published var colorPaletteKey: String = "default"
     @Published var isLeftHanded: Bool = false
     @Published var sixSectionMode: Bool = false
+    @Published var keyboardLanguage: KeyboardLanguage = .english
     @Published var isDarkMode: Bool = false
     @Published var isPureBlack: Bool = false
     @Published var backgroundPhoto: UIImage?
