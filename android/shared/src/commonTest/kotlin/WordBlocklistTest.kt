@@ -82,7 +82,7 @@ class WordBlocklistTest {
 
     @Test
     fun blockedWordsDoNotUseUpTheCompletionSearch() {
-        // The search stops after 12 words for 3 places, so 12 blocked words could hide the last one
+        // However many words are blocked, the one that is not blocked still shows
         val blocked = ('a'..'l').map { "te$it" }
         val engine = engineWith(*blocked.map { it to 10 }.toTypedArray(), "tez" to 10)
 

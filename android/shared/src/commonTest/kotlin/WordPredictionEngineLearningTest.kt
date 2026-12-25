@@ -7,6 +7,29 @@ import kotlin.test.assertTrue
 class WordPredictionEngineLearningTest {
 
     @Test
+    fun aDomainShowsNoEnglishWordsInAnotherLanguage() {
+        KeyboardLanguage.entries.filter { it != KeyboardLanguage.ENGLISH }.forEach { language ->
+            val engine = WordPredictionEngine.createWithDefaultDictionary(language)
+            val startWords = engine.getDefaultSuggestions()
+            val nextWords = engine.getNextWordSuggestions("need")
+
+            engine.setPredictionDomain(PredictionDomain.GAMING)
+
+            assertEquals(startWords, engine.getDefaultSuggestions(), "$language")
+            assertEquals(nextWords, engine.getNextWordSuggestions("need"), "$language")
+        }
+    }
+
+    @Test
+    fun completionsAreTheMostFrequentWords() {
+        val engine = WordPredictionEngine.createWithDefaultDictionary()
+
+        // Many other words come before these in the alphabet
+        assertEquals(listOf("say", "she", "so"), engine.getCompletions("s"))
+        assertEquals(listOf("the", "that", "this"), engine.getCompletions("th"))
+    }
+
+    @Test
     fun exportedLearnedWordsRoundTripIntoNewEngine() {
         val engine = WordPredictionEngine.createWithDefaultDictionary()
         engine.addUserWord("erick", count = 3)

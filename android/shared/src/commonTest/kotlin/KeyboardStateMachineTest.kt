@@ -199,6 +199,28 @@ class KeyboardStateMachineTest {
     }
 
     @Test
+    fun aNewWordDoesNotJoinTheWordBehindTheCursor() = runTest {
+        val stateMachine = KeyboardStateMachine(RecordingDelegate(), this)
+
+        fun textFor(before: String, after: String): String {
+            val result = stateMachine.acceptSuggestion("that", textBeforeCursor = before, textAfterCursor = after)
+            return before + result.leadingText + result.suggestion + result.trailingText + after
+        }
+
+        assertEquals("that meet", textFor("", "meet"))
+        assertEquals("see that meet", textFor("see ", "meet"))
+        assertEquals("see that meet", textFor("see", " meet"))
+        assertEquals("see that.", textFor("see", "."))
+        assertEquals("see that", textFor("see", ""))
+        assertEquals("I see that 'tis", textFor("I see ", "'tis"))
+        assertEquals("'I see that'", textFor("'I see", "'"))
+
+        // The typed letter belongs to another field, so the suggestion replaces nothing
+        typeA(stateMachine)
+        assertEquals("that meet", textFor("", "meet"))
+    }
+
+    @Test
     fun nextWordSuggestionAddsLeadingSpaceAfterPunctuation() = runTest {
         val delegate = RecordingDelegate()
         val stateMachine = KeyboardStateMachine(delegate, this)
@@ -1403,9 +1425,24 @@ class KeyboardStateMachineTest {
         assertEquals(listOf("erick"), stateMachine.currentSuggestions)
         assertEquals(listOf("erick"), delegate.suggestionsSnapshots.last())
 
+        // A new sentence shows the defaults of the language
+        stateMachine.acceptSuggestion("erick")
+        assertEquals("Hola", stateMachine.currentSuggestions.first())
+    }
+
+    @Test
+    fun refreshKeepsTheDomainAndTheBlockedWords() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setPredictionDomain(PredictionDomain.GAMING)
+        stateMachine.setBlockedWords(setOf("match"))
+
+        delegate.storeProfiles(KeyboardLanguage.ENGLISH to "[words]\nerick\t2\t1\n[bigrams]\n")
+        stateMachine.refreshPredictionProfile()
+
         // A new sentence shows the defaults of the domain, without the blocked word
         stateMachine.acceptSuggestion("erick")
-        assertEquals(listOf("Party", "Quest", "Hola"), stateMachine.currentSuggestions)
+        assertEquals(listOf("Party", "Quest", "I"), stateMachine.currentSuggestions)
     }
 
     @Test
