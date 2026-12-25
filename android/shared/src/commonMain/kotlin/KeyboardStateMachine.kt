@@ -313,7 +313,7 @@ class KeyboardStateMachine(
 
     /**
      * Uses the word before the cursor when the text or the cursor changed without this class.
-     * The platform calls this after each change of the text, the cursor or the field, also when the change is its own.
+     * Android calls this after each change; iOS after a change that it reports, after an emoji and after a deletion.
      */
     fun refreshCurrentWord() {
         if (isPrivateField) return
