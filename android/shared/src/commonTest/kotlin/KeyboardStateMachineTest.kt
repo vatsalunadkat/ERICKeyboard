@@ -1310,6 +1310,8 @@ class KeyboardStateMachineTest {
     private fun pressNumpadKeys(stateMachine: KeyboardStateMachine, vararg texts: String) {
         texts.forEach { stateMachine.commitNumpadKey(NumpadKey(it)) }
     }
+
+    @Test
     fun wordDeletedOutsideStaysDeletedWhenTheNextWordIsLearned() = runTest {
         val delegate = RecordingDelegate()
         val stateMachine = KeyboardStateMachine(delegate, this)
@@ -1462,6 +1464,23 @@ class KeyboardStateMachineTest {
         typeA(stateMachine)
         swipeSpace(stateMachine)
         assertEquals("[words]\na\t1\t0\naa\t1\t1\n[bigrams]\naa\ta\t1\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+    }
+
+    @Test
+    fun aWordWithNumpadTextEndsTheMarkOfADeletedWord() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = stateMachineHoldingDeletedA(delegate)
+
+        // Like "cat", deleted, and then "cat1"
+        stateMachine.toggleNumpad()
+        pressNumpadKeys(stateMachine, "1")
+        stateMachine.commitNumpadKey(numpadSpace)
+        stateMachine.toggleNumpad()
+        assertEquals("[words]\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+
+        typeA(stateMachine)
+        swipeSpace(stateMachine)
+        assertEquals("[words]\na\t1\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
     }
 
     @Test

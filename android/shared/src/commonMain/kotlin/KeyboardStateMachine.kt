@@ -798,6 +798,7 @@ class KeyboardStateMachine(
     private fun finishBufferedWord() {
         if (wordHasNumpadDigits) {
             lastCompletedWord = ""
+            deletedTypedWord = null
         } else if (wordBuffer.isNotEmpty()) {
             finalizeCommittedWord(wordBuffer.toString())
         }
