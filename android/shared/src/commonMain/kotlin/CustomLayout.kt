@@ -1,5 +1,7 @@
 package com.vatoo.erick.shared
 
+import kotlin.random.Random
+
 /**
  * A user-created custom layout defining all chord mappings and single-swipe actions.
  *
@@ -54,7 +56,11 @@ sealed class SingleSwipeBinding {
  * Manages custom layouts: CRUD operations, validation, duplication from built-in layouts,
  * and JSON serialization. Platform-level persistence is handled via [CustomLayoutStorage].
  */
-class CustomLayoutManager(private val storage: CustomLayoutStorage) {
+class CustomLayoutManager internal constructor(
+    private val storage: CustomLayoutStorage,
+    private val random: Random
+) {
+    constructor(storage: CustomLayoutStorage) : this(storage, Random.Default)
 
     private val layouts = mutableMapOf<String, CustomLayout>()
 
@@ -66,6 +72,13 @@ class CustomLayoutManager(private val storage: CustomLayoutStorage) {
             val parsed = CustomLayoutSerializer.deserializeAll(json)
             parsed.forEach { layouts[it.id] = it }
         }
+    }
+
+    /** Reads the stored layouts first, because another settings screen can have changed them since [loadAll]. */
+    private fun change(edit: () -> Unit) {
+        loadAll()
+        edit()
+        persistAll()
     }
 
     /** Persist all layouts to platform storage. */
@@ -80,23 +93,19 @@ class CustomLayoutManager(private val storage: CustomLayoutStorage) {
     fun save(layout: CustomLayout): List<String> {
         val errors = validateLayout(layout)
         if (errors.isNotEmpty()) return errors
-        layouts[layout.id] = layout
-        persistAll()
+        change { layouts[layout.id] = layout }
         return emptyList()
     }
 
     fun delete(id: String) {
-        layouts.remove(id)
-        persistAll()
+        change { layouts.remove(id) }
     }
 
     fun rename(id: String, newName: String): Boolean {
-        val layout = layouts[id] ?: return false
         val trimmed = newName.trim()
         if (trimmed.isEmpty() || trimmed.length > 30) return false
-        layouts[id] = layout.copy(name = trimmed)
-        persistAll()
-        return true
+        change { layouts[id]?.let { layouts[id] = it.copy(name = trimmed) } }
+        return id in layouts
     }
 
     /**
@@ -141,9 +150,8 @@ class CustomLayoutManager(private val storage: CustomLayoutStorage) {
             }
         }
 
-        val id = generateId()
         return CustomLayout(
-            id = id,
+            id = newId(),
             name = customName.trim().ifEmpty { "Custom Layout" },
             normalChordMap = normalChord,
             shiftedChordMap = shiftedChord,
@@ -160,15 +168,11 @@ class CustomLayoutManager(private val storage: CustomLayoutStorage) {
         return duplicateFromBuiltIn(LayoutType.LOGICAL, name, sectionCount)
     }
 
+    /** Random, because the iOS app and its keyboard create layouts in separate processes. [save] replaces a layout with the same id. */
+    private fun newId(): String =
+        generateSequence { "custom_${random.nextLong().toULong().toString(36)}" }.first { it !in layouts }
+
     companion object {
-        private var counter = 0L
-
-        fun generateId(): String {
-            counter++
-            // Use current time approximation + counter to ensure uniqueness
-            return "custom_${counter}_${(counter * 31 + 17).toString(36)}"
-        }
-
         /**
          * Validate a custom layout and return a list of error messages (empty = valid).
          */
