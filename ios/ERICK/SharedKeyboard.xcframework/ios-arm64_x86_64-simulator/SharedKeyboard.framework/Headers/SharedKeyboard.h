@@ -405,7 +405,6 @@ __attribute__((swift_name("CustomLayoutManager.Companion")))
 + (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
 + (instancetype)companion __attribute__((swift_name("init()")));
 @property (class, readonly, getter=shared) SharedKeyboardCustomLayoutManagerCompanion *shared __attribute__((swift_name("shared")));
-- (NSString *)generateId __attribute__((swift_name("generateId()")));
 - (NSArray<NSString *> *)validateLayoutLayout:(SharedKeyboardCustomLayout *)layout __attribute__((swift_name("validateLayout(layout:)")));
 @end
 
