@@ -1680,6 +1680,24 @@ class KeyboardStateMachineTest {
     }
 
     @Test
+    fun aSuggestionForAnotherFieldDeletesNothingAndMakesNoPair() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setAutoCapitalizationEnabled(false)
+        typeHello(stateMachine)
+        swipeSpace(stateMachine)
+        typeA(stateMachine)
+
+        // The other field also ends with the typed letter
+        stateMachine.forgetCurrentWord()
+        val result = stateMachine.acceptSuggestion("and", textBeforeCursor = "pizza")
+
+        assertEquals(0, result.charsToDelete)
+        assertEquals(" and", result.leadingText + result.suggestion + result.trailingText)
+        assertEquals("[words]\nand\t2\t0\nhello\t1\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.ENGLISH))
+    }
+
+    @Test
     fun aHalfWordIsNotJoinedWithTextFromAPrivateField() = runTest {
         for (startsPrivate in listOf(false, true)) {
             val delegate = RecordingDelegate()

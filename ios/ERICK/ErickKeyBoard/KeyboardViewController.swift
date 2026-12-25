@@ -35,6 +35,10 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     private static let blockedMessageDuration: TimeInterval = 1.5
     private var blockedMessageToken = UUID()
     private var emojiBackspaceToken = UUID()
+    private var waitingSuggestion: WaitingSuggestion?
+    /// While this is set, iOS still reports the steps of an accepted suggestion one by one.
+    private var ignoredReportsToken: UUID?
+    private static let longestCursorCheck: TimeInterval = 0.3
     /// One photo for the whole process, because iOS can keep the controllers of earlier keyboards in memory.
     private static var loadedBackground: (version: Int, photo: UIImage?) = (0, nil)
     private var heightConstraint: NSLayoutConstraint?
@@ -125,6 +129,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        acceptWaitingSuggestion()
         localControllerTimer?.invalidate()
         localControllerTimer = nil
         controllerBridgeTimer?.invalidate()
@@ -249,6 +254,9 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         let activeSticks = [hypot(leftX, leftY), hypot(rightX, rightY)].filter { $0 > Self.controllerDeadZone }.count
         if activeSticks > activeControllerSticks {
             prepareHaptics()
+        }
+        if activeSticks != activeControllerSticks {
+            acceptWaitingSuggestion()
         }
         activeControllerSticks = activeSticks
 
@@ -382,11 +390,14 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     /// The recognizer never takes the touch.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         prepareHaptics()
+        acceptWaitingSuggestion()
         return false
     }
 
     // --- Core dispatch: feed iOS touch data to the Kotlin state machine ---
     func handleTouch(dx: Float, dy: Float, isLeft: Bool, isDown: Bool, isUp: Bool) {
+        // A finger that only rests on a dial types nothing
+        if isUp || hypot(dx, dy) > deadzoneRadius { acceptWaitingSuggestion() }
         syncVisualState(dx: dx, dy: dy, isLeft: isLeft, isDown: isDown, isUp: isUp)
         stateMachine.handleTouch(x: dx, y: dy, isLeft: isLeft, actionDownOrMove: isDown, actionUp: isUp)
         
@@ -569,11 +580,24 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     }
 
     private func onSuggestionTapped(_ index: Int) {
+        // VoiceOver and a second finger can tap without a new touch. The bar then still shows the old suggestions
+        guard waitingSuggestion == nil else { return acceptWaitingSuggestion() }
         let suggestions = viewModel.suggestions
         guard index < suggestions.count else { return }
-        let suggestion = suggestions[index]
-        let before = self.textDocumentProxy.documentContextBeforeInput ?? ""
-        let after = self.textDocumentProxy.documentContextAfterInput ?? ""
+        let word = stateMachine.getCurrentWordBuffer()
+        let deletesWord = !word.isEmpty && textBeforeCursor.hasSuffix(word)
+        // A move of the cursor would end the selection
+        if deletesWord && self.textDocumentProxy.selectedText?.isEmpty != false {
+            acceptAfterCursorCheck(suggestions[index])
+        } else {
+            acceptSuggestion(suggestions[index], before: textBeforeCursor, after: textAfterCursor)
+        }
+    }
+
+    private var textBeforeCursor: String { textDocumentProxy.documentContextBeforeInput ?? "" }
+    private var textAfterCursor: String { textDocumentProxy.documentContextAfterInput ?? "" }
+
+    private func acceptSuggestion(_ suggestion: String, before: String, after: String) {
         let result = stateMachine.acceptSuggestion(
             suggestion: suggestion,
             textBeforeCursor: before,
@@ -591,6 +615,73 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         performHaptic(.suggestions)
         stateMachine.refreshAutoCapitalization()
         refreshViewState()
+    }
+
+    // MARK: - Is the cursor still in the same field?
+
+    /// A tapped suggestion that waits for the text at the cursor, and the text that iOS gave before.
+    private struct WaitingSuggestion {
+        let id = UUID()
+        let suggestion: String
+        let before: String
+        let after: String
+    }
+
+    /// In Safari, iOS does not always tell the keyboard that the user went to another field, and still gives the text of
+    /// the old one. The suggestion would then delete text in the new field. A move of the cursor makes iOS read the text
+    /// again. On the simulator this takes about 20 milliseconds.
+    private func acceptAfterCursorCheck(_ suggestion: String) {
+        let waiting = WaitingSuggestion(suggestion: suggestion, before: textBeforeCursor, after: textAfterCursor)
+        waitingSuggestion = waiting
+        // The end of the time for an earlier suggestion must not read the text during this check
+        ignoredReportsToken = nil
+        textDocumentProxy.adjustTextPosition(byCharacterOffset: -1)
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.longestCursorCheck) { [weak self] in
+            guard self?.waitingSuggestion?.id == waiting.id else { return }
+            self?.acceptWaitingSuggestion()
+        }
+    }
+
+    /// iOS answers in two steps: the text from before the move, and then the text at the new place.
+    private func hasNewText(since waiting: WaitingSuggestion) -> Bool {
+        textBeforeCursor != waiting.before || textAfterCursor != waiting.after
+    }
+
+    /// Each new input calls this first, so that nothing is typed while the cursor is one letter too far to the left.
+    private func acceptWaitingSuggestion() {
+        guard let waiting = waitingSuggestion else { return }
+        waitingSuggestion = nil
+        // Without an answer, the keyboard can only trust the text from before
+        let isSameWord = !hasNewText(since: waiting) || CursorCheck.shared.isSameWord(
+            oldBefore: waiting.before,
+            oldAfter: waiting.after,
+            newBefore: textBeforeCursor,
+            newAfter: textAfterCursor
+        )
+        // At the start of a text, the cursor could not move
+        if isSameWord || !textBeforeCursor.isEmpty {
+            textDocumentProxy.adjustTextPosition(byCharacterOffset: 1)
+        }
+        if isSameWord {
+            acceptSuggestion(waiting.suggestion, before: waiting.before, after: waiting.after)
+        } else {
+            applyPrivateField()
+            stateMachine.forgetCurrentWord()
+            acceptSuggestion(waiting.suggestion, before: textBeforeCursor, after: textAfterCursor)
+        }
+        ignoreReportsForAMoment()
+    }
+
+    /// iOS reports the moves and the deletions late and one by one. The keyboard would take such a half-done text for
+    /// another word, and forget the suggestions for the next one.
+    private func ignoreReportsForAMoment() {
+        let token = UUID()
+        ignoredReportsToken = token
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.longestCursorCheck) { [weak self] in
+            guard let self, self.ignoredReportsToken == token else { return }
+            self.ignoredReportsToken = nil
+            self.handleTextChange()
+        }
     }
 
     // MARK: - Block a suggested word (ERICK-164)
@@ -814,6 +905,15 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
         guard stateMachine != nil else { return }
+        if let waiting = waitingSuggestion {
+            if hasNewText(since: waiting) { acceptWaitingSuggestion() }
+            return
+        }
+        guard ignoredReportsToken == nil else { return }
+        handleTextChange()
+    }
+
+    private func handleTextChange() {
         applyPrivateField()
         stateMachine.refreshCurrentWord()
         applyAutoCapitalizationIfChanged()
