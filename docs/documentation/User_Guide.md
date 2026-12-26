@@ -625,7 +625,7 @@ The wizard opens with the answers that fit your settings. **Text size** has no a
   - **Blur** goes from 0 to 20 and starts at 0. It makes a busy photo calmer.
   - **Remove Image** deletes ERICK's copy of the photo and brings back the normal background.
   - The photo also replaces the black background of the AMOLED Black theme. It does not show in the ERICK app itself.
-- **Font**: System Default, OpenDyslexic, Verdana, Georgia, Atkinson Hyperlegible (iOS only)
+- **Font**: System Default, Verdana, Georgia, OpenDyslexic
 - **Custom Colors**: **Pastel**, with softer colors, or **Create Your Own**, a palette with your own eight colors, one for each direction of the dial. With 6 sections, the editor shows the six colors that the dial uses, with their directions, and the other two stay stored
   - Tap **Edit Colors**, choose a direction, and change its color: on Android with the sliders, on iPhone with the color picker, and on both with a hex color or with R, G and B from 0 to 255. **Save** stores the colors, and Back leaves the old ones.
   - On iPhone, change the colors in the ERICK app: a keyboard cannot type into its own fields. In the keyboard's own settings you choose the palette.
@@ -722,7 +722,7 @@ ERICK includes:
 - **Text and dial sizes** - larger labels, preview, suggestions, and dials, each on its own, and a high emphasis preview
 - **Left-handed mode** - mirrors the joystick layout so the character dial sits under the dominant thumb
 - **Colorblind-safe palettes** - 4 palettes designed for different types of color vision, plus Pastel and a custom palette editor
-- **Dyslexia-friendly fonts** - OpenDyslexic (both platforms), Atkinson Hyperlegible (iOS)
+- **Dyslexia-friendly fonts** - OpenDyslexic (both platforms)
 - **Controller support** - physical game controller input for users who cannot use touchscreens
 - **One-handed typing mode** - lock one dial and type entirely with the other
 - **Haptic feedback** - optional vibration with its own pattern and strength for each type of action, so you can tell them apart by feel

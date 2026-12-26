@@ -4,7 +4,6 @@ import SharedKeyboard
 struct SettingsView: View {
     static let appGroupDefaults = UserDefaults(suiteName: "group.com.vatoo.erick") ?? .standard
 
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @StateObject private var backgroundImage = BackgroundImageModel()
 
@@ -346,13 +345,6 @@ struct SettingsView: View {
         .modifier(BackgroundImageUpdates(model: backgroundImage, languageKey: keyboardLanguage))
         .navigationTitle(recoverableEnglishTitle(for: keyboardLanguage, english: "Keyboard Settings"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button(erickText("Back", languageKey: keyboardLanguage)) {
-                    dismiss()
-                }
-            }
-        }
         .onAppear {
             reloadCustomLayouts()
             darkTheme = themeMode == "dark" || themeMode == "amoled"

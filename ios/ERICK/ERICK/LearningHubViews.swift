@@ -534,16 +534,22 @@ private struct PracticeLessonContent: View {
                         if let exercise = currentExercise {
                             Text(exercise.coaching)
                                 .foregroundColor(.secondary)
-                            Text(exercise.targetText)
-                                .font(.largeTitle)
-                                .fontWeight(.bold)
                         }
 
-                        TextField(erickText("Type the drill target here", languageKey: keyboardLanguage), text: $typedText)
-                            .textFieldStyle(.roundedBorder)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .focused($practiceFieldFocused)
+                        VStack(alignment: .leading, spacing: 12) {
+                            if let exercise = currentExercise {
+                                Text(exercise.targetText)
+                                    .font(.largeTitle)
+                                    .fontWeight(.bold)
+                            }
+
+                            TextField(erickText("Type the drill target here", languageKey: keyboardLanguage), text: $typedText)
+                                .textFieldStyle(.roundedBorder)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .focused($practiceFieldFocused)
+                        }
+                        .id(TypingTargetScroll.targetId)
 
                         if let recentCompletionLabel {
                             HStack(spacing: 8) {
@@ -676,6 +682,7 @@ private struct PracticeLessonContent: View {
             }
             .padding()
         }
+        .modifier(TypingTargetScroll(isTyping: practiceFieldFocused, target: currentExercise?.id))
         .navigationTitle(lesson.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -809,6 +816,31 @@ private struct PracticeLessonContent: View {
             .padding(.vertical, 12)
     }
 
+}
+
+/// Keeps the target and the typed text in view. The keyboard can become taller while the user types, for example when
+/// the user changes from another keyboard to ERICK. A new target also comes into view.
+struct TypingTargetScroll: ViewModifier {
+    static let targetId = "typing-target"
+    let isTyping: Bool
+    /// Changes with each new target
+    let target: AnyHashable?
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { proxy in
+            content
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidChangeFrameNotification)) { _ in
+                    showTarget(proxy)
+                }
+                .onChange(of: target) { showTarget(proxy) }
+        }
+    }
+
+    private func showTarget(_ proxy: ScrollViewProxy) {
+        guard isTyping else { return }
+        // At the top, so that the first letters are in view also when a large text needs more than the free space
+        withAnimation { proxy.scrollTo(Self.targetId, anchor: .top) }
+    }
 }
 
 private func formatLessonSetup(_ setup: PracticeLessonSetup, languageKey: String) -> String {
