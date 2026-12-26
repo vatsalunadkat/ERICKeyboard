@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | In Progress |
 | **Type** | Story |
 | **Priority** | High |
 | **Story Points** | 8 |
@@ -93,8 +93,26 @@ That does not mean shipping multilingual prediction here. It means avoiding anot
 ## Acceptance Criteria
 
 - [ ] Users can distinguish completion, correction, and next-word suggestion behavior clearly enough to build trust
-- [ ] Help or quickstart copy explains how ERICK prediction works in plain language
-- [ ] At least one opt-in domain assistance path exists without requiring a network service
+- [x] Help or quickstart copy explains how ERICK prediction works in plain language
+- [x] At least one opt-in domain assistance path exists without requiring a network service
 - [ ] Learned prediction data remains local and compatible with future multi-language profile work
-- [ ] Shared predictor behavior remains authoritative across Android and iOS
-- [ ] The ticket does not introduce silent correction or automatic layout mutation
+- [x] Shared predictor behavior remains authoritative across Android and iOS
+- [x] The ticket does not introduce silent correction or automatic layout mutation
+
+---
+
+## Implementation Notes
+
+- **Suggestion types:** the shared `Suggestion` has a text, a type and a `typedLength`. A completion shows its new letters in bold, a correction has a line under it, and a next word looks as before. TalkBack and VoiceOver say the type and the word.
+- **A changed letter always has a mark:** when ERICK adds letters, the word is a completion and the new letters are bold, also when an accent in the typed letters changes ("telef" and "teléfono"). The predictor does not suggest such a word today, because a correction changes only one letter. When it adds none but changes a letter or an accent ("manana" and "mañana"), the word is a correction with the line. Only a change between small and capital letters gives no mark.
+- **Size:** a suggestion that is too wide for its cell gets smaller, also below its size at Default, so that the bar never cuts it off.
+- **No next word known:** ERICK shows common words of the language in small letters. The sentence starters, such as "Hello", show only at the start of a sentence, by the rule of auto-capitalization. There they come before the next words of the last word: "This is my name. " does not give "is". An opening sign such as "¿" or a quote does not end the start of a sentence. The starters of a domain follow the same rules.
+- **Space behind a sign:** a tap behind an opening sign gives "¿Hola", without a space. Only in French, "«" gets one. A quote that closes gets a space: "'yes,' and".
+- **Limit at the start of a sentence:** when an app does not answer what is before the cursor, ERICK cannot know the place in the sentence. It then shows the sentence starters.
+- **Help:** the section "How Suggestions Work" is in the help on both platforms, and the User Guide has the same facts.
+- **Domains:** the four domains (Conversation, Productivity, Accessibility and Gaming) were there before. This ticket adds none.
+- **Backup on Android:** the cloud backup leaves out the learned words, the blocked words and the recent emojis. The last two moved into a DataStore file of their own, `typed_content`, because the backup rules work on whole files. A direct transfer keeps all three from Android 9 on. Android 8.1 and lower have one rule for both ways, so there a transfer leaves them out too.
+- **Backup on iPhone:** the learned words, the blocked words and the recent emojis are in the App Group settings, and a backup of the iPhone, also in iCloud, contains them. This ticket does not change that. The iOS texts and the User Guide say it.
+- **Privacy texts:** both apps and the iOS keyboard show the same sentences, from `PrivacyTexts` in the shared module. `docs/privacy-policy.html` is not part of this ticket.
+- **Stored profile:** a language, a line, a section or a column from a newer version stays in the stored text when ERICK saves. A deleted word takes away an unknown line only when the first column of the line has the word, and never a line of `[meta]`.
+- The boxes above that are still open wait for a check by hand on both platforms: the look of the types and the screen readers, and a cloud backup and a direct transfer on Android.

@@ -82,8 +82,6 @@ class PreferencesManager(private val context: Context) {
         private val PRACTICE_ATTEMPTED_LESSONS_KEY = stringSetPreferencesKey("practice_attempted_lessons")
         private val PRACTICE_COMPLETED_LESSONS_KEY = stringSetPreferencesKey("practice_completed_lessons")
         private val LESSON_SETTINGS_KEY = stringPreferencesKey("lesson_settings")
-        private val RECENT_EMOJIS_KEY = stringPreferencesKey("recent_emojis")
-        private val BLOCKED_WORDS_KEY = stringSetPreferencesKey("blocked_words")
         private val BACKGROUND_IMAGE_VERSION_KEY = longPreferencesKey("background_image_version")
         private val BACKGROUND_OVERLAY_PERCENT_KEY = intPreferencesKey("background_overlay_percent")
         private val BACKGROUND_OVERLAY_STYLE_KEY = stringPreferencesKey("background_overlay_style")
@@ -300,12 +298,12 @@ class PreferencesManager(private val context: Context) {
     val lessonSettings: Flow<String?> = context.dataStore.data
         .map { preferences -> preferences[LESSON_SETTINGS_KEY] }
 
-    val recentEmojis: Flow<String> = context.dataStore.data
+    val recentEmojis: Flow<String> = context.typedContentStore.data
         .map { preferences ->
             preferences[RECENT_EMOJIS_KEY] ?: "[]"
         }
 
-    val blockedWords: Flow<Set<String>> = context.dataStore.data
+    val blockedWords: Flow<Set<String>> = context.typedContentStore.data
         .map { preferences ->
             preferences[BLOCKED_WORDS_KEY] ?: emptySet()
         }
@@ -608,26 +606,26 @@ class PreferencesManager(private val context: Context) {
     }
 
     suspend fun setRecentEmojis(serializedRecentEmojis: String) {
-        context.dataStore.edit { preferences ->
+        context.typedContentStore.edit { preferences ->
             preferences[RECENT_EMOJIS_KEY] = serializedRecentEmojis
         }
     }
 
     suspend fun addBlockedWord(word: String) {
         val normalized = WordBlocklist.normalize(word) ?: return
-        context.dataStore.edit { preferences ->
+        context.typedContentStore.edit { preferences ->
             preferences[BLOCKED_WORDS_KEY] = preferences[BLOCKED_WORDS_KEY].orEmpty() + normalized
         }
     }
 
     suspend fun removeBlockedWord(word: String) {
-        context.dataStore.edit { preferences ->
+        context.typedContentStore.edit { preferences ->
             preferences[BLOCKED_WORDS_KEY] = preferences[BLOCKED_WORDS_KEY].orEmpty() - word
         }
     }
 
     suspend fun clearBlockedWords() {
-        context.dataStore.edit { preferences ->
+        context.typedContentStore.edit { preferences ->
             preferences.remove(BLOCKED_WORDS_KEY)
         }
     }

@@ -139,13 +139,13 @@ class WordBlocklistTest {
     }
 
     @Test
-    fun defaultsFillInWhenEveryNextWordIsBlocked() {
-        val engine = WordPredictionEngine()
-        engine.insertBigram("good", "day", 30)
+    fun commonWordsFillInWhenEveryNextWordIsBlocked() {
+        val engine = WordPredictionEngine.createWithDefaultDictionary()
+        assertEquals(listOf("is"), engine.getNextWordSuggestions("name"))
 
-        engine.setBlockedWords(setOf("day"))
+        engine.setBlockedWords(setOf("is", "be"))
 
-        assertEquals(listOf("I", "The", "Hello"), engine.getNextWordSuggestions("good"))
+        assertEquals(listOf("the", "to", "of"), engine.getNextWordSuggestions("name"))
     }
 
     @Test

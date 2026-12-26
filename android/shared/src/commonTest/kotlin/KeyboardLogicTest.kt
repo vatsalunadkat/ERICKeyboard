@@ -16,7 +16,7 @@ class KeyboardLogicTest {
         override fun replaceTextBeforeCursor(charsToDelete: Int, text: String) = Unit
         override fun onModeChanged(mode: KeyboardMode) = Unit
         override fun onHapticFeedback(type: HapticType) = Unit
-        override fun onSuggestionsUpdated(suggestions: List<String>) = Unit
+        override fun onSuggestionsUpdated(suggestions: List<Suggestion>) = Unit
         override fun getCurrentWordPrefix(): String = ""
         override fun loadPredictionProfile(): String = ""
         override fun savePredictionProfile(serializedProfile: String) = Unit

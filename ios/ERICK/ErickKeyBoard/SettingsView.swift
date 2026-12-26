@@ -560,10 +560,10 @@ struct SettingsView: View {
                     onToggle: { expandedSection = expandedSection == "privacy" ? nil : "privacy" }
                 ) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(t("Your privacy is our priority. ERICKeyboard:"))
-                            .font(.caption).fontWeight(.semibold)
-                        Text(t("Does NOT collect any text you type\nDoes NOT store passwords\nOnly stores preferences and your background image locally"))
-                            .font(.caption2).foregroundColor(.secondary)
+                        ForEach(PrivacyTexts.shared.ios, id: \.self) { text in
+                            Text(t(text))
+                                .font(.caption2).foregroundColor(.secondary)
+                        }
                         Link(destination: URL(string: "https://github.com/vatsalunadkat/ERICKeyboard")!) {
                             HStack {
                                 Text("\u{1F4BB} \(t("View on GitHub"))")

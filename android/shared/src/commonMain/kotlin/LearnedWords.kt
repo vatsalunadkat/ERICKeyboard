@@ -33,7 +33,7 @@ object LearnedWords {
         change(bundle, language) { it.removeWord(word) }
 
     fun clearWords(bundle: String, language: KeyboardLanguage): String =
-        PredictionProfileBundle.serialize(PredictionProfileBundle.deserialize(bundle) - language)
+        PredictionProfileBundle.serialize(PredictionProfileBundle.deserialize(bundle) - language, stored = bundle)
 
     fun fileName(language: KeyboardLanguage): String =
         "erick-learned-words-${language.name.lowercase().replace('_', '-')}.json"
@@ -53,6 +53,6 @@ object LearnedWords {
     private fun change(bundle: String, language: KeyboardLanguage, action: (LearnedProfile) -> Unit): String {
         val profiles = PredictionProfileBundle.deserialize(bundle)
         val profile = LearnedProfile.parse(profiles[language].orEmpty()).also(action)
-        return PredictionProfileBundle.serialize(profiles + (language to profile.serialize()))
+        return PredictionProfileBundle.serialize(profiles + (language to profile.serialize()), stored = bundle)
     }
 }

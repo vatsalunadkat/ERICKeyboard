@@ -48,9 +48,10 @@ class KeyboardStateMachine(
     var isNextWordMode: Boolean = false
         private set
 
-    // Current suggestions (visible to platforms)
-    var currentSuggestions: List<String> = emptyList()
-        private set
+    // What the platform shows now
+    private var shownSuggestions: List<Suggestion> = emptyList()
+    /** The texts of the current suggestions. The platform gets them with their types in onSuggestionsUpdated. */
+    val currentSuggestions: List<String> get() = shownSuggestions.map { it.text }
 
     // Core state
     private var leftActiveDir = Direction.NONE
@@ -541,7 +542,11 @@ class KeyboardStateMachine(
     fun refreshCurrentWord() {
         if (isPrivateField) return
         val word = readCurrentWord() ?: return
-        if (word == wordBuffer.toString().ifEmpty { acceptedWord }) return
+        if (word == wordBuffer.toString().ifEmpty { acceptedWord }) {
+            // An Enter that reaches the text late, or an app that empties the field, starts a sentence
+            if (word.isEmpty() && isNextWordMode && nextWords() != shownSuggestions) updateSuggestions()
+            return
+        }
 
         // While the user deletes, the word before this one still counts, also when nothing is left of this one
         if (backspaceHoldFired) {
@@ -1161,8 +1166,7 @@ class KeyboardStateMachine(
 
     private fun suppressSuggestions() {
         isNextWordMode = false
-        currentSuggestions = emptyList()
-        delegate.onSuggestionsUpdated(currentSuggestions)
+        showSuggestions(emptyList())
     }
 
     private fun updateSuggestions() {
@@ -1175,16 +1179,48 @@ class KeyboardStateMachine(
         }
 
         val prefix = wordBuffer.toString()
-        if (prefix.isNotEmpty()) {
+        if (prefix.isNotEmpty() && !isApostropheAlone(prefix)) {
             // Currently typing a word — show completions/corrections
             isNextWordMode = false
-            currentSuggestions = predictor.getSuggestions(prefix, limit = 3, previousWord = lastCompletedWord)
+            val words = predictor.getSuggestions(prefix, limit = 3, previousWord = lastCompletedWord)
+            showSuggestions(words.map { suggestionFor(typed = prefix, text = it) })
         } else {
-            // Buffer is empty — show next-word predictions or defaults
+            // Buffer is empty — show next-word predictions, common words or defaults
             isNextWordMode = true
-            currentSuggestions = predictor.getNextWordSuggestions(lastCompletedWord, limit = 3)
+            showSuggestions(nextWords())
         }
-        delegate.onSuggestionsUpdated(currentSuggestions)
+    }
+
+    private fun nextWords(
+        previousWord: String = lastCompletedWord,
+        isSentenceStart: Boolean = isAtSentenceStart()
+    ): List<Suggestion> =
+        predictor.getNextWordSuggestions(previousWord, limit = 3, isSentenceStart = isSentenceStart)
+            .map { Suggestion(it, SuggestionType.NEXT_WORD) }
+
+    /** Also behind an opening sign, such as "¿". Without an answer of the platform the place is not known: true. */
+    private fun isAtSentenceStart(): Boolean = shouldAutoCapitalize(
+        delegate.getTextBeforeCursor(AUTO_CAPITALIZATION_CONTEXT_LIMIT)
+            .trimEnd { it in OPENING_SIGNS || (it != '\n' && it.isWhitespace()) },
+        allowTerminalPunctuation = true
+    )
+
+    /** An apostrophe is a part of a word, but alone it opens or closes a quote. */
+    private fun isApostropheAlone(word: CharSequence): Boolean = word.isNotEmpty() && word.all { it == '\'' }
+
+    /** A quote opens at the start of the text and behind white space, an opening sign, a dash or an elision. */
+    private fun endsWithOpeningSign(text: String): Boolean {
+        val sign = text.lastOrNull() ?: return false
+        if (sign !in QUOTES) return sign in OPENING_SIGNS
+        val before = text.dropLast(1)
+        val signBefore = before.lastOrNull() ?: return true
+        if (signBefore in QUOTES) return endsWithOpeningSign(before) || elisionAtEnd(before).isNotEmpty()
+        return signBefore.isWhitespace() || signBefore in SIGNS_BEFORE_OPENING_QUOTE
+    }
+
+    private fun showSuggestions(suggestions: List<Suggestion>) {
+        shownSuggestions = suggestions
+        delegate.onSuggestionsUpdated(suggestions)
     }
 
     /**
@@ -1200,7 +1236,7 @@ class KeyboardStateMachine(
         textAfterCursor: String = ""
     ): SuggestionAcceptance {
         val isWordBeforeCursor = textBeforeCursor.endsWith(wordBuffer)
-        val charsToDelete = if (isWordBeforeCursor) wordBuffer.length else 0
+        val charsToDelete = if (isWordBeforeCursor && !isApostropheAlone(wordBuffer)) wordBuffer.length else 0
         val leadingText = if (charsToDelete == 0 && shouldPrependSpaceBeforeSuggestion(textBeforeCursor)) " " else ""
         val needsTrailingSpace = if (predictor.isElision(suggestion)) {
             false
@@ -1226,8 +1262,8 @@ class KeyboardStateMachine(
             suppressSuggestions()
         } else {
             isNextWordMode = true
-            currentSuggestions = predictor.getNextWordSuggestions(normalizeWord(word), limit = 3)
-            delegate.onSuggestionsUpdated(currentSuggestions)
+            // The text of the platform does not have the word yet
+            showSuggestions(nextWords(normalizeWord(word), isSentenceStart = false))
         }
         updateAutoCapitalizationFromContext(newTextBeforeCursor, allowTerminalPunctuation = false)
         return SuggestionAcceptance(
@@ -1274,7 +1310,9 @@ class KeyboardStateMachine(
 
     private fun persistPredictionProfiles() {
         predictionProfilesByLanguage[currentLanguage] = predictor.exportLearnedProfile()
-        delegate.savePredictionProfile(PredictionProfileBundle.serialize(predictionProfilesByLanguage))
+        delegate.savePredictionProfile(
+            PredictionProfileBundle.serialize(predictionProfilesByLanguage, stored = lastStoredProfiles)
+        )
         // Read it back: where the platform cannot save, the old text is not a change by the user
         lastStoredProfiles = delegate.loadPredictionProfile()
     }
@@ -1316,12 +1354,11 @@ class KeyboardStateMachine(
         if (textBeforeCursor.isEmpty()) return false
         val lastChar = textBeforeCursor.last()
         if (lastChar.isWhitespace()) return false
-        if (lastChar == '\'') {
-            // An opening quote stands alone. Other words that end in an apostrophe, such as "po'", get a space.
-            val isQuote = textBeforeCursor.takeLastWhile(::isWordCharacter).all { it == '\'' }
-            return !isQuote && elisionAtEnd(textBeforeCursor).isEmpty()
-        }
-        return lastChar !in listOf('(', '[', '{', '\n', '\t', '"')
+        // Other words that end in an apostrophe, such as "po'", get a space
+        if (elisionAtEnd(textBeforeCursor).isNotEmpty()) return false
+        // French writes "« Bonjour »"
+        if (lastChar == '«' && currentLanguage == KeyboardLanguage.FRENCH) return true
+        return !endsWithOpeningSign(textBeforeCursor)
     }
 
     private fun shouldAppendTrailingSpace(textAfterCursor: String): Boolean {
@@ -1441,5 +1478,9 @@ private data class ControllerStickInput(
 private data class TimedCommit(val text: String, val mark: TimeMark)
 
 private const val AUTO_CAPITALIZATION_CONTEXT_LIMIT = 128
+/** Each one also closes a quote, in the same or in another language: German „Hallo“, Danish »Hej«. */
+private const val QUOTES = "\"'«“‘"
+private const val OPENING_SIGNS = "¿¡([{„$QUOTES"
+private const val SIGNS_BEFORE_OPENING_QUOTE = "$OPENING_SIGNS-\u2013\u2014/:="
 private const val DOUBLE_SPACE_WINDOW_MS = 300
 private const val DOUBLE_SPACE_CLOSING_MARKS = "\"'\u201d\u2019\u00bb)]}"

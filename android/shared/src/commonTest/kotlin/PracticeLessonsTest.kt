@@ -283,7 +283,7 @@ class PracticeLessonsTest {
 
         override fun onModeChanged(mode: KeyboardMode) = Unit
         override fun onHapticFeedback(type: HapticType) = Unit
-        override fun onSuggestionsUpdated(suggestions: List<String>) = Unit
+        override fun onSuggestionsUpdated(suggestions: List<Suggestion>) = Unit
         override fun getCurrentWordPrefix(): String = text.takeLastWhile { it.isLetterOrDigit() }
         override fun getTextBeforeCursor(maxCharacters: Int): String = text.takeLast(maxCharacters)
         override fun loadPredictionProfile(): String = ""

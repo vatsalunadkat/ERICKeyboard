@@ -23,9 +23,11 @@ internal class LanguageWords(
     fun elisionsOfWholeWords(): Set<String> = split(elisionsOfWholeWords).toSet()
     fun notAfterElision(): Set<String> = split(notAfterElision).toSet()
 
+    fun mostCommon(): List<String> = split(mostCommon)
+
     /** Each word with its frequency, on the scale of the English words. */
     fun frequencies(): List<Pair<String, Int>> =
-        split(mostCommon).mapIndexed { index, word -> word to 1000 - index } +
+        mostCommon().mapIndexed { index, word -> word to 1000 - index } +
             split(common).map { it to 500 } +
             split(everyday).map { it to 200 } +
             split(extended).map { it to 100 }

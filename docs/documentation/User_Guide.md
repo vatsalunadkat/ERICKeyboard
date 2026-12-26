@@ -462,20 +462,22 @@ A **suggestion bar** displays up to 3 word suggestions above the dials. Suggesti
 
 ### Types of Suggestions
 
-1. **Prefix completions** - Words that start with what you have typed so far (e.g., typing "hel" → "hello", "help", "helpful").
-2. **Spelling corrections** - If no exact prefix match is found, the engine suggests words within 2 edit-distance of your input (catches common typos).
-3. **Next-word predictions** - After completing a word (pressing space), the engine suggests likely next words based on common word pairs (e.g., after "I" → "am", "have", "was").
+1. **Completions** - Words that start with what you have typed so far (e.g., typing "hel" → "hello", "help"). The letters that you typed are regular, and the new letters are **bold**.
+2. **Corrections** - Words that differ from yours in one letter (e.g., typing "helo" → "hello"), or only in one accent (e.g., "manana" → "mañana"). ERICK shows them when there are fewer than three completions. A correction has a line under it. When only small and capital letters change, the word has no mark.
+3. **Next words** - After a complete word, the words that often follow it (e.g., after "I" → "am", "have", "was"). They have no mark. When ERICK knows no next word, it shows common words of the language, such as "the". At the start of a sentence, it shows words that often start one, such as "Hello", also behind an opening sign such as "¿" or a quote. Some apps do not tell ERICK what is before the cursor. There it always shows the words for the start of a sentence.
+
+With a screen reader, each suggestion says its type and its word, for example "Correction, their".
 
 ### Using Suggestions
 
-- **Tap a suggestion** to insert it. The partial word is replaced with the full suggestion.
+- **While you type a word, a tap replaces it** with the suggestion. **After a complete word, a tap adds the next word.** ERICK never changes a word without a tap.
 - When you put the cursor behind a word that is already there, the suggestions are for that word, and a tap replaces only the part before the cursor. On a web page on iPhone, iOS does not always tell ERICK that you went to another field of the same page. The suggestions are then still for the old field. A tap on one adds that word and deletes nothing.
 - Suggestion acceptance now adds spacing more intelligently around punctuation and next-word predictions.
-- Frequently used words rise in rank over time and are stored locally on your device.
-- **Default suggestions** vary by the active keyboard language. In English, they also vary by the Prediction Domain. The domains hold English words, so they change nothing in another language.
+- Frequently used words rise in rank over time. See [Your Learned Words](#your-learned-words) for where ERICK keeps them.
+- **The words at the start of a sentence** vary by the active keyboard language. In English, they also vary by the Prediction Domain. The domains hold English words, so they change nothing in another language.
 - When the cursor stands directly before a word, a new suggestion gets a space behind it.
 - Learned words and learned bigrams are stored separately per keyboard language.
-- All predictions run fully offline with zero data collection.
+- All predictions run fully offline: ERICK does not send what you type to anybody.
 
 ### Blocking a Word
 
@@ -489,6 +491,10 @@ A **suggestion bar** displays up to 3 word suggestions above the dials. Suggesti
 
 Open **Settings → Prediction → Learned Words** to see the words ERICK learned and how often you typed them. On iOS, open the settings in the ERICK app.
 
+- ERICK learns the words that you type, and which words you type one after the other. It suggests a word more often when you use it more often.
+- ERICK does not send these words to anybody. It stores them on your device.
+- **Backup on Android**: the cloud backup of your phone does not contain the learned words, the blocked words, and the recent emojis. A direct transfer to a new phone takes them along, from Android 9 on. Without a direct transfer, [export your learned words](#export-and-import) first.
+- **Backup on iPhone and iPad**: a backup of the device, also in iCloud, contains the learned words, the blocked words, and the recent emojis.
 - ERICK does not learn what you type in a password field. On Android, the same applies to a field that asks the keyboard not to learn, for example in a private browser tab. When an app or a web page shows a password as normal text, ERICK cannot always know that it is a password, above all on iPhone. You can delete such a word on the Learned Words screen.
 - On iPhone, ERICK also learns nothing in a field where autocorrection and spell checking are both off, because in some apps this is a password that the app shows. It still shows suggestions there.
 - **Language**: the list shows one language at a time. A change in one language does not change another one.
@@ -676,6 +682,7 @@ An iPhone cannot make a pulse longer, so there each type has its own kind of tap
 ### Privacy and Security
 
 - Privacy details are kept in a separate info view so the main settings screen stays easier to scan.
+- Both apps and the settings inside the iOS keyboard give the same facts: see [Privacy](#privacy).
 
 ---
 
@@ -692,7 +699,7 @@ Open the ERICK app, then **Settings → Accessibility → Text and Dial Size**. 
 
 - The settings do not change each other, and the keyboard keeps its height.
 - A label grows only as far as its segment allows, so in the narrow segments near the center it grows less, or not at all.
-- The top bar keeps its height too, so a long word grows less than a short one.
+- The top bar keeps its height too, so a long word grows less than a short one. A word that is too long for its place gets smaller, so that it always fits.
 - Larger dials use the empty space around them. How much they grow depends on your phone.
 - High Emphasis Preview gives the preview a strong border, and dims the other labels while you use a dial. It also makes the active character larger where the bar has room. With an Extra Large preview, or with very large system text on Android, the character already fills the height of the bar and does not grow more.
 
@@ -751,9 +758,12 @@ ERICK is designed to work fully offline.
 - No internet permission
 - No cloud typing service
 - No analytics or tracking SDKs
-- No keystroke collection
 
-Your typed text stays on your device. The one exception is a file that you make yourself: when you [export your learned words](#export-and-import), you choose where the file goes.
+- **ERICK does not send what you type to anybody.** When you [export your learned words](#export-and-import), you make a file yourself and choose where it goes.
+- **On your device, ERICK stores** your settings, your background image, and the words that it learns. It also keeps the words that you block and your recent emojis.
+- **You can see and delete the learned words** in the settings of the ERICK app: see [Your Learned Words](#your-learned-words).
+- **On Android, the cloud backup** does not contain the learned words, the blocked words, and the recent emojis. A direct transfer to a new phone takes them along, from Android 9 on.
+- **A backup of your iPhone or iPad**, also in iCloud, contains the learned words, the blocked words, and the recent emojis.
 
 If you choose a background image, ERICK keeps a small copy of that one photo on your device, without its location data and outside backups. It cannot see your other photos.
 

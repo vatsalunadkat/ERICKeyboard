@@ -100,7 +100,7 @@ interface KeyboardActionDelegate {
     fun onHapticFeedback(type: HapticType)
 
     // Called when word predictions/suggestions update
-    fun onSuggestionsUpdated(suggestions: List<String>)
+    fun onSuggestionsUpdated(suggestions: List<Suggestion>)
 
     // Retrieve the current word prefix from the text field (for sync after cursor moves etc.)
     // Returns the word fragment immediately before the cursor, or empty string. Null means that the app gave no answer.

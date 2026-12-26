@@ -152,13 +152,11 @@ struct KeyboardPreviewBar: View {
 
 struct KeyboardSuggestionBar: View {
     let suggestionContextLabel: String
-    let suggestions: [String]
+    let suggestions: [Suggestion]
     var isDarkMode: Bool = false
     var isPureBlack: Bool = false
     let languageKey: String
     var previewSize: TextSizePreset = .default_
-    /// Whether the button of the phrase wheel takes a part of the bar.
-    var isNarrow: Bool = false
     var onTap: (Int) -> Void
     var onLongPress: (Int) -> Void
 
@@ -176,18 +174,38 @@ struct KeyboardSuggestionBar: View {
         }
     }
 
+    /// Shows what a tap does: the letters that it adds are bold, and a correction has a line under it.
+    private func styledText(_ suggestion: Suggestion, fontSize: CGFloat) -> Text {
+        switch suggestion.type {
+        case .completion:
+            return Text(suggestion.typedLetters).font(.system(size: fontSize))
+                + Text(suggestion.addedLetters).font(.system(size: fontSize, weight: .bold))
+        case .correction:
+            return Text(suggestion.text).font(.system(size: fontSize, weight: .medium)).underline()
+        default:
+            return Text(suggestion.text).font(.system(size: fontSize, weight: .medium))
+        }
+    }
+
+    /// The width of the text as `styledText` draws it.
+    private func width(of suggestion: Suggestion, plainFont: UIFont) -> CGFloat {
+        guard suggestion.type == .completion else { return KeyboardFonts.width(of: suggestion.text, font: plainFont) }
+        return KeyboardFonts.width(of: suggestion.typedLetters, font: .systemFont(ofSize: Self.fontSize))
+            + KeyboardFonts.width(of: suggestion.addedLetters, font: .systemFont(ofSize: Self.fontSize, weight: .bold))
+    }
+
     /// The size of `previewSize`, or less when the word does not fit in its part of the bar.
-    private func fontSize(for word: String, barWidth: CGFloat) -> CGFloat {
+    private func fontSize(for suggestion: Suggestion, barWidth: CGFloat) -> CGFloat {
         let separators = CGFloat(max(suggestions.count - 1, 0))
         let cellWidth = (barWidth - 2 * (Self.innerPadding + Self.outerPadding) - separators) / CGFloat(max(suggestions.count, 1))
         let font = UIFont.systemFont(ofSize: Self.fontSize, weight: .medium)
         let scale = TextFit.shared.scale(
             targetScale: previewSize.previewScale,
-            width: Float(KeyboardFonts.width(of: word, font: font)),
+            width: Float(width(of: suggestion, plainFont: font)),
             height: Float(font.lineHeight),
             maxWidth: Float(cellWidth - 1),
             maxHeight: Float(topBarHeight),
-            minScale: isNarrow ? 0 : 1
+            minScale: 0
         )
         return Self.fontSize * CGFloat(scale)
     }
@@ -215,19 +233,22 @@ struct KeyboardSuggestionBar: View {
 
                 separator
             }
-            ForEach(Array(suggestions.enumerated()), id: \.offset) { index, word in
+            ForEach(Array(suggestions.enumerated()), id: \.offset) { index, suggestion in
                 if index > 0 {
                     separator
                 }
                 // Not a Button: its action would also run when a long-press ends
-                Text(word)
-                    .font(.system(size: fontSize(for: word, barWidth: width), weight: .medium))
+                styledText(suggestion, fontSize: fontSize(for: suggestion, barWidth: width))
+                    .lineLimit(1)
+                    // The system font sets small letters further apart, so a smaller word can still be a little too wide
+                    .minimumScaleFactor(0.5)
                     .foregroundColor(isDarkMode ? .white : Color(hex: "#333333"))
                     .frame(maxWidth: .infinity)
                     .frame(height: 40)
                     .contentShape(Rectangle())
                     .onTapGesture { onTap(index) }
                     .onLongPressGesture { onLongPress(index) }
+                    .accessibilityLabel("\(erickText(suggestion.type.textKey, languageKey: languageKey)), \(suggestion.text)")
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { onTap(index) }
                     .accessibilityAction(named: Text(erickText("Block this word", languageKey: languageKey))) {
@@ -244,6 +265,12 @@ struct KeyboardSuggestionBar: View {
         .frame(maxWidth: .infinity, alignment: .center)
         .padding(.horizontal, Self.outerPadding)
     }
+}
+
+private extension Suggestion {
+    // Kotlin counts UTF-16 units, as NSString does
+    var typedLetters: String { (text as NSString).substring(to: Int(typedLength)) }
+    var addedLetters: String { (text as NSString).substring(from: Int(typedLength)) }
 }
 
 struct KeyboardBlockPromptBar: View {

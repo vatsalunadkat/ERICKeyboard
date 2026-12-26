@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.vatoo.erick.shared.LearningPlatform
 import com.vatoo.erick.shared.PracticeLessons
+import com.vatoo.erick.shared.PrivacyTexts
 import com.vatoo.erick.ui.theme.ERICKTheme
 import kotlinx.coroutines.launch
 
@@ -223,6 +224,22 @@ fun HelpScreen(onBack: () -> Unit) {
             }
 
             ExpandableHelpCard(
+                title = erickText(appLanguage, "How Suggestions Work"),
+                summary = erickText(appLanguage, "What a tap does, and how ERICK learns your words."),
+                expanded = expandedSections.contains(HelpSectionId.SUGGESTIONS),
+                onToggle = { toggleSection(HelpSectionId.SUGGESTIONS) }
+            ) {
+                HelpBullet(erickText(appLanguage, "While you type a word, a tap on a suggestion replaces what you typed. The bold letters are the ones that it adds."))
+                HelpBullet(erickText(appLanguage, "A line under a word marks a correction: a tap changes letters or accents that you typed."))
+                HelpBullet(erickText(appLanguage, "After a complete word, a tap adds the next word."))
+                HelpBullet(erickText(appLanguage, "ERICK learns the words you type and suggests them."))
+                HelpBullet(erickText(appLanguage, PrivacyTexts.NOT_SENT))
+                HelpBullet(erickText(appLanguage, "ERICK also learns which words you type one after the other. It learns nothing in a password field."))
+                HelpBullet(erickText(appLanguage, "See, add, or delete these words in Settings, Prediction, Learned Words."))
+                HelpBullet(erickText(appLanguage, PrivacyTexts.ANDROID_BACKUP))
+            }
+
+            ExpandableHelpCard(
                 title = erickText(appLanguage, "Text and Dial Size"),
                 summary = erickText(appLanguage, "Make the labels, the preview, or the dials larger in Settings, Accessibility."),
                 expanded = expandedSections.contains(HelpSectionId.DISPLAY_SIZES),
@@ -256,6 +273,7 @@ private enum class HelpSectionId {
     UTILITY,
     MODES,
     LAYOUTS,
+    SUGGESTIONS,
     DISPLAY_SIZES,
     CONTROLLER
 }

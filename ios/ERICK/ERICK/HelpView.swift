@@ -102,6 +102,21 @@ struct HelpView: View {
                 }
 
                 ExpandableHelpSection(
+                    title: erickText("How Suggestions Work", languageKey: keyboardLanguage),
+                    summary: erickText("What a tap does, and how ERICK learns your words.", languageKey: keyboardLanguage),
+                    isExpanded: binding(for: .suggestions)
+                ) {
+                    HelpBullet(text: erickText("While you type a word, a tap on a suggestion replaces what you typed. The bold letters are the ones that it adds.", languageKey: keyboardLanguage))
+                    HelpBullet(text: erickText("A line under a word marks a correction: a tap changes letters or accents that you typed.", languageKey: keyboardLanguage))
+                    HelpBullet(text: erickText("After a complete word, a tap adds the next word.", languageKey: keyboardLanguage))
+                    HelpBullet(text: erickText("ERICK learns the words you type and suggests them.", languageKey: keyboardLanguage))
+                    HelpBullet(text: erickText(PrivacyTexts.shared.NOT_SENT, languageKey: keyboardLanguage))
+                    HelpBullet(text: erickText("ERICK also learns which words you type one after the other. It learns nothing in a password field.", languageKey: keyboardLanguage))
+                    HelpBullet(text: erickText("See, add, or delete these words in Settings, Prediction, Learned Words.", languageKey: keyboardLanguage))
+                    HelpBullet(text: erickText(PrivacyTexts.shared.IOS_BACKUP, languageKey: keyboardLanguage))
+                }
+
+                ExpandableHelpSection(
                     title: erickText("Text and Dial Size", languageKey: keyboardLanguage),
                     summary: erickText("Make the labels, the preview, or the dials larger in Settings, Accessibility.", languageKey: keyboardLanguage),
                     isExpanded: binding(for: .displaySizes)
@@ -179,6 +194,7 @@ private enum HelpSectionID: Hashable {
     case utility
     case modes
     case layouts
+    case suggestions
     case displaySizes
     case controller
 }

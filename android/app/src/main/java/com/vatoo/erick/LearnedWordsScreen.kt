@@ -56,6 +56,7 @@ import com.vatoo.erick.shared.KeyboardLanguage
 import com.vatoo.erick.shared.KeyboardLanguageProfiles
 import com.vatoo.erick.shared.LearnedWords
 import com.vatoo.erick.shared.LearnedWordsFile
+import com.vatoo.erick.shared.PrivacyTexts
 import java.io.IOException
 import java.text.Collator
 import java.util.Locale
@@ -158,7 +159,13 @@ fun LearnedWordsScreen(onBack: () -> Unit) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SmallText(t("ERICK learns the words you type and suggests them. They stay on your device."))
+                        SmallText(
+                            listOf(
+                                "ERICK learns the words you type and suggests them.",
+                                PrivacyTexts.NOT_SENT,
+                                PrivacyTexts.ANDROID_BACKUP
+                            ).joinToString(" ") { t(it) }
+                        )
                         LanguagePicker(
                             label = t("Language"),
                             selected = languageLabel(language),

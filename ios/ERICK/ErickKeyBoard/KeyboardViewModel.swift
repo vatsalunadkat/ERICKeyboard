@@ -69,7 +69,7 @@ class KeyboardViewModel: ObservableObject {
     @Published var backgroundOverlay: Color = .clear
     @Published var fontPreference: String = "system"
     @Published var customLayout: CustomLayout? = nil
-    @Published var suggestions: [String] = []
+    @Published var suggestions: [Suggestion] = []
     @Published var suggestionContextLabel: String = ""
     @Published var blockPrompt: BlockPrompt?
     @Published var bothDialsAtHome: Bool = true

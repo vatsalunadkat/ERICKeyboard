@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What Android 12 and higher leave out of a backup. The photo behind the keyboard stays on the device. -->
+<!--
+    What Android 12 and higher leave out of a backup. The photo behind the keyboard stays on the device.
+    The learned words, the blocked words and the recent emojis go only directly to a new phone, not to the cloud.
+-->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="keyboard_background" />
+        <exclude domain="sharedpref" path="prediction_profile.xml" />
+        <exclude domain="file" path="datastore/typed_content.preferences_pb" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="keyboard_background" />

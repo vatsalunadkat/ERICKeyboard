@@ -65,6 +65,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vatoo.erick.shared.LearningPlatform
 import com.vatoo.erick.shared.PracticeLessons
+import com.vatoo.erick.shared.PrivacyTexts
 import kotlinx.coroutines.launch
 
 @Composable
@@ -153,15 +154,8 @@ fun MainScreen(
     if (showPrivacyDialog) {
         MainScreenInfoDialog(
             title = erickText(appLanguage, "Privacy & Security"),
-            message = erickText(appLanguage, "ERICKeyboard keeps your typing on your device."),
-            bulletPoints = listOf(
-                erickText(appLanguage, "No typed text is collected or stored."),
-                erickText(appLanguage, "Passwords and personal data stay on your device."),
-                erickText(appLanguage, "No text is transmitted from the keyboard."),
-                erickText(appLanguage, "Only keyboard preferences and your background image are stored locally."),
-                erickText(appLanguage, "The app requests no internet access for typing data."),
-                erickText(appLanguage, "The project is open source for inspection.")
-            ),
+            message = erickText(appLanguage, PrivacyTexts.android.first()),
+            bulletPoints = PrivacyTexts.android.drop(1).map { erickText(appLanguage, it) },
             onDismiss = { showPrivacyDialog = false }
         )
     }

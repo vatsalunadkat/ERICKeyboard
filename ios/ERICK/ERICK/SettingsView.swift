@@ -460,14 +460,9 @@ private struct SettingsInfoSheetView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     switch sheet {
                     case .privacy:
-                        Text(erickText("ERICKeyboard keeps your typing on your device.", languageKey: languageKey))
-                            .font(.body)
-                        SettingsBulletRow(text: erickText("It does not collect the text you type", languageKey: languageKey))
-                        SettingsBulletRow(text: erickText("It does not store passwords or personal data", languageKey: languageKey))
-                        SettingsBulletRow(text: erickText("It does not transmit typing data from your device", languageKey: languageKey))
-                        SettingsBulletRow(text: erickText("It stores only keyboard preferences and your background image locally", languageKey: languageKey))
-                        SettingsBulletRow(text: erickText("It requests no internet permission for typing data", languageKey: languageKey))
-                        SettingsBulletRow(text: erickText("The project is open source for inspection", languageKey: languageKey))
+                        ForEach(PrivacyTexts.shared.ios, id: \.self) { text in
+                            SettingsBulletRow(text: erickText(text, languageKey: languageKey))
+                        }
                     }
                 }
                 .padding()

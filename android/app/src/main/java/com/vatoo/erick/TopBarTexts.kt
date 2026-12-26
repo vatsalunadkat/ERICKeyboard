@@ -2,6 +2,8 @@ package com.vatoo.erick
 
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
+import android.text.Layout
+import android.text.TextPaint
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
@@ -43,15 +45,11 @@ internal fun applySuggestionDividers(suggestionBar: LinearLayout, isPureBlack: B
     }
 }
 
-/**
- * Gives each suggestion the size of [preset], or less when the word does not fit in its third of the bar.
- * [isNarrowBar] is true while the wheel button takes a part of the bar.
- */
+/** Gives each suggestion the size of [preset], or less when the word does not fit in its third of the bar. */
 internal fun fitSuggestions(
     suggestionBar: LinearLayout,
     suggestions: List<TextView>,
     preset: TextSizePreset,
-    isNarrowBar: Boolean = false,
 ) {
     val dividers = (0 until suggestionBar.childCount).map { suggestionBar.getChildAt(it) }.filter { it !is TextView }
     // One pixel less, because a text view rounds the width of its text up
@@ -60,17 +58,21 @@ internal fun fitSuggestions(
         val paint = paintAtDefault(view, SUGGESTION_SP)
         val scale = TextFit.scale(
             targetScale = preset.previewScale,
-            width = paint.measureText(view.text.toString()),
+            // The new letters of a completion are bold
+            width = Layout.getDesiredWidth(view.text, paint),
             height = lineHeight(paint),
             maxWidth = cellWidth.toFloat(),
             maxHeight = barHeight(suggestionBar),
-            minScale = if (isNarrowBar) 0f else 1f,
+            minScale = 0f,
         )
         view.setTextSize(TypedValue.COMPLEX_UNIT_PX, paint.textSize * scale)
     }
 }
 
-/** Gives the question and its visible buttons one size: that of [preset], or less when they do not fit. */
+/**
+ * Gives the question and its visible buttons one size: that of [preset], or less when they do not fit.
+ * [isNarrowBar] is true while the wheel button takes a part of the bar.
+ */
 internal fun fitBlockPrompt(
     prompt: LinearLayout,
     question: TextView,
@@ -148,7 +150,7 @@ private fun widthInBar(content: View): Int =
 private fun barHeight(view: View): Float = view.resources.getDimension(R.dimen.keyboard_top_bar_height)
 
 /** Android rounds a text size from the XML to whole pixels, so this does the same. */
-private fun paintAtDefault(view: TextView, sizeSp: Float) = Paint(view.paint).apply {
+private fun paintAtDefault(view: TextView, sizeSp: Float) = TextPaint(view.paint).apply {
     textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sizeSp, view.resources.displayMetrics)
         .roundToInt().toFloat()
 }

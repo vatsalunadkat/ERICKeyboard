@@ -24,6 +24,7 @@ import com.vatoo.erick.shared.KeyboardLanguage
 import com.vatoo.erick.shared.KeyboardStateMachine
 import com.vatoo.erick.shared.LayoutType
 import com.vatoo.erick.shared.PredictionDomain
+import com.vatoo.erick.shared.Suggestion
 import com.vatoo.erick.shared.TextSizePreset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -91,7 +92,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     // The suggestion the bar asks about, and the timer that runs while the bar shows "Blocked"
     private var wordToBlock: String? = null
     private var blockedMessageJob: Job? = null
-    private var pendingSuggestions: List<String> = emptyList()
+    private var pendingSuggestions: List<Suggestion> = emptyList()
     private var currentPredictionDomain: PredictionDomain = PredictionDomain.GENERAL
     private var currentLanguageKey: String = PreferencesManager.LANGUAGE_ENGLISH
     private var emojiBackspaceRepeatJob: Job? = null
@@ -1022,7 +1023,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         updateLivePreview()
     }
 
-    override fun onSuggestionsUpdated(suggestions: List<String>) {
+    override fun onSuggestionsUpdated(suggestions: List<Suggestion>) {
         // The question is about a suggestion on the bar; new suggestions make it out of date
         if (wordToBlock != null && suggestions != pendingSuggestions) dismissBlockPrompt()
         pendingSuggestions = suggestions
@@ -1054,7 +1055,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
     private fun onSuggestionTapped(index: Int) {
         if (index >= pendingSuggestions.size) return
-        val suggestion = pendingSuggestions[index]
+        val suggestion = pendingSuggestions[index].text
         val ic = currentInputConnection ?: return
         // deleteSurroundingText skips a composing region, so it would delete the text before the word
         ic.finishComposingText()
@@ -1098,7 +1099,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             val views = listOf(suggestion1, suggestion2, suggestion3)
             for (i in views.indices) {
                 if (i < pendingSuggestions.size) {
-                    views[i].text = pendingSuggestions[i]
+                    views[i].text = suggestionText(pendingSuggestions[i])
+                    views[i].contentDescription = suggestionDescription(pendingSuggestions[i], currentLanguageKey)
                     views[i].setTextColor(textColor)
                     views[i].visibility = View.VISIBLE
                 } else {
@@ -1106,7 +1108,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                     views[i].visibility = View.INVISIBLE
                 }
             }
-            fitSuggestions(suggestionBar, views, previewSize, isNarrowBar = gamerMode)
+            fitSuggestions(suggestionBar, views, previewSize)
         } else {
             suggestionBar.visibility = View.GONE
         }
@@ -1118,7 +1120,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
     /** Asks before it blocks, so that a long-press by accident changes nothing. */
     private fun askToBlockSuggestion(index: Int): Boolean {
-        val suggestion = pendingSuggestions.getOrNull(index) ?: return false
+        val suggestion = pendingSuggestions.getOrNull(index)?.text ?: return false
         dismissBlockPrompt()
         wordToBlock = suggestion
         updateSuggestionBar()
