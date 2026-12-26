@@ -5,6 +5,8 @@ struct HelpView: View {
     @Environment(\.erickLanguageKey) private var keyboardLanguage
     @AppStorage(LearningProgressStore.quickstartCompletedKey) private var quickstartCompleted = false
     @AppStorage(LearningProgressStore.quickstartDismissedKey) private var quickstartDismissed = false
+    @AppStorage("layout_type", store: SettingsView.appGroupDefaults) private var layoutType: String = "logical"
+    @AppStorage("six_section_dial", store: SettingsView.appGroupDefaults) private var sixSectionDial: Bool = false
     @State private var expandedSections: Set<HelpSectionID> = [.chords, .utility]
     @State private var replayQuickstartStep = 0
     @State private var showQuickstart = false
@@ -59,6 +61,10 @@ struct HelpView: View {
                     HelpBullet(text: erickText("Move the right dial to the character you want.", languageKey: keyboardLanguage))
                     HelpBullet(text: erickText("Let go of the right dial to type the letter.", languageKey: keyboardLanguage))
                     HelpBullet(text: erickText("Watch the preview bar instead of trying to memorize every row.", languageKey: keyboardLanguage))
+                    // A custom layout has only the characters that the user gave it, and it works only with 8 sections
+                    if sixSectionDial || layoutType != "custom" {
+                        HelpBullet(text: erickText("With 8 sections, the special letters are on the letter dials. With 6 sections, they are in Symbols: swipe up and left with the right dial.", languageKey: keyboardLanguage))
+                    }
                 }
 
                 ExpandableHelpSection(

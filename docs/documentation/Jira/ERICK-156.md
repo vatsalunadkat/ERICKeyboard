@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | Done |
 | **Type** | Story |
 | **Priority** | Medium |
 | **Story Points** | 8 |
@@ -23,7 +23,7 @@ Add French support to ERICK with language-aware handling for accented letters, c
 ## Why This Needs Separate Treatment
 
 - French relies heavily on apostrophes and elision forms such as `l'`, `d'`, `j'`, and `qu'`.
-- French needs broad accent coverage, including `é`, `è`, `ê`, `ë`, `à`, `â`, `î`, `ï`, `ô`, `ù`, `û`, `ü`, and `ç`.
+- French needs broad accent coverage, including `é`, `è`, `ê`, `ë`, `à`, `â`, `î`, `ï`, `ô`, `ù`, `û`, `ü`, `ç`, and `œ`.
 - French prediction quality will feel weak if the profile does not model common short glued sequences and punctuation habits.
 - French spacing around `:`, `;`, `?`, and `!` should at least be reviewed so ERICK does not hard-code English-only punctuation assumptions.
 
@@ -68,9 +68,9 @@ French-specific typing guidance should explain how accented letters and apostrop
 
 ## Acceptance Criteria
 
-- [ ] French is selectable without overwriting learned profiles for other languages
-- [ ] French logical typing works in both 8-section and 6-section modes
-- [ ] French accent coverage and `ç` are enterable without breaking current utility actions
-- [ ] French prediction uses French dictionary and bigram data
-- [ ] Apostrophe-heavy common French words remain typable and predictable
-- [ ] Shared tests cover French typing, prediction isolation, and at least one apostrophe-sensitive case
+- [x] French is selectable without overwriting learned profiles for other languages
+- [x] French logical typing works in both 8-section and 6-section modes
+- [x] French accent coverage and `ç` are enterable without breaking current utility actions
+- [x] French prediction uses French dictionary and bigram data
+- [x] Apostrophe-heavy common French words remain typable and predictable
+- [x] Shared tests cover French typing, prediction isolation, and at least one apostrophe-sensitive case

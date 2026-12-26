@@ -34,6 +34,7 @@ internal val norwegianWords = LanguageWords(
         perfekt flott fantastisk kjempebra hyggelig koselig morsom morsomt rart dårlig dessverre unnskyld
         beklager gratulerer lykke hilsen klem kos velkommen hallo heisann sees skjer ganger savner ring tiden
         klokka kjære snill hundre uka rød blå grønn gul svart hvit rosa grå sint søt
+        idé én
     """,
     extended = """
         spise spiser spist drikke mat frokost lunsj middag vann kaffe te melk brød kjøtt kylling fisk ris kake
@@ -67,6 +68,7 @@ internal val norwegianWords = LanguageWords(
         synge finnes holder hold snakk tenkte bruker brukte setter satt kaller lagde møter møtte falt følger
         skriv les lek leker lekte åpnet lukker lukket ventet reiste løper elsket vasker vasket vant tapte synger
         tegne tegner gråter ler smiler danse danser hopper bodde jobbet
+        ideen ideer kafé allé entré komité
     """,
     nextWords = """
         jeg: er har skal

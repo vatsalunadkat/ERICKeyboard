@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | Done |
 | **Type** | Story |
 | **Priority** | Medium |
 | **Story Points** | 8 |
@@ -63,9 +63,9 @@ Explain how to enter umlauts and `ß`, and ensure at least one German-specific l
 
 ## Acceptance Criteria
 
-- [ ] German is selectable without overwriting learned profiles for English or other languages
-- [ ] German logical typing works in both 8-section and 6-section modes
-- [ ] `ä`, `ö`, `ü`, and `ß` are enterable without regressing shipped utility actions
-- [ ] German prediction uses German dictionary and bigram data
-- [ ] At least one capitalization-sensitive suggestion case is covered in tests
-- [ ] Shared tests cover German typing, prediction isolation, and long-word completion behavior
+- [x] German is selectable without overwriting learned profiles for English or other languages
+- [x] German logical typing works in both 8-section and 6-section modes
+- [x] `ä`, `ö`, `ü`, and `ß` are enterable without regressing shipped utility actions
+- [x] German prediction uses German dictionary and bigram data
+- [x] At least one capitalization-sensitive suggestion case is covered in tests
+- [x] Shared tests cover German typing, prediction isolation, and long-word completion behavior

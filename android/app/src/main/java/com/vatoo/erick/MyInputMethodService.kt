@@ -278,6 +278,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                 rightJoystick.sixSectionMode = enabled
                 rightJoystick.invalidate()
             }
+            updateGamerWheel()
             updateLivePreview()
         }.launchIn(serviceScope)
 

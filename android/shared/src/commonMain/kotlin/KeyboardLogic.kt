@@ -235,10 +235,10 @@ class KeyboardLogic {
 
         // Symbols mode (6-section only)
         if (mode == KeyboardMode.SYMBOLS) {
-            return applyOverlay(symbolsNormalMap6, KeyboardLanguageProfiles.symbols6NormalOverlay(activeLanguage))
+            return languageMaps().symbolsNormal
         }
         if (mode == KeyboardMode.SYMBOLS_SHIFTED) {
-            return applyOverlay(symbolsShiftedMap6, KeyboardLanguageProfiles.symbols6ShiftedOverlay(activeLanguage))
+            return languageMaps().symbolsShifted
         }
 
         if (dialSectionMode == DialSectionMode.SIX_SECTION) {
@@ -262,9 +262,32 @@ class KeyboardLogic {
             }
             effectiveLayout == LayoutType.EFFICIENCY && mode == KeyboardMode.NORMAL -> efficiencyNormalMap
             effectiveLayout == LayoutType.EFFICIENCY -> efficiencyShiftedMap
-            mode == KeyboardMode.NORMAL -> applyOverlay(normalMap, KeyboardLanguageProfiles.logical8NormalOverlay(activeLanguage))
-            else -> applyOverlay(shiftedMap, KeyboardLanguageProfiles.logical8ShiftedOverlay(activeLanguage))
+            mode == KeyboardMode.NORMAL -> languageMaps().normal
+            else -> languageMaps().shifted
         }
+    }
+
+    /** The maps that depend on the language. */
+    private class LanguageMaps(
+        val normal: Map<Direction, List<String>>,
+        val shifted: Map<Direction, List<String>>,
+        val symbolsNormal: Map<Direction, List<String>>,
+        val symbolsShifted: Map<Direction, List<String>>
+    )
+
+    private val builtLanguageMaps = mutableMapOf<KeyboardLanguage, LanguageMaps>()
+
+    private fun languageMaps(): LanguageMaps = builtLanguageMaps.getOrPut(activeLanguage) {
+        val language = activeLanguage
+        LanguageMaps(
+            normal = applyOverlay(normalMap, KeyboardLanguageProfiles.logical8NormalOverlay(language)),
+            shifted = applyOverlay(shiftedMap, KeyboardLanguageProfiles.logical8ShiftedOverlay(language)),
+            symbolsNormal = applyOverlay(symbolsNormalMap6, KeyboardLanguageProfiles.symbols6NormalOverlay(language)),
+            symbolsShifted = applyOverlay(
+                symbolsShiftedMap6,
+                KeyboardLanguageProfiles.symbols6ShiftedOverlay(language, symbolsNormalMap6, symbolsShiftedMap6)
+            )
+        )
     }
 
     private fun applyOverlay(

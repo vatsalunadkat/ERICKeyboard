@@ -199,10 +199,10 @@ Later languages should follow the same shared-profile path instead of inventing 
 - [ ] English remains the default language
 - [ ] Spanish is available as the first non-English profile
 - [ ] The active keyboard reads the selected language from shared platform storage on both Android and iOS
-- [ ] Spanish logical typing works in both 8-section and 6-section modes
-- [ ] Spanish prediction uses Spanish base dictionary data and Spanish default suggestions
-- [ ] Learned prediction history is isolated per language and survives language switching
-- [ ] `ñ`, accented vowels, `ü`, `¿`, and `¡` are enterable without regressing the shipped 6-section utility wheel mapping
+- [x] Spanish logical typing works in both 8-section and 6-section modes
+- [x] Spanish prediction uses Spanish base dictionary data and Spanish default suggestions
+- [x] Learned prediction history is isolated per language and survives language switching
+- [x] `ñ`, accented vowels, `ü`, `¿`, and `¡` are enterable without regressing the shipped 6-section utility wheel mapping
 - [ ] The accent / diacritic path is documented or shown clearly enough that a user can discover it without guessing
 - [ ] Switching languages reloads suggestions and layout data without restarting the app
 - [ ] Existing English behavior does not regress

@@ -16,10 +16,6 @@ class PracticeLessonsTest {
 
     private val otherLanguages = KeyboardLanguage.entries - KeyboardLanguage.ENGLISH
 
-    /** Their own letters take the place of the question mark on the 6-section dial. */
-    private val languagesWithoutQuestionMark =
-        setOf(KeyboardLanguage.SPANISH, KeyboardLanguage.PORTUGUESE, KeyboardLanguage.FRENCH)
-
     private fun lessons(
         language: KeyboardLanguage = KeyboardLanguage.ENGLISH,
         platform: LearningPlatform = LearningPlatform.ANDROID,
@@ -106,10 +102,6 @@ class PracticeLessonsTest {
             val typist = Typist(setup, language, this)
             for (exercise in lesson.exercises) {
                 val typed = typist.type(exercise.targetText)
-                if (exercise.targetText == "?" && language in languagesWithoutQuestionMark) {
-                    assertEquals("", typed, "$language has a question mark now, so it needs no exception")
-                    continue
-                }
                 // The lesson accepts capitals too, because Auto-Capitalize is on by default
                 assertTrue(typed.equals(exercise.targetText, ignoreCase = true), "$language ${lesson.id}: $typed")
             }

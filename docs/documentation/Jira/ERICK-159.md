@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | Done |
 | **Type** | Story |
 | **Priority** | Medium |
 | **Story Points** | 8 |
@@ -24,8 +24,8 @@ Add a Scandinavian expansion pack covering Norwegian Bokmal, Danish, and Swedish
 
 - All three can build on the same shared language-profile architecture without a new script or a new dial model.
 - Their extra-character sets are closely related:
-  - Norwegian Bokmal and Danish rely on `æ`, `ø`, and `å`
-  - Swedish relies on `å`, `ä`, and `ö`
+  - Norwegian Bokmal and Danish rely on `æ`, `ø`, `å`, and `é`
+  - Swedish relies on `å`, `ä`, `ö`, and `é`
 - The implementation work should share a large amount of layout, preview, settings, and test scaffolding even though prediction resources must remain distinct.
 
 ---
@@ -70,9 +70,9 @@ Shared scaffolding is fine. Shared learned history is not.
 
 ## Acceptance Criteria
 
-- [ ] Norwegian Bokmal, Danish, and Swedish are selectable as distinct languages
-- [ ] Each language keeps separate learned prediction data
-- [ ] The required extra letters for each language are enterable without regressing shipped utility actions
-- [ ] Logical typing works in both 8-section and 6-section modes for all three languages
-- [ ] Prediction resources are separate per language even if layout scaffolding is shared
-- [ ] Shared tests cover profile switching among the three languages and learned-profile isolation
+- [x] Norwegian Bokmal, Danish, and Swedish are selectable as distinct languages
+- [x] Each language keeps separate learned prediction data
+- [x] The required extra letters for each language are enterable without regressing shipped utility actions
+- [x] Logical typing works in both 8-section and 6-section modes for all three languages
+- [x] Prediction resources are separate per language even if layout scaffolding is shared
+- [x] Shared tests cover profile switching among the three languages and learned-profile isolation

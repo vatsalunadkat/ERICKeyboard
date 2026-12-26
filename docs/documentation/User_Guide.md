@@ -341,13 +341,37 @@ ERICK currently ships shared keyboard-language profiles for **English**, **Spani
 Current behavior:
 
 - English keeps the dedicated Efficiency layout.
-- The other supported languages use language-aware Logical maps plus extra symbol slots.
+- The other supported languages use language-aware Logical maps. Their special letters are on the letter dials or in Symbols, as below.
 - In **8-section** mode, extra language characters appear directly in the language-aware logical map.
-- In **6-section** mode, extra language characters live in the **Symbols** layer so the shipped utility wheel stays unchanged.
+- In **6-section** mode, extra language characters live in the **Symbols** layer (swipe up-left with the right dial) so the shipped utility wheel stays unchanged.
+- With a built-in layout, every language types each sign of a computer keyboard, with 8 and with 6 sections.
 - **Portuguese** is Brazilian Portuguese: the suggestions use words such as "celular", "trem" and "ônibus".
 - Each language has its own suggestions. In **German**, the nouns in ERICK's own word list are suggested with a capital, for example "Straße"; words that ERICK learned from you show in small letters. In **French** and **Italian**, a suggestion such as "l'" gets no space behind it, so you can type the next word directly, and ERICK completes and learns that word on its own.
 - Learned predictions are stored separately per language, so switching languages does not overwrite your English history.
 - The host app, settings, quickstart, practice lessons, help, and quote-practice UI follow the selected keyboard language on both Android and iOS.
+
+### Special Letters With 6 Sections
+
+To open Symbols, swipe up-left with the right dial alone. The key shows `#+=`. Then swipe the left dial and the right dial as the first column says. For a capital letter, swipe Shift (up-right) first. An empty cell means that the language has no special letter there.
+
+| Left, then right | Spanish | Portuguese | French | German | Italian | Norwegian Bokmal | Danish | Swedish | Finnish |
+|---|---|---|---|---|---|---|---|---|---|
+| Up-left, up-right |  |  | ç Ç |  |  |  |  |  |  |
+| Up-left, right |  | ú Ú | ü Ü |  |  |  |  |  |  |
+| Up-left, down-right | á Á | á Á | à À | ä Ä | à À | æ Æ | æ Æ | å Å | ä Ä |
+| Up-left, down-left |  |  | œ Œ |  |  |  |  |  |  |
+| Up-right, right |  | õ Õ | û Û |  |  |  |  |  |  |
+| Up-right, down-left | é É | à À | â Â | ö Ö | è È | ø Ø | ø Ø | ä Ä | ö Ö |
+| Up-right, left | ü Ü | é É | ë Ë |  | ù Ù |  |  |  |  |
+| Right, right | ¡ | ó Ó | ô Ô |  |  |  |  |  |  |
+| Right, left | í Í | â Â | é É | ü Ü | é É | å Å | å Å | ö Ö | å Å |
+| Down-right, left |  | ô Ô | ù Ù |  |  |  |  |  |  |
+| Down-left, up-left | ú Ú | ç Ç | ê Ê |  | ò Ò |  |  |  |  |
+| Down-left, up-right | ó Ó | ã Ã | è È | ß ẞ | ì Ì | é É | é É | é É |  |
+| Down-left, down-right | ¿ | í Í | ï Ï |  |  |  |  |  |  |
+| Left, right | ñ Ñ | ê Ê | î Î |  |  |  |  |  |  |
+
+The special letters take the empty places of Symbols. Spanish, Portuguese, French and Italian have more than four of them, so their letters also take the places of some signs. Those signs move to the Shift page of Symbols. In the other languages no sign moves. In Spanish, Portuguese, French and Italian, rare signs such as `∑` and `π` are not on the dials. The signs `. , ? ! ' " - : ; ( ) / @ # * + = $ % &` stay on the first page in every language.
 
 ---
 
@@ -391,7 +415,7 @@ An optional mode with **6 directions** (up-left, up-right, right, down-right, do
 | **Down-left** | ENTER |
 | **Left** | BACKSPACE |
 
-**Symbols Mode** (6-section only): When enabled, the dials show punctuation, brackets, math operators, and other special characters instead of letters. Swipe up-left again to return to normal typing. Shift works within Symbols mode to access Unicode currency, math, and arrow characters.
+**Symbols Mode** (6-section only): When enabled, the dials show punctuation, brackets, math operators, and other special characters instead of letters. Swipe up-left again to return to normal typing. Shift works within Symbols mode to access Unicode currency, math, and arrow characters. Other languages have their [special letters](#special-letters-with-6-sections) in Symbols. In Spanish, Portuguese, French and Italian, some signs move or go away to make room.
 
 ---
 
@@ -422,6 +446,7 @@ Designed for single-hand typing:
 2. Swipe the right dial - the chord is formed using the locked left direction plus the right direction.
 3. Characters are typed each time you release the right dial.
 4. After each letter the lock is gone. Swipe the left dial again for the next letter.
+5. A change between 6 and 8 sections also ends the lock.
 
 This allows typing with a single thumb, because you never need both dials at the same time.
 

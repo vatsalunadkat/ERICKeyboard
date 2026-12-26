@@ -39,7 +39,7 @@ struct SettingsView: View {
 
             Section(
                 header: Text(recoverableEnglishTitle(for: keyboardLanguage, english: "Language")),
-                footer: Text(erickText("English keeps the dedicated efficiency layout. The other supported languages currently use language-aware logical maps and symbol overlays.", languageKey: keyboardLanguage))
+                footer: Text(erickText("English keeps the dedicated efficiency layout. The other supported languages currently use language-aware logical maps and symbol overlays.", languageKey: keyboardLanguage) + (layoutType == "custom" && !sixSectionDial ? "" : "\n" + erickText("With 8 sections, the special letters are on the letter dials. With 6 sections, they are in Symbols: swipe up and left with the right dial.", languageKey: keyboardLanguage)))
             ) {
                 Picker(erickText("Language", languageKey: keyboardLanguage), selection: $keyboardLanguage) {
                     Text(bilingualSettingsLanguageDisplayName(for: "english")).tag("english")

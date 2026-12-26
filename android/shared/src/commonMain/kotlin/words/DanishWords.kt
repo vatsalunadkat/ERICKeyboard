@@ -35,6 +35,7 @@ internal val danishWords = LanguageWords(
         tillykke held hilsen hilsner kram kys velkommen hallo farvel hvornår gerne kop nytår gange ses savner
         kære tiden rolig venlig lykke klokken farmor farfar morfar knus kærlig godnat rød blå grøn gul sort hvid
         lyserød grå sød vred
+        idé én
     """,
     extended = """
         spise spiser spist drikke mad morgenmad frokost aftensmad vand kaffe te mælk brød kød kylling fisk ris
@@ -68,6 +69,7 @@ internal val danishWords = LanguageWords(
         mødte mødt faldt følger skriv læs leger legede åbnede lukkede ventede rejste løber løb elskede vasker
         vasket vandt tabte synger tegne tegner græder griner smiler danse danser hopper boede arbejdede lær
         passer passe ringet spiste lavede købte
+        idéen idéer café allé entré
     """,
     nextWords = """
         jeg: er har skal
