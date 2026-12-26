@@ -7,7 +7,7 @@
   <p align="center">
     An accessibility-first keyboard and assistive technology project for Android and iOS that replaces tiny keys with two large directional controls.
     <br />
-    Type with touch or a physical game controller, use it as a lower-effort virtual keyboard, learn with guided quickstart and practice lessons, switch across 10 supported keyboard languages, get offline learned word prediction, and keep every keystroke on your own device.
+    Type with touch or a physical game controller, use it as a lower-effort virtual keyboard, learn with guided quickstart and practice lessons, switch across 10 supported keyboard languages, and get offline learned word prediction. ERICK sends nothing that you type to anybody.
     <br />
     <br />
     <a href="https://play.google.com/store/apps/details?id=com.vatoo.erick"><img src="https://img.shields.io/badge/Google_Play-v2.2.0-34A853?logo=google-play&logoColor=white" alt="Get ERICK v2.2.0 on Google Play" /></a>
@@ -44,7 +44,7 @@ ERICK is designed first for people who struggle with standard touch keyboards, e
 
 The default Logical layout uses a clear A-Z arrangement to make learning easier for new users and for people who prefer a simple, easy-to-follow pattern. An Efficiency layout is also included for users who want faster typing after practice. ERICK also includes guided quickstart flows, reusable practice lessons and quote practice, controller diagnostics and tuning on Android, offline learned word prediction, live previews, left-handed mode, dyslexia-friendly fonts, colorblind-safe palettes, haptic and controller rumble feedback, theme support, and custom layouts.
 
-Everything runs fully offline. ERICK requests no internet permission, collects no typing data, and keeps every keystroke on the device, making it a privacy-focused keyboard as well as an accessibility keyboard.
+Everything runs fully offline. ERICK requests no internet permission, sends no typing data, and learns your words only on your device, making it a privacy-focused keyboard as well as an accessibility keyboard.
 
 ## Why ERICK Matters
 
