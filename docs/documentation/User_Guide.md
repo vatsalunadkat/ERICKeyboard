@@ -774,6 +774,10 @@ If you choose a background image, ERICK keeps a small copy of that one photo on 
 
 ## Troubleshooting
 
+### Another keyboard on the lock screen after a restart (Android)
+
+After you restart your phone, Android shows a system keyboard for your password. This is normal: Android opens the settings of ERICK only after the first unlock. ERICK is back as soon as you unlock the phone.
+
 ### The keyboard does not appear
 
 - **Android**: Verify ERICK is enabled in **Settings → System → Languages & input → On-screen keyboard**. Restart the device if it still does not appear.
