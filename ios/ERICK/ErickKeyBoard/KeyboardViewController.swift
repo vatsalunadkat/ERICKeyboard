@@ -17,6 +17,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     private var controllerHapticPlayer: CHHapticPatternPlayer?
     private let hapticPlayer = HapticPlayer()
     private var activeControllerSticks = 0
+    /// Whether this keyboard missed stick positions. A stick that is pushed in the next one was not pushed for ERICK.
+    private var hasMissedSticks = true
     private var localControllerTimer: Timer?
     private var prevLocalLeftActive = false
     private var prevLocalRightActive = false
@@ -25,6 +27,9 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     private var prevBridgeRightActive = false
     private var hasRegisteredControllerObservers = false
     private var isDispatchingControllerInput = false
+    private var isKeyboardVisible = false
+    /// The counters of the bridge at the last poll. A button without an entry starts at its next count.
+    private var seenBridgePresses: [ControllerButton: Int] = [:]
     private let recentEmojisStore = RecentEmojisStore()
     private let blockedWordsStore = BlockedWordsStore()
     private var lastStoredBlockedWords: Set<String> = []
@@ -64,6 +69,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             self?.handleTouch(dx: dx, dy: dy, isLeft: isLeft, isDown: isDown, isUp: isUp)
         } onTouchCancelled: { [weak self] isLeft in
             self?.cancelTouch(isLeft: isLeft)
+        } onSettingsOpened: { [weak self] in
+            self?.handleSettingsOpened()
         } onSettingsChanged: { [weak self] in
             self?.handleSettingsChanged()
         } onSuggestionTapped: { [weak self] index in
@@ -92,6 +99,14 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             self?.stateMachine.releaseNumpadBackspace()
         } onNumpadBackspacePressCancelled: { [weak self] in
             self?.stateMachine.cancelNumpadBackspace()
+        } onGamerButtonTapped: { [weak self] in
+            self?.stateMachine.toggleGamerWheel()
+        } onGamerTouch: { [weak self] x, y, touch in
+            self?.stateMachine.handleGamerTouch(x: x, y: y, touch: touch)
+            self?.refreshViewState()
+        } onGamerFieldChosen: { [weak self] direction in
+            self?.stateMachine.chooseGamerField(direction: direction)
+            self?.refreshViewState()
         }
         
         // Use UIHostingController to wrap SwiftUI into a traditional UIKit View
@@ -129,6 +144,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        isKeyboardVisible = false
         acceptWaitingSuggestion()
         localControllerTimer?.invalidate()
         localControllerTimer = nil
@@ -136,8 +152,11 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         controllerBridgeTimer = nil
         stopEmojiBackspaceRepeat()
         stateMachine.cancelNumpadBackspace()
+        cancelControllerSticks()
         cancelTouch(isLeft: true)
         cancelTouch(isLeft: false)
+        // Closes the wheel, so that a stick types no phrase while the keyboard is hidden. viewWillAppear turns it on again.
+        stateMachine.setGamerModeEnabled(enabled: false)
         stopControllerHaptics()
     }
 
@@ -189,8 +208,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             self.prevLocalRightActive = false
             self.viewModel.leftControllerStickNormalized = (0, 0)
             self.viewModel.rightControllerStickNormalized = (0, 0)
-            self.dispatchControllerInput(leftX: 0, leftY: 0, rightX: 0, rightY: 0)
-            self.refreshViewState()
+            self.cancelControllerSticks()
         }
     }
     
@@ -206,6 +224,22 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         }
 
         startLocalControllerPolling()
+        listenToControllerButtons()
+    }
+
+    /// A poll can miss a short press, so the controller reports each one. It has only one handler for each button, and
+    /// iOS can keep hidden keyboards in memory: only the visible keyboard may set the handlers.
+    private func listenToControllerButtons() {
+        guard isKeyboardVisible, let gamepad = currentController?.extendedGamepad else { return }
+        let buttons: [(GCControllerButtonInput?, ControllerButton)] = [
+            (gamepad.buttonOptions, .select), (gamepad.buttonA, .a), (gamepad.buttonB, .b)
+        ]
+        for (input, button) in buttons {
+            input?.pressedChangedHandler = { [weak self] _, _, isPressed in
+                guard isPressed else { return }
+                self?.dispatchControllerButton(button)
+            }
+        }
     }
 
     private func startLocalControllerPolling() {
@@ -252,20 +286,48 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         return (nx, ny)
     }
 
+    /// The user must see what a stick or a button does, and the keyboard's own settings cover the wheel and the dials.
+    private var isControllerInputAllowed: Bool {
+        isKeyboardVisible && !viewModel.showSettings
+    }
+
+    /// Ends both sticks without a choice and without typing. Zeros would be a release.
+    private func cancelControllerSticks() {
+        activeControllerSticks = 0
+        hasMissedSticks = true
+        stateMachine.cancelSticks()
+        refreshViewState()
+    }
+
     private func dispatchControllerInput(leftX: Float, leftY: Float, rightX: Float, rightY: Float) {
-        let activeSticks = [hypot(leftX, leftY), hypot(rightX, rightY)].filter { $0 > Self.controllerDeadZone }.count
-        if activeSticks > activeControllerSticks {
-            prepareHaptics()
+        let isListening = isControllerInputAllowed && !hasMissedSticks
+        hasMissedSticks = false
+        if isListening {
+            let activeSticks = [hypot(leftX, leftY), hypot(rightX, rightY)].filter { $0 > Self.controllerDeadZone }.count
+            if activeSticks > activeControllerSticks {
+                prepareHaptics()
+            }
+            if activeSticks != activeControllerSticks {
+                acceptWaitingSuggestion()
+            }
+            activeControllerSticks = activeSticks
         }
-        if activeSticks != activeControllerSticks {
-            acceptWaitingSuggestion()
-        }
-        activeControllerSticks = activeSticks
 
         isDispatchingControllerInput = true
         defer { isDispatchingControllerInput = false }
         // GameController gives up as a positive y, but the shared code reads y as on a screen, where up is negative
-        stateMachine.handleControllerInput(leftX: leftX, leftY: -leftY, rightX: rightX, rightY: -rightY)
+        stateMachine.handleControllerInput(
+            leftX: leftX, leftY: -leftY, rightX: rightX, rightY: -rightY, isListening: isListening
+        )
+    }
+
+    private func dispatchControllerButton(_ button: ControllerButton) {
+        guard isControllerInputAllowed, viewModel.isGamerModeEnabled else { return }
+        acceptWaitingSuggestion()
+        isDispatchingControllerInput = true
+        defer { isDispatchingControllerInput = false }
+        stateMachine.handleControllerButton(button: button)
+        refreshViewState()
     }
 
     private func prepareControllerHaptics() {
@@ -341,26 +403,26 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     
     private func pollControllerBridge() {
         if currentController?.extendedGamepad != nil {
+            // This keyboard gets the presses itself, so the ones that the app counts now must not come again later
+            seenBridgePresses = [:]
             return
         }
 
         guard let defaults = appGroupDefaults else { return }
         let now = Date().timeIntervalSince1970
-        guard let ts = defaults.object(forKey: "controller_timestamp") as? TimeInterval else { return }
-        
-        let isStale = now - ts >= Self.controllerBridgeStaleInterval
+        // The app removes the time when the controller goes away
+        let ts = defaults.object(forKey: "controller_timestamp") as? TimeInterval
+        let isStale = ts.map { now - $0 >= Self.controllerBridgeStaleInterval } ?? true
         if isStale {
-            viewModel.leftControllerStickNormalized = (0, 0)
-            viewModel.rightControllerStickNormalized = (0, 0)
             if prevBridgeLeftActive || prevBridgeRightActive {
-                // Send zeroed input to release any held directions
-                dispatchControllerInput(leftX: 0, leftY: 0, rightX: 0, rightY: 0)
-                DispatchQueue.main.async { [weak self] in
-                    self?.refreshViewState()
-                }
+                viewModel.leftControllerStickNormalized = (0, 0)
+                viewModel.rightControllerStickNormalized = (0, 0)
+                cancelControllerSticks()
             }
             prevBridgeLeftActive = false
             prevBridgeRightActive = false
+            // Also when both sticks were in the center: a stick can be pushed before the data comes back
+            hasMissedSticks = true
             return
         }
         
@@ -387,6 +449,23 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
 
         prevBridgeLeftActive = leftActive
         prevBridgeRightActive = rightActive
+
+        dispatchBridgeButtons(from: defaults)
+    }
+
+    /// The app counts the presses, so a short one between two polls is not lost.
+    private func dispatchBridgeButtons(from defaults: UserDefaults) {
+        let keys: [(ControllerButton, String)] = [
+            (.select, "controller_select_presses"), (.a, "controller_a_presses"), (.b, "controller_b_presses")
+        ]
+        for (button, key) in keys {
+            let count = defaults.integer(forKey: key)
+            let seen = seenBridgePresses[button] ?? count
+            seenBridgePresses[button] = count
+            for _ in 0..<max(0, count - seen) {
+                dispatchControllerButton(button)
+            }
+        }
     }
     
     /// Asked at the start of every touch on the keyboard: the dials, the suggestions and the emoji panel.
@@ -848,6 +927,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         // Also without a change: a keyboard that opens again forgets that the user turned an automatic Shift off
         applyAutoCapitalization()
         applyDoubleSpacePeriod()
+        applyGamerMode()
 
         let predictionDomainKey = Self.appGroupDefaults.string(forKey: "prediction_domain") ?? "general"
         let predictionDomain: PredictionDomain
@@ -868,6 +948,14 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         stateMachine.setBlockedWords(words: lastStoredBlockedWords)
     }
 
+    private func applyGamerMode() {
+        let isEnabled = Self.appGroupDefaults.bool(forKey: "gamer_mode")
+        stateMachine.setGamerModeEnabled(enabled: isEnabled)
+        stateMachine.setSendAtOnceEnabled(enabled: Self.appGroupDefaults.bool(forKey: "send_at_once"))
+        stateMachine.setGamerPhrases(stored: Self.appGroupDefaults.string(forKey: "gamer_phrases") ?? "")
+        viewModel.isGamerModeEnabled = isEnabled
+    }
+
     /// The photo stays in memory, and the file is only read again when the version in the settings changes.
     private func applyBackgroundImage() {
         let version = BackgroundImageStore.version
@@ -884,6 +972,9 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        isKeyboardVisible = true
+        // Presses from before are not for this keyboard
+        seenBridgePresses = [:]
         applyLayoutPreference()
         stateMachine.refreshPredictionProfile()
         updateKeyboardHeight()
@@ -984,6 +1075,12 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         ))
     }
 
+    /// The settings cover the keyboard, so the user does not see what a stick would choose or type.
+    private func handleSettingsOpened() {
+        stateMachine.closeGamerWheel()
+        cancelControllerSticks()
+    }
+
     private func handleSettingsChanged() {
         applyLayoutPreference()
         updateKeyboardHeight()
@@ -1055,6 +1152,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         viewModel.previewText = stateMachine.getPreviewText()
         viewModel.leftDirection = viewModel.isLeftHanded ? actionDirection : letterDirection
         viewModel.rightDirection = viewModel.isLeftHanded ? letterDirection : actionDirection
+        refreshGamerWheel(isOpen: mode == .gamer)
         viewModel.keyboardMode = mode
         viewModel.colorPaletteKey = currentColorPaletteKey
         viewModel.bothDialsAtHome = stateMachine.areBothDialsAtHome()
@@ -1063,6 +1161,20 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         }
         viewModel.suggestionContextLabel = suggestionContextLabel(for: viewModel.suggestions)
         updatePreviewState(mode: mode, letterDirection: letterDirection, actionDirection: actionDirection)
+    }
+
+    private func refreshGamerWheel(isOpen: Bool) {
+        let old = viewModel.gamerWheel
+        let new = isOpen ? stateMachine.getGamerWheel() : nil
+        guard new != old else { return }
+        viewModel.gamerWheel = new
+        // The focus of VoiceOver stays on its field, so without this the user does not hear that the page changed
+        if let old, let new, old.fields != new.fields {
+            UIAccessibility.post(
+                notification: .announcement,
+                argument: new.fields.map(\.spokenName).joined(separator: ", ")
+            )
+        }
     }
 
     private func suggestionContextLabel(for suggestions: [String]) -> String {
@@ -1172,6 +1284,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         case .symbolsShifted: return .symbolsShifted
         case .emoji: return .emoji
         case .numpad: return .numpad
+        case .gamer: return .gamer
         }
     }
 
@@ -1184,6 +1297,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         case .symbolsShifted: return .symbolsShifted
         case .emoji: return .emoji
         case .numpad: return .numpad
+        case .gamer: return .gamer
         default: return .normal
         }
     }

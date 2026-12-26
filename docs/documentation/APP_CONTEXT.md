@@ -556,7 +556,7 @@ Located in `android/shared/src/commonMain/kotlin/`
 - `KeyboardActionDelegate`: Platform callback for key events (`commitText`, `sendInputAction`, `replaceTextBeforeCursor`, `onModeChanged`, `onHapticFeedback`, `onSuggestionsUpdated`, `getCurrentWordPrefix`)
 - `Direction`: 8-way directional enum (N, NE, E, SE, S, SW, W, NW, NONE); 6-section mode uses N, NE, SE, S, SW, NW (no E, W)
 - `DialSectionMode`: Dial geometry mode (EIGHT_SECTION / SIX_SECTION)
-- `KeyboardMode`: Keyboard mode (NORMAL, SHIFTED, CAPS_LOCKED, SYMBOLS, SYMBOLS_SHIFTED, EMOJI, NUMPAD)
+- `KeyboardMode`: Keyboard mode (NORMAL, SHIFTED, CAPS_LOCKED, SYMBOLS, SYMBOLS_SHIFTED, EMOJI, NUMPAD, GAMER)
 - `InputAction`: System actions (BACKSPACE, SPACE, ENTER, cursor moves, TOGGLE_SYMBOLS, TOGGLE_EMOJI, etc.). The emoji toggle is exposed through platform chrome rather than any dial binding.
 - `LayoutType`: Layout selection (LOGICAL, EFFICIENCY, CUSTOM)
 - `InputMode`: Input mode selection (INSTANT / Quick Type, CONFIRM / Steady Type, ASSISTED / One-Handed)
@@ -608,17 +608,17 @@ Located in `android/app/src/main/java/com/vatoo/erick/`
 - Input view creation and management
 - Connection to text fields via InputConnection
 - Integration with KeyboardStateMachine
-- Top-row rendering with emoji and number pad buttons, preview or suggestions, and settings button
+- Top-row rendering with emoji, number pad and phrase wheel buttons, preview or suggestions, and settings button
 - Floating shift, caps, and symbols badge rendering
-- Emoji panel and number pad swapping, and recent-emoji persistence
+- Emoji panel, number pad and phrase wheel swapping, and recent-emoji persistence
 - Physical controller support (InputManager polling)
 - Theme support (light/dark mode, colorblind palettes, fonts)
 - Accelerating backspace behavior
 
 **Key Features**:
-- Custom XML layout (`keyboard_simple.xml`) with Canvas-based `JoystickView` plus a shared-catalog-backed `EmojiPanelView` and a `NumpadPanelView`
-- Left emoji or `ABC` button toggles `KeyboardMode.EMOJI`, and the `123` or `ABC` button beside it toggles `KeyboardMode.NUMPAD`, without changing keyboard height
-- Preview capsule and suggestion bar share the center slot and both hide while the emoji panel or the number pad is open
+- Custom XML layout (`keyboard_simple.xml`) with Canvas-based `JoystickView` plus a shared-catalog-backed `EmojiPanelView`, a `NumpadPanelView` and a `GamerWheelView`
+- Left emoji or `ABC` button toggles `KeyboardMode.EMOJI`, and the `123` or `ABC` button beside it toggles `KeyboardMode.NUMPAD`, without changing keyboard height. In gamer mode, a third button toggles `KeyboardMode.GAMER`
+- Preview capsule and suggestion bar share the center slot and both hide while the emoji panel, the number pad or the wheel is open. In gamer mode, the suggestions start further right and can shrink below their normal size
 - Floating shift, caps, and symbols badge sits below the top row instead of inside it
 - Smart suggestion insertion (replaces partial word, adds space for next-word predictions)
 - Settings button for quick access to preferences
@@ -701,11 +701,11 @@ Located in `ios/ERICK/`
 - Forwards joystick directions to shared state machine
 
 **Key Features**:
-- SwiftUI-based UI hierarchy (KeyboardContainerView → top bar + floating badge + JoystickView, EmojiPanelView or NumpadPanelView)
-- Left emoji or `ABC` button toggles `KeyboardMode.EMOJI`, and the `123` or `ABC` button beside it toggles `KeyboardMode.NUMPAD`, while the centered badge reflects shifted, caps-locked, or symbols states
+- SwiftUI-based UI hierarchy (KeyboardContainerView → top bar + floating badge + JoystickView, EmojiPanelView, NumpadPanelView or GamerWheelView)
+- Left emoji or `ABC` button toggles `KeyboardMode.EMOJI`, and the `123` or `ABC` button beside it toggles `KeyboardMode.NUMPAD`, while the centered badge reflects shifted, caps-locked, or symbols states. In gamer mode, a third button toggles `KeyboardMode.GAMER`, and the suggestions can shrink below their normal size
 - `EmojiPanelView` uses the shared Unicode/CLDR catalog, 11 category tabs, long-press skin tones, and App Group-backed recents
-- Live preview capsule with color-coded character display outside the emoji and number pad modes
-- 3-suggestion bar for word completions and next-word predictions outside the emoji and number pad modes
+- Live preview capsule with color-coded character display outside the emoji, number pad and gamer modes
+- 3-suggestion bar for word completions and next-word predictions outside the emoji, number pad and gamer modes
 - Controller polling via `DisplayLink` for analog stick input
 - Settings persistence via App Group UserDefaults (`group.com.vatoo.erick`)
 
@@ -804,7 +804,7 @@ The state machine prevents accidental inputs and ensures proper chord completion
 `KeyboardStateMachine` shifts the next letter at the start of a sentence. The feature is on by default and has a toggle in settings on both platforms.
 
 - **When it shifts**: the text before the cursor (the last 128 characters, read through `KeyboardActionDelegate.getTextBeforeCursor`) is empty, ends with a newline, holds only whitespace other than a newline (spaces, tabs), or ends with `.`, `!`, or `?` followed by such whitespace (`shouldAutoCapitalize`). A newline followed by spaces or tabs is not a sentence start: the rule trims trailing whitespace but keeps newlines, so an indented new line gets no shift. The punctuation alone, with nothing after it, is enough in the checks after a Space, Enter, or Backspace action, when the setting is switched on, and in every `refreshAutoCapitalization()` call. The state machine's own check right after it commits text (a typed character or an accepted suggestion) is stricter and needs the whitespace.
-- **What it changes**: only `NORMAL` to `SHIFTED`. It never acts in `CAPS_LOCKED`, `SYMBOLS`, or `SYMBOLS_SHIFTED`. In `EMOJI` and `NUMPAD` it changes the mode the dials return to. A shift it applied before `SYMBOLS` comes back with the letters only when the context still calls for it (`hadAutoShiftBeforeSymbols`).
+- **What it changes**: only `NORMAL` to `SHIFTED`. It never acts in `CAPS_LOCKED`, `SYMBOLS`, or `SYMBOLS_SHIFTED`. In `EMOJI`, `NUMPAD` and `GAMER` it changes the mode the dials return to. A shift it applied before `SYMBOLS` comes back with the letters only when the context still calls for it (`hadAutoShiftBeforeSymbols`).
 - **Taking it back**: a shift it applied (`autoShiftActive`) returns to `NORMAL` once the capital letter is committed, or as soon as the context no longer calls for a capital.
 - **Manual override**: when the user turns off a shift that auto-capitalization applied, the state machine remembers that context (`autoShiftSuppressedContext`) and does not shift there again until the context changes.
 - **Setting**: `auto_capitalization`, default on. Android stores it in DataStore (`PreferencesManager.autoCapitalization`), and `MyInputMethodService` passes it to `setAutoCapitalizationEnabled`. iOS stores it in the App Group defaults from both `SettingsView.swift` files, and `KeyboardViewController` passes it on.
@@ -829,7 +829,7 @@ Two Space swipes within 300 ms (`DOUBLE_SPACE_WINDOW_MS` in `KeyboardStateMachin
 A slider in settings, Appearance, sets the keyboard height from 75% to 150% of the default, in steps of 5%.
 
 - **The rule**: `KeyboardHeightScale.kt` in the shared module owns the limits, the rounding, and `targetHeight`. The height it returns is for the whole keyboard with its top bar. Above 100% it stops at 60% of the screen height, but never below the default height. At 100% or less, the screen height does not matter.
-- **Android**: `DialAreaLayout` holds the dials, the emoji panel and the number pad. It measures the dials for the default height, applies the rule, and takes off the top bar, which stays 40dp (`keyboard_top_bar_height`). The keyboard is at most 70% of the available height (`MAX_SHARE_OF_AVAILABLE_HEIGHT`) at every scale: in landscape, an app such as Chrome closes the keyboard when it covers everything. All children fill it, so a panel always has the height of the dial area.
+- **Android**: `DialAreaLayout` holds the dials, the emoji panel, the number pad and the phrase wheel. It measures the dials for the default height, applies the rule, and takes off the top bar, which stays 40dp (`keyboard_top_bar_height`). The keyboard is at most 70% of the available height (`MAX_SHARE_OF_AVAILABLE_HEIGHT`) at every scale: in landscape, an app such as Chrome closes the keyboard when it covers everything. All children fill it, so a panel always has the height of the dial area.
 - **iOS**: `KeyboardViewController.updateKeyboardHeight` sets the constant of the height constraint. The default is 280 points. The priority stays 999, so the limits of the system win.
 - **Dials**: they stay round and use the space they have. In portrait on a phone they already fill the width, so above 100% the dial area gets taller and the dials do not grow.
 - **Setting**: `keyboard_height_scale`, default `1.0`. A change applies while the keyboard is open.
@@ -845,7 +845,7 @@ With the `haptic_feedback` switch on, each action gives the vibration of its typ
 | Utility keys | Medium | 25 ms | platform, in `sendInputAction` and `replaceTextBeforeCursor`; state machine for Shift and a single deletion |
 | Suggestions | Light | 18 ms, 60 ms pause, 18 ms | platform, in `onSuggestionTapped` |
 | Errors | Strong | 100 ms | state machine, for a chord without a character |
-| Mode changes | Medium | 18 ms, 120 ms pause, 40 ms | state machine, for Caps Lock, Symbols, the emoji panel, and the number pad and its page key |
+| Mode changes | Medium | 18 ms, 120 ms pause, 40 ms | state machine, for Caps Lock, Symbols, the emoji panel, the number pad and its page key, and the phrase wheel and its pages |
 | Held delete | Light | 12 ms for each deletion | state machine; platform for the backspace of the emoji panel |
 
 - **Reports**: the state machine calls `KeyboardActionDelegate.onHapticFeedback` for what the platform cannot tell. A `BACKSPACE` or `DELETE_WORD` in `sendInputAction` gives no feedback of its own, because only the caller knows whether the backspace is held. This way one action never gives feedback twice.
@@ -871,11 +871,27 @@ The user can block a word, and no suggestion shows it again: not as a completion
 The `123` button in the top bar opens a number pad in the place of the dials (`KeyboardMode.NUMPAD`), and `ABC` closes it.
 
 - **The keys**: `NumpadLayout.kt` in the shared module owns the two pages as rows of `NumpadKey`. `NumpadPanelView` on each platform only draws them, keeps the current page, and starts on the first page each time the pad opens.
-- **Panels and dials**: the emoji panel and the pad use one `togglePanel` in `KeyboardStateMachine`. It remembers the last mode of the dials (`lastDialMode`), also when the user goes from one panel to the other. `isPanelOpen()` is the check that ignores the dials and the controller, and hides the suggestions.
+- **Panels and dials**: the emoji panel, the pad and the phrase wheel use one `togglePanel` in `KeyboardStateMachine`. It remembers the last mode of the dials (`lastDialMode`), also when the user goes from one panel to the other. `isPanelOpen()` is the check that ignores the dials and the controller, and hides the suggestions.
 - **Typing**: `commitNumpadKey` commits the text, so the word buffer stays correct while the suggestions are hidden. Auto-capitalization moves the shift behind the pad (`dialMode`), so the dials come back in the right mode. A space on the pad is not recorded for the double-space period.
 - **Backspace**: `pressNumpadBackspace` and `releaseNumpadBackspace` use the repeat of the dials (`startBackspaceRepeat`). A short tap deletes one character on release. `cancelNumpadBackspace` only stops the repeat: when the system cancels the touch, or when the pad closes.
 - **Pad digits are not learned**: a word that contains digits from the pad can be a PIN or a card number, so `finishBufferedWord` does not learn it (`wordHasNumpadDigits`). The mark stays until the word buffer has no digits. A word with a digit that the buffer reads back from the editor gets the mark too, because the editor does not say where its text comes from. Other words are learned as before.
 - **Tests**: `NumpadLayoutTest.kt` and `KeyboardStateMachineTest.kt`.
+
+### Gamer Mode (ERICK-171)
+
+A third panel (`KeyboardMode.GAMER`): a wheel of six fields that types ready-made phrases. It is off by default.
+
+- **Shared**: `GamerWheel.kt` holds the pages and fields, and follows the finger and both sticks (`WheelPointers`). `GamerPhrases.kt` holds the default phrases for each `KeyboardLanguage` and reads and writes the changes of the user. `KeyboardStateMachine` owns the actions (`handleGamerTouch`, `chooseGamerField`, `handleControllerButton`). The wheel uses the six directions of the 6-section dial in both dial modes.
+- **Platforms**: `GamerWheelView` on each platform only draws the wheel, takes the touch, and offers each field to the screen reader. Android keeps the shape of the fields in `GamerWheelGeometry.kt` and the rules for the first finger, a held button and a hidden keyboard in `GamerInput.kt`. No label is larger than 1.3 times the smallest one of its page.
+- **Flow**: the wheel button or Select opens the first page. A lift, or a stick back at the center, chooses the field. A group opens its page. A phrase is committed, with a space before it when needed, and the first page shows again. With Send at Once, Enter follows. A phrase is not learned. Letters always shows letters: from Symbols, the dials come back in `NORMAL`, or in `SHIFTED` when Auto-Capitalize asks for it.
+- **Units**: the shared code reads a touch on the wheel in dp and points, so its center has a radius of 40 on both platforms. The touches on the Android dials are still in pixels.
+- **What closes the wheel**: the wheel button, Select, Letters, Numbers (opens the number pad), the emoji and `123` buttons, turning Gamer Mode off, the keyboard going away (`onWindowHidden` on Android, `viewWillDisappear` on iOS), and the settings of the iOS keyboard, which cover it.
+- **Sticks without a release**: `cancelSticks()` ends both sticks, on the wheel and on the dials, without a choice and without typing. Zeros would be a release. The platforms call it when the controller goes away, when the bridge data is too old, when the keyboard goes away, and when the iOS keyboard opens its settings. When a stick is out of the center then, ERICK ignores both until both are in the center at the same time, because the other stick alone would type a space, delete or press Enter. Touch still works. `ControllerBridge.swift` removes `controller_timestamp` when the controller goes away.
+- **A keyboard that the user does not see**: ERICK ignores the sticks and the buttons, also for the dials. The platforms still pass the sticks on with `isListening = false`, so that a stick that is pushed in this time does nothing later. On iOS, the first position after a gap in the data counts as such too (`hasMissedSticks`). Android gives the event to the app (`isInputViewShown`). iOS checks `isControllerInputAllowed`, which is also false while the settings of the keyboard are open (`KeyboardViewModel.showSettings`).
+- **Controller buttons**: Select, A and B. Android reads them in `onKeyDown`, and a button that ERICK does not use goes to the app. iOS reads them in `KeyboardViewController`, and from `ControllerBridge.swift`, which counts the presses in the App Group (`controller_select_presses`, `controller_a_presses`, `controller_b_presses`).
+- **Stored keys**: `gamer_mode`, `send_at_once`, `gamer_phrases`.
+- **Settings**: both switches are under Input Mode. The phrase editor is `GamerPhrasesScreen.kt` on Android and `GamerPhrasesView.swift` in the iOS host app. The iOS keyboard reads the settings each time it opens.
+- **Tests**: `GamerWheelTest.kt`, `GamerPhrasesTest.kt` and `KeyboardStateMachineTest.kt`; on Android also `GamerInputTest.kt`, `GamerWheelGeometryTest.kt`, `GamerPhrasesScreenTest.kt` and `HiddenWheelTest.kt`.
 
 ### Learned Words (ERICK-162)
 
@@ -894,7 +910,7 @@ The Learned Words screen, under Prediction in the settings, shows the learned wo
 
 ### Background Image (ERICK-170)
 
-The user can choose a photo in settings, Appearance. The keyboard shows it behind the dials, the top bar, the emoji panel, and the number pad, in every theme. It does not show in the app's own screens.
+The user can choose a photo in settings, Appearance. The keyboard shows it behind the dials, the top bar, the emoji panel, the number pad, and the phrase wheel, in every theme. It does not show in the app's own screens.
 
 - **The rules**: `KeyboardBackground.kt` in the shared module owns the limits and defaults of the overlay and the blur, the Auto style (a light overlay in a light theme, a dark one in a dark theme), the warning below 20% overlay, the size of the stored copy (short side up to 1080 pixels, long side up to 2160, never enlarged), and the strength of the blur for that size.
 - **Two stored copies**: `original.jpg` has no blur, and `shown.jpg` is the one the keyboard loads. A blur change starts from `original.jpg`. Both are drawn again on a new picture, so no location or other photo data is left. The keyboard keeps the photo in memory and reads the file again only when the setting `background_image_version` changes. A missing or broken file means the normal background.
@@ -910,7 +926,7 @@ Four settings under Accessibility: label size, preview and suggestion size, dial
 
 - **Presets**: `DisplaySizePresets.kt` in the shared module owns the storage keys and the numbers of `TextSizePreset` and `DialSizePreset`. An unknown key gives Default.
 - **Labels**: `DialLabelFit` finds the largest scale at which the outline of a label stays inside its own segment. A segment is wider near the rim, so a label may also move outward. A label is never smaller than at Default. The platforms measure the outline and keep the result, because the dials draw at each move of a thumb.
-- **Top bar**: it stays 40 high. `TextFit` gives the largest text that fits, for the live preview, each suggestion, and the block question, and never less than at Default. On Android it measures in pixels after the system font size.
+- **Top bar**: it stays 40 high. `TextFit` gives the largest text that fits, for the live preview, each suggestion, and the block question, and never less than at Default. Only in gamer mode, where the wheel button takes a part of the bar, a suggestion and the block question can be smaller (`minScale`). On Android it measures in pixels after the system font size.
 - **Dials**: a larger dial fills more of its frame, and gets a part of the empty space around it. On Android, `DialAreaLayout` takes the same amount from the padding above and below the dials, so the keyboard keeps its height. On iOS, `DialRowFit` in the shared module places the dials. Where the height is the limit, a larger dial size keeps the size of the one before it, and never makes a dial smaller. The thumb and its largest movement follow the size of the dial.
 - **High emphasis**: `HighEmphasis` gives the colors of the dimmed segments and labels. A dimmed label keeps a contrast of 3:1 to its segment, in every palette.
 - **The preview in the app**: `KeyboardPreviewView` (Android) and `TextAndDialSizeView` (iOS) use the views of the keyboard without a state machine, so they cannot type. For that, the iOS app target compiles some files of the `ErickKeyBoard` folder, through an exception set in `project.pbxproj`.
@@ -947,6 +963,8 @@ Keys and defaults as defined in `PreferencesManager.kt`:
 | `typing_sounds` | boolean | `false` |
 | `auto_capitalization` | boolean | `true` |
 | `double_space_period` | boolean | `true` |
+| `gamer_mode`, `send_at_once` | boolean | `false` |
+| `gamer_phrases` | string (JSON, only the changed phrases) | empty |
 | `input_mode` | string | `instant` |
 | `prediction_domain` | string | `general` |
 | `six_section_dial` | boolean | `false` |
@@ -1081,7 +1099,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/settings.gradle.kts` - Module declarations
 
 ### Shared Module (Kotlin Multiplatform)
-- `android/shared/src/commonMain/kotlin/KeyboardStateMachine.kt` - Core state logic, word buffer, suggestion orchestration, symbols, emoji and number pad mode transitions, KeyboardFactory
+- `android/shared/src/commonMain/kotlin/KeyboardStateMachine.kt` - Core state logic, word buffer, suggestion orchestration, symbols, emoji, number pad and gamer mode transitions, KeyboardFactory
 - `android/shared/src/commonMain/kotlin/KeyboardLogic.kt` - Chord resolution, layout maps (Logical, Efficiency, Custom)
 - `android/shared/src/commonMain/kotlin/KeyboardContracts.kt` - Platform interfaces (Direction, KeyboardMode, LayoutType, InputAction, KeyboardActionDelegate)
 - `android/shared/src/commonMain/kotlin/KeyboardHeightScale.kt` - Limits, rounding, and target height for the keyboard height setting
@@ -1095,6 +1113,8 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/shared/src/commonMain/kotlin/DialLabelFit.kt`, `android/shared/src/commonMain/kotlin/TextFit.kt` - How far a label on a dial and a text in the top bar can grow
 - `android/shared/src/commonMain/kotlin/HighEmphasis.kt` - Colors and sizes of the High Emphasis Preview
 - `android/shared/src/commonMain/kotlin/NumpadLayout.kt` - Pages, rows and keys of the number pad
+- `android/shared/src/commonMain/kotlin/GamerWheel.kt` - Pages, fields and directions of the phrase wheel in gamer mode
+- `android/shared/src/commonMain/kotlin/GamerPhrases.kt` - Default phrases in each language, and the stored text with the changes of the user
 - `android/shared/src/commonMain/kotlin/EmojiCatalogPayload.kt` - Shared Unicode/CLDR emoji payload bridge used by Android and iOS
 - `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt` - Trie, bigrams, autocorrect
 - `android/shared/src/commonMain/kotlin/words/` - The words and next words of each language except English
@@ -1110,13 +1130,16 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/shared/src/commonMain/resources/emoji_data.json` - Vendored Unicode/CLDR-derived emoji plus emoticons dataset
 
 ### Android Source Files
-- `android/app/src/main/java/com/vatoo/erick/MyInputMethodService.kt` - IME service (top bar, emoji panel, number pad, suggestions, controller, theming)
+- `android/app/src/main/java/com/vatoo/erick/MyInputMethodService.kt` - IME service (top bar, emoji panel, number pad, phrase wheel, suggestions, controller, theming)
 - `android/app/src/main/java/com/vatoo/erick/FieldPrivacy.kt` - Which fields are passwords or private, with tests in `FieldPrivacyTest.kt`
-- `android/app/src/main/java/com/vatoo/erick/DialAreaLayout.kt` - Area below the top bar; applies the keyboard height setting to the dials, the emoji panel and the number pad, and the dial size to the space around the dials
+- `android/app/src/main/java/com/vatoo/erick/DialAreaLayout.kt` - Area below the top bar; applies the keyboard height setting to the dials, the emoji panel, the number pad and the phrase wheel, and the dial size to the space around the dials
 - `android/app/src/main/java/com/vatoo/erick/LivePreviewView.kt`, `android/app/src/main/java/com/vatoo/erick/TopBarTexts.kt` - The live preview, and the text sizes of the suggestions and the block question
 - `android/app/src/main/java/com/vatoo/erick/KeyboardStyle.kt` - What the stored preferences mean for the drawing (theme, font, palette, layout)
 - `android/app/src/main/java/com/vatoo/erick/EmojiPanelView.kt` - Shared-catalog-backed emoji grid, tabs, tone picker, and bottom bar
 - `android/app/src/main/java/com/vatoo/erick/NumpadPanelView.kt` - The number pad, drawn from `NumpadLayout`
+- `android/app/src/main/java/com/vatoo/erick/GamerWheelView.kt`, `android/app/src/main/java/com/vatoo/erick/GamerWheelGeometry.kt` - The phrase wheel of gamer mode, and the shape of its fields and labels
+- `android/app/src/main/java/com/vatoo/erick/GamerInput.kt` - The first finger, held controller buttons, and the hidden keyboard in gamer mode
+- `android/app/src/main/java/com/vatoo/erick/GamerPhrasesScreen.kt` - The phrase editor in settings
 - `android/app/src/main/java/com/vatoo/erick/KeyboardBackgroundView.kt` - Draws the photo and its overlay behind the keyboard
 - `android/app/src/main/java/com/vatoo/erick/KeyboardSurfaces.kt` - Colors of the surfaces and of the overlay
 - `android/app/src/main/java/com/vatoo/erick/BackgroundImageStore.kt` - The stored copies of the photo
@@ -1141,7 +1164,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 
 ### iOS Source Files
 - `ios/ERICK/ErickKeyBoard/KeyboardViewController.swift` - Keyboard extension entry point (KeyboardViewModel, KeyboardContainerView, EmojiPanelView)
-- `ios/ERICK/ErickKeyBoard/KeyboardContainerView.swift` - SwiftUI top bar, floating mode badge, and joystick, emoji panel or number pad swap
+- `ios/ERICK/ErickKeyBoard/KeyboardContainerView.swift` - SwiftUI top bar, floating mode badge, and joystick, emoji panel, number pad or phrase wheel swap
 - `ios/ERICK/ErickKeyBoard/KeyboardViewModel.swift` - Extension view state including current keyboard mode and recent emojis
 - `ios/ERICK/ErickKeyBoard/JoystickView.swift` - SwiftUI joystick (WheelDirection, WheelMode)
 - `ios/ERICK/ErickKeyBoard/KeyboardDialRow.swift` - Both dials and the space around them, also for the preview in the host app
@@ -1150,6 +1173,8 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `ios/ERICK/ERICK/TextAndDialSizeView.swift` - The Text and Dial Size screen of the host app
 - `ios/ERICK/ErickKeyBoard/EmojiPanelView.swift` - SwiftUI emoji grid with tabs, tone picker, and bottom bar
 - `ios/ERICK/ErickKeyBoard/NumpadPanelView.swift` - The number pad, drawn from `NumpadLayout`
+- `ios/ERICK/ErickKeyBoard/GamerWheelView.swift` - The phrase wheel of gamer mode
+- `ios/ERICK/ERICK/GamerPhrasesView.swift` - The phrase editor of the host app
 - `ios/ERICK/ErickKeyBoard/EmojiCellView.swift` - SwiftUI cell view for one emoji or emoticon entry
 - `ios/ERICK/ErickKeyBoard/EmojiCatalog.swift` - Shared-payload loader and category lookup for iOS emoji mode
 - `ios/ERICK/ErickKeyBoard/RecentEmojisStore.swift` - App Group-backed recent emoji persistence helper

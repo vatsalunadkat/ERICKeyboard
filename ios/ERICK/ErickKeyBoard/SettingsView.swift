@@ -25,6 +25,8 @@ struct SettingsView: View {
     @AppStorage("typing_sounds", store: SettingsView.appGroupDefaults) private var typingSounds: Bool = false
     @AppStorage("auto_capitalization", store: SettingsView.appGroupDefaults) private var autoCapitalization: Bool = true
     @AppStorage("double_space_period", store: SettingsView.appGroupDefaults) private var doubleSpacePeriod: Bool = true
+    @AppStorage("gamer_mode", store: SettingsView.appGroupDefaults) private var gamerMode: Bool = false
+    @AppStorage("send_at_once", store: SettingsView.appGroupDefaults) private var sendAtOnce: Bool = false
     @AppStorage("input_mode", store: SettingsView.appGroupDefaults) private var inputMode: String = "instant"
     @AppStorage("prediction_domain", store: SettingsView.appGroupDefaults) private var predictionDomain: String = "general"
     @AppStorage("keyboard_language", store: SettingsView.appGroupDefaults) private var keyboardLanguage: String = "english"
@@ -99,7 +101,7 @@ struct SettingsView: View {
             ],
             switches: [
                 colorblindMode, leftHandedMode, hapticFeedback, typingSounds, autoCapitalization, doubleSpacePeriod,
-                sixSectionDial, highEmphasisPreview
+                sixSectionDial, highEmphasisPreview, gamerMode, sendAtOnce
             ],
             keyboardHeightScale: keyboardHeightScale
         )
@@ -456,6 +458,37 @@ struct SettingsView: View {
                             selected: inputMode == "assisted",
                             action: { inputMode = "assisted" }
                         )
+
+                        Divider().padding(.vertical, 4)
+
+                        Toggle(t("Gamer Mode"), isOn: $gamerMode)
+                            .padding(.horizontal, 12).padding(.vertical, 4)
+                        Text(t("Adds a button to the top bar. It opens a wheel of ready-made phrases in the place of the dials, and two flicks type a phrase. One finger or one stick is enough."))
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .padding(.horizontal, 12)
+                            .padding(.bottom, 4)
+
+                        if gamerMode {
+                            Text(t("With a controller, Select opens and closes the wheel. In the wheel, B goes back and A presses Enter."))
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .padding(.horizontal, 12)
+                                .padding(.bottom, 4)
+
+                            Toggle(t("Send at Once"), isOn: $sendAtOnce)
+                                .padding(.horizontal, 12).padding(.vertical, 4)
+                            Text(t("Presses Enter after each phrase. Some apps then start a new line and do not send the message."))
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .padding(.horizontal, 12)
+                                .padding(.bottom, 4)
+                            Text(t("Change the phrases in the settings of the ERICK app."))
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .padding(.horizontal, 12)
+                                .padding(.bottom, 4)
+                        }
                     }
                 }
 

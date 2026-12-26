@@ -10,13 +10,16 @@ import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.updateLayoutParams
 import com.vatoo.erick.shared.PreviewBarFit
 import com.vatoo.erick.shared.TextFit
 import com.vatoo.erick.shared.TextSizePreset
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
  * The capsule in the top bar with the characters that the dials can type now.
@@ -44,6 +47,15 @@ class LivePreviewView @JvmOverloads constructor(
         set(value) {
             field = value
             removeAllViews()
+        }
+    /** One more button at the start of the bar. The capsule stays in the middle between the buttons on both sides. */
+    var hasWheelButton: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                marginStart = dpToPx((startLimitDp() - END_LIMIT_DP) / 2).roundToInt()
+            }
         }
     private var isDarkMode = false
     private var isPureBlack = false
@@ -206,12 +218,14 @@ class LivePreviewView @JvmOverloads constructor(
             highlightHeight = highlightHeight,
             cellWidth = dpToPx(CELL_DP),
             spacing = dpToPx(SPACING_DP),
-            maxWidth = barWidth - dpToPx(START_LIMIT_DP + END_LIMIT_DP) - paddingLeft - paddingRight,
+            maxWidth = barWidth - dpToPx(startLimitDp() + END_LIMIT_DP) - paddingLeft - paddingRight,
             maxHeight = barHeight().toFloat(),
             preset = previewSize,
             highEmphasis = highEmphasis,
         )
     }
+
+    private fun startLimitDp(): Float = if (hasWheelButton) START_LIMIT_DP + BUTTON_DP else START_LIMIT_DP
 
     private fun barHeight(): Int = resources.getDimensionPixelSize(R.dimen.keyboard_top_bar_height)
 
@@ -236,5 +250,6 @@ class LivePreviewView @JvmOverloads constructor(
         // The parts of the top bar that belong to the buttons
         private const val START_LIMIT_DP = 76f
         private const val END_LIMIT_DP = 40f
+        private const val BUTTON_DP = 36f
     }
 }

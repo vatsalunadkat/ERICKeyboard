@@ -83,10 +83,10 @@ It can also help everyday users who want larger touch targets, controller suppor
 When ERICK opens, you will see:
 
 - **Two circular dials** (joysticks) side by side while the main typing keyboard is active
-- A **top row** with an emoji button and a `123` button on the left, a live preview or 3-word suggestion strip in the center, and the settings button on the right
+- A **top row** with an emoji button and a `123` button on the left (and the wheel button in [Gamer Mode](#gamer-mode)), a live preview or 3-word suggestion strip in the center, and the settings button on the right
 - A **floating mode badge** below the top row whenever Shift, Caps Lock, or Symbols is active
 
-When the emoji keyboard or the number pad is open, the top row stays in place and the panel takes the place of the dials.
+When the emoji keyboard, the number pad or the phrase wheel is open, the top row stays in place and the panel takes the place of the dials.
 
 ---
 
@@ -205,7 +205,90 @@ Use the number pad for phone numbers, PINs, and other text with many digits.
 - Tap `⌫` to delete one character. Hold it to delete faster, with the same timing as the dial backspace action.
 - Two quick taps on Space type two spaces. They do not type a period.
 - ERICK never learns a word or a number with digits from the number pad, so it does not suggest your PIN or card number later.
-- A game controller does not work on the number pad. Tap `ABC` first.
+- A game controller cannot type on the number pad. Tap `ABC` first. With [Gamer Mode](#gamer-mode) on, **Select** opens the phrase wheel from here.
+
+---
+
+## Gamer Mode
+
+Gamer mode gives you a wheel of ready-made phrases, such as "Need help". Two flicks type a phrase, with one finger or one stick. The wheel has six large fields and takes the place of the dials.
+
+### Turning It On
+
+- Open **Settings**, then **Input Mode**, and turn on **Gamer Mode**. It is off by default. On iPhone, the switch is in the ERICK app and in the settings of the keyboard.
+- A new button then shows in the top row, beside `123`. On Android it shows a small wheel, and on iPhone a game controller.
+- Your input mode (Quick Type, Steady Type, or One-Handed) stays as it is.
+
+### Opening and Closing
+
+- Tap the wheel button to open the wheel. The button then shows `ABC`. Tap it to go back to the dials.
+- With a controller, press **Select** to open or close the wheel. It also opens the wheel from the emoji keyboard and the number pad.
+- The wheel always opens on its first page. It also closes when the keyboard goes away and, on iPhone, when you open the settings of the keyboard.
+
+### Two Flicks
+
+Touch the wheel, slide toward a field, and lift your finger. With a controller, push either stick toward a field and let it go back to the center.
+
+1. The first flick chooses a group.
+2. The second flick types the phrase. The wheel then shows the first page again.
+
+If you lift your finger in the center, nothing is chosen. So to cancel a flick, slide back to the center.
+
+| Place | First page | Phrase pages | Keys page |
+|---|---|---|---|
+| Top left | Callouts | Phrase 1 | Enter |
+| Top right | Counts | Phrase 2 | `⌫` (Backspace) |
+| Right | Requests | Phrase 3 | Space |
+| Bottom right | Reactions | Phrase 4 | Letters |
+| Bottom left | Social | Phrase 5 | Numbers |
+| Left | Keys | Back | Back |
+
+- ERICK puts a space before a phrase when the text before the cursor does not end with a space or a line break.
+- **Letters** goes back to the dials, and from Symbols to the letters, with Shift on when Auto-Capitalize asks for it. **Numbers** opens the number pad. Its `ABC` button goes to the dials, not to the wheel.
+- ERICK does not learn words from a phrase. Suggestions are hidden while the wheel is open.
+- TalkBack and VoiceOver can read and choose each field.
+
+### Send at Once
+
+**Send at Once** presses Enter after each phrase. It is off by default. The switch shows below Gamer Mode while Gamer Mode is on. Some apps then start a new line and do not send the message.
+
+### Your Own Phrases
+
+In the ERICK app, open **Settings**, then **Input Mode**, then **Phrases**. You can change each of the 25 phrases.
+
+- A phrase has at most 24 characters. An emoji counts as two or more.
+- An empty phrase goes back to the default one.
+- The default phrases follow your keyboard language. A phrase that you changed stays the same in every language.
+- **Reset to Defaults** removes all your changes.
+- On iPhone, the keyboard shows your changes the next time it opens.
+
+| Group | Default phrases in English |
+|---|---|
+| Callouts | Enemy here, Behind you, Watch out, Incoming, All clear |
+| Counts | 1 left, 2 left, 3 left, 4 left, All down |
+| Requests | Need help, Need healing, Cover me, Wait for me, Follow me |
+| Reactions | Nice!, Thanks!, Sorry!, Yes, No |
+| Social | Good game, Good luck, One more?, 😂, 👍 |
+
+### Controller Buttons
+
+| Button | What it does | When it works |
+|---|---|---|
+| **Select** | opens or closes the wheel | Gamer Mode is on and the keyboard is visible |
+| **A** | presses Enter | the wheel is open |
+| **B** | goes back to the first page | the wheel is open |
+
+On iPhone, open the ERICK app first so that it can pass your controller on to the keyboard. The app can pass your controller on only while iOS keeps the app running, and iOS can stop it soon after you leave it. Nobody has tried this with a game yet. See [Physical Controller Support](#physical-controller-support).
+
+### Android and iPhone
+
+| What | Android | iPhone |
+|---|---|---|
+| Wheel by touch | yes | yes |
+| Wheel by stick, and Select, A, and B | yes | only while iOS keeps the ERICK app running, not tried with a game |
+| Screen reader | TalkBack | VoiceOver |
+| Gamer Mode and Send at Once switches | ERICK app settings | ERICK app and keyboard settings |
+| Phrase editor | ERICK app | ERICK app only |
 
 ---
 
@@ -340,7 +423,7 @@ ERICK includes a built-in prediction engine that runs entirely offline.
 
 ### How Predictions Appear
 
-A **suggestion bar** displays up to 3 word suggestions above the dials. Suggestions update in real time as you type each character, pause while the emoji keyboard or the number pad is open, and resume when you return with `ABC`. ERICK shows no suggestions in a password field. On Android, the same applies to a field that asks the keyboard not to learn, for example in a private browser tab.
+A **suggestion bar** displays up to 3 word suggestions above the dials. Suggestions update in real time as you type each character, pause while the emoji keyboard, the number pad or the phrase wheel is open, and resume when you return with `ABC`. ERICK shows no suggestions in a password field. On Android, the same applies to a field that asks the keyboard not to learn, for example in a private browser tab.
 
 ### Types of Suggestions
 
@@ -493,8 +576,8 @@ The wizard opens with the answers that fit your settings. **Text size** has no a
 - **Keyboard Height**: a slider from 75% (Compact) to 150% (Large) in steps of 5%; the default is 100%
   - The dials stay round. In portrait on a phone they already fill the width, so a height above 100% adds space around them and does not make them larger. A smaller height can make them smaller.
   - Above 100%, the keyboard stops at 60% of the screen height, so in landscape the slider may have little or no effect above 100%. On Android, the keyboard also leaves 30% of the height free at every setting, so that the app above stays visible. On a phone in landscape, the slider then changes nothing.
-  - The top bar keeps its height, and the emoji keyboard and the number pad have the same height as the dials.
-- **Background Image**: a photo of your own behind the whole keyboard, also behind the emoji keyboard and the number pad
+  - The top bar keeps its height, and the emoji keyboard, the number pad and the phrase wheel have the same height as the dials.
+- **Background Image**: a photo of your own behind the whole keyboard, also behind the emoji keyboard, the number pad and the phrase wheel
   - Tap **Choose Image** and pick a photo. ERICK shows the middle of it, and a small preview in the settings. On iOS, do this in the ERICK app: the keyboard's own settings can change the overlay and remove the image, but not choose or blur it.
   - **Overlay Opacity** puts a see-through layer between the photo and the keyboard, from 0% to 80%. It starts at 40%. Below 20%, text can be hard to read, and the settings say so.
   - **Overlay Style** sets the color of that layer. **Auto** is light in a light theme and dark in a dark theme. You can also choose **Dark** or **Light**.
@@ -530,7 +613,7 @@ The wizard opens with the answers that fit your settings. **Text size** has no a
 | **Utility Keys** | Space, Enter, Shift, a single Backspace, cursor keys | One longer pulse | Medium |
 | **Suggestions** | You tap a suggestion | Two short pulses | Light |
 | **Errors** | A chord has no character | One long pulse | Strong |
-| **Mode Changes** | You switch Caps Lock, Symbols, the emoji panel or the number pad, or change the page of the pad | One short pulse, then a longer one | Medium |
+| **Mode Changes** | You switch Caps Lock, Symbols, the emoji panel, the number pad or the phrase wheel, or change the page of the pad or the wheel | One short pulse, then a longer one | Medium |
 | **Held Delete** | Each deletion while you hold Backspace | One very short pulse | Light |
 
 An iPhone cannot make a pulse longer, so there each type has its own kind of tap instead, for example a crisp one for Utility Keys and a soft one for Held Delete, and an error is three quick heavy taps. On an Android phone that cannot change its vibration strength, Light, Medium and Strong feel the same.
@@ -542,6 +625,7 @@ An iPhone cannot make a pulse longer, so there each type has its own kind of tap
 - Quick Type, Steady Type, or One-Handed (see [Input Modes](#input-modes))
 - **Auto-Capitalize** - automatically shifts after sentence boundaries, Enter/newline, and new empty fields, but never in a password; enabled by default
 - **Double-Space for Period** - two quick Space swipes type a period and a space; enabled by default
+- **Gamer Mode** - adds a button for a wheel of ready-made phrases, with **Send at Once** and **Phrases** (see [Gamer Mode](#gamer-mode)); off by default
 
 ### Prediction
 
@@ -610,7 +694,7 @@ ERICK supports physical game controllers (DualShock 4, Xbox, 8BitDo, and others)
 ### Setup
 
 - **Android**: Pair your controller via Bluetooth or USB. The left and right analog sticks map directly to the on-screen dials. Controller and touch input can be used simultaneously.
-- **iOS**: Pair your controller via Bluetooth. Open the ERICK host app - it will detect the controller and bridge input to the keyboard extension via the shared App Group.
+- **iOS**: Pair your controller via Bluetooth. Open the ERICK host app - it will detect the controller and bridge input to the keyboard extension via the shared App Group. This works while iOS keeps the ERICK app running. iOS can stop the app soon after you leave it, and nobody has tried a controller with a game yet.
 
 ### How It Works
 
@@ -619,6 +703,9 @@ ERICK supports physical game controllers (DualShock 4, Xbox, 8BitDo, and others)
 - A dead zone of 0.25 prevents accidental input from stick drift.
 - With **Haptic Feedback** enabled, controller-originated input still uses the normal key vibration and can also rumble supported controllers, with the strengths from **Customize Haptics**.
 - You can switch freely between touch and controller input.
+- While you do not see the keyboard, the controller types nothing. On Android, its input then goes to the app. On iPhone, the same applies while the settings of the keyboard are open.
+- When the controller disconnects while you hold a stick, ERICK types nothing.
+- When you hold a stick while the controller or the keyboard goes away, neither stick does anything until both were in the center at the same time. Touch works all the time.
 
 ---
 
@@ -653,14 +740,14 @@ If you choose a background image, ERICK keeps a small copy of that one photo on 
 
 - Suggestions appear while typing letters. They do not activate for symbols or numbers.
 - Predictions show in the suggestion bar when both dials are at rest.
-- Suggestions pause while the emoji keyboard or the number pad is open. Tap `ABC` to return to the dial keyboard.
+- Suggestions pause while the emoji keyboard, the number pad or the phrase wheel is open. Tap `ABC` to return to the dial keyboard.
 - ERICK shows no suggestions in a password field and, on Android, in a private browser tab. On a web page, and in some apps, the text fields after a password that already have text can also get no suggestions, until you go to an empty field.
 - If one word is missing, check **Settings → Prediction → Blocked Words**.
 
 ### Controller input is not working
 
 - **Android**: Ensure the controller is paired in Bluetooth settings and recognized by the system. If it still feels wrong, open **Controller Diagnostics** to inspect live stick input, dead zone, and Y-axis inversion.
-- **iOS**: The controller must be connected to the **host app** (not just the keyboard extension). Open the ERICK app and verify the controller shows as connected. The bridge transfers input to the keyboard extension automatically.
+- **iOS**: The controller must be connected to the **host app** (not just the keyboard extension). Open the ERICK app and verify the controller shows as connected. The bridge transfers input to the keyboard extension while iOS keeps the app running. If the controller stops, open the ERICK app again.
 
 ### Controller typing has no rumble
 

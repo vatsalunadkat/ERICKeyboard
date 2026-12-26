@@ -28,6 +28,18 @@ class TextFitTest {
     }
 
     @Test
+    fun aLowerLimitMakesATextSmallerUntilItFits() {
+        assertEquals(0.5f, TextFit.scale(1f, width = 120f, height = 30f, maxWidth = 60f, maxHeight = 40f, minScale = 0f))
+        assertEquals(0.8f, TextFit.scale(1.5f, width = 50f, height = 50f, maxWidth = 60f, maxHeight = 40f, minScale = 0f))
+        assertEquals(0.7f, TextFit.scale(1f, width = 120f, height = 30f, maxWidth = 60f, maxHeight = 40f, minScale = 0.7f))
+        // A text that fits keeps its size
+        assertEquals(1.25f, TextFit.scale(1.25f, width = 40f, height = 20f, maxWidth = 60f, maxHeight = 40f, minScale = 0f))
+        // Without a text, or before the bar has a width, there is nothing to fit
+        assertEquals(1f, TextFit.scale(1f, width = 0f, height = 20f, maxWidth = 60f, maxHeight = 40f, minScale = 0f))
+        assertEquals(1f, TextFit.scale(1f, width = 40f, height = 20f, maxWidth = -1f, maxHeight = 40f, minScale = 0f))
+    }
+
+    @Test
     fun defaultTargetAndEmptyTextStayAtOne() {
         assertEquals(1f, TextFit.scale(targetScale = 1f, width = 40f, height = 19f, maxWidth = 78f, maxHeight = 40f))
         assertEquals(1f, TextFit.scale(targetScale = 1.5f, width = 0f, height = 19f, maxWidth = 78f, maxHeight = 40f))
@@ -154,12 +166,25 @@ class TextFitTest {
         assertEquals(1f, question(width = 80f, longestLine = 50f, preset = TextSizePreset.EXTRA_LARGE, maxWidth = 0f))
     }
 
+    @Test
+    fun aLowerLimitMakesAQuestionSmallerUntilItFitsWithItsButtons() {
+        for (preset in TextSizePreset.entries) for (maxWidth in listOf(150f, 180f, 210f)) {
+            val scale = question(width = 200f, longestLine = 120f, preset, maxWidth, minScale = 0.4f)
+            val room = maxWidth - max(48f, 30f * scale + 16f) - max(48f, 40f * scale + 16f)
+            assertTrue(scale > 0.4f && scale < 1f, "$preset, $maxWidth: $scale")
+            assertTrue(200f * scale <= room || (120f * scale <= room && 32f * scale <= 40f), "$preset, $maxWidth: $scale")
+        }
+        assertEquals(0.4f, question(width = 400f, longestLine = 380f, TextSizePreset.DEFAULT, maxWidth = 100f, minScale = 0.4f))
+        assertEquals(1f, question(width = 80f, longestLine = 50f, TextSizePreset.DEFAULT, maxWidth = 260f, minScale = 0.4f))
+    }
+
     private fun question(
         width: Float,
         longestLine: Float,
         preset: TextSizePreset,
         maxWidth: Float,
         maxHeight: Float = 40f,
+        minScale: Float = 1f,
     ) = TextFit.question(
         textWidth = width,
         longestLineWidth = longestLine,
@@ -170,6 +195,7 @@ class TextFitTest {
         maxWidth = maxWidth,
         maxHeight = maxHeight,
         preset = preset,
+        minScale = minScale,
     )
 
     private fun preview(

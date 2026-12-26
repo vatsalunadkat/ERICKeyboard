@@ -14,10 +14,13 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.vatoo.erick.shared.ControllerInputProcessor
 import com.vatoo.erick.shared.CustomLayoutStorage
 import com.vatoo.erick.shared.DialSizePreset
+import com.vatoo.erick.shared.GamerPhraseGroup
+import com.vatoo.erick.shared.GamerPhrases
 import com.vatoo.erick.shared.HapticLevel
 import com.vatoo.erick.shared.HapticType
 import com.vatoo.erick.shared.KeyboardBackground
 import com.vatoo.erick.shared.KeyboardHeightScale
+import com.vatoo.erick.shared.KeyboardLanguage
 import com.vatoo.erick.shared.SetupWizard
 import com.vatoo.erick.shared.SetupWizardSetting
 import com.vatoo.erick.shared.SetupWizardSettings
@@ -62,6 +65,9 @@ class PreferencesManager(private val context: Context) {
         private val AUTO_CAPITALIZATION_KEY = booleanPreferencesKey("auto_capitalization")
         private val DOUBLE_SPACE_PERIOD_KEY = booleanPreferencesKey("double_space_period")
         private val INPUT_MODE_KEY = stringPreferencesKey("input_mode")
+        private val GAMER_MODE_KEY = booleanPreferencesKey("gamer_mode")
+        private val SEND_AT_ONCE_KEY = booleanPreferencesKey("send_at_once")
+        private val GAMER_PHRASES_KEY = stringPreferencesKey("gamer_phrases")
         private val PREDICTION_DOMAIN_KEY = stringPreferencesKey("prediction_domain")
         private val SIX_SECTION_DIAL_KEY = booleanPreferencesKey("six_section_dial")
         private val CONTROLLER_DEAD_ZONE_KEY = floatPreferencesKey("controller_dead_zone")
@@ -222,6 +228,22 @@ class PreferencesManager(private val context: Context) {
     val inputMode: Flow<String> = context.dataStore.data
         .map { preferences ->
             preferences[INPUT_MODE_KEY] ?: INPUT_MODE_INSTANT
+        }
+
+    val gamerMode: Flow<Boolean> = context.dataStore.data
+        .map { preferences ->
+            preferences[GAMER_MODE_KEY] ?: false
+        }
+
+    val sendAtOnce: Flow<Boolean> = context.dataStore.data
+        .map { preferences ->
+            preferences[SEND_AT_ONCE_KEY] ?: false
+        }
+
+    /** The changes of the user, as [GamerPhrases] stores them. */
+    val gamerPhrases: Flow<String> = context.dataStore.data
+        .map { preferences ->
+            preferences[GAMER_PHRASES_KEY] ?: ""
         }
 
     val predictionDomain: Flow<String> = context.dataStore.data
@@ -419,6 +441,31 @@ class PreferencesManager(private val context: Context) {
     suspend fun setInputMode(mode: String) {
         context.dataStore.edit { preferences ->
             preferences[INPUT_MODE_KEY] = mode
+        }
+    }
+
+    suspend fun setGamerMode(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[GAMER_MODE_KEY] = enabled
+        }
+    }
+
+    suspend fun setSendAtOnce(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[SEND_AT_ONCE_KEY] = enabled
+        }
+    }
+
+    suspend fun changeGamerPhrase(language: KeyboardLanguage, group: GamerPhraseGroup, index: Int, phrase: String) {
+        context.dataStore.edit { preferences ->
+            preferences[GAMER_PHRASES_KEY] =
+                GamerPhrases.change(preferences[GAMER_PHRASES_KEY].orEmpty(), language, group, index, phrase)
+        }
+    }
+
+    suspend fun resetGamerPhrases() {
+        context.dataStore.edit { preferences ->
+            preferences.remove(GAMER_PHRASES_KEY)
         }
     }
 

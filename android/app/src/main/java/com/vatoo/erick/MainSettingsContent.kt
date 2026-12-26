@@ -99,6 +99,8 @@ internal fun MainSettingsContent(
     autoCapitalization: Boolean,
     doubleSpacePeriod: Boolean,
     inputMode: String,
+    gamerMode: Boolean,
+    sendAtOnce: Boolean,
     predictionDomain: String,
     sixSectionDial: Boolean,
     controllerDeadZone: Float,
@@ -112,7 +114,8 @@ internal fun MainSettingsContent(
     onEditCustomPalette: () -> Unit,
     onManageBlockedWords: () -> Unit,
     onManageLearnedWords: () -> Unit,
-    onOpenTextAndDialSize: () -> Unit
+    onOpenTextAndDialSize: () -> Unit,
+    onEditPhrases: () -> Unit
 ) {
     val appLanguage = LocalAppLanguageKey.current
     fun t(english: String): String = erickText(appLanguage, english)
@@ -179,6 +182,7 @@ internal fun MainSettingsContent(
         })
         add(if (autoCapitalization) t("Auto-cap on") else t("Auto-cap off"))
         if (doubleSpacePeriod) add(t("Double-Space for Period"))
+        if (gamerMode) add(t("Gamer Mode"))
     }.joinToString(" • ")
     val predictionSummary = predictionDomainDisplayName(predictionDomain, appLanguage)
 
@@ -729,6 +733,54 @@ internal fun MainSettingsContent(
                     enabled = true,
                     onClick = { scope.launch { preferencesManager.setInputMode(PreferencesManager.INPUT_MODE_ASSISTED) } }
                 )
+
+                SettingToggle(
+                    title = t("Gamer Mode"),
+                    checked = gamerMode,
+                    enabled = true,
+                    onCheckedChange = { checked ->
+                        scope.launch { preferencesManager.setGamerMode(checked) }
+                    }
+                )
+
+                Text(
+                    text = t("Adds a button to the top bar. It opens a wheel of ready-made phrases in the place of the dials, and two flicks type a phrase. One finger or one stick is enough."),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+                )
+
+                if (gamerMode) {
+                    Text(
+                        text = t("With a controller, Select opens and closes the wheel. In the wheel, B goes back and A presses Enter."),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+                    )
+
+                    SettingToggle(
+                        title = t("Send at Once"),
+                        checked = sendAtOnce,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            scope.launch { preferencesManager.setSendAtOnce(checked) }
+                        }
+                    )
+
+                    Text(
+                        text = t("Presses Enter after each phrase. Some apps then start a new line and do not send the message."),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+                    )
+
+                    OutlinedButton(
+                        onClick = onEditPhrases,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(t("Phrases"))
+                    }
+                }
             }
 
             CollapsibleSection(

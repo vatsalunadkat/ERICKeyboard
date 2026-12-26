@@ -15,7 +15,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * The area below the top bar that holds the dials, the emoji panel or the number pad.
+ * The area below the top bar that holds the dials, the emoji panel, the number pad or the phrase wheel.
  * Its height is the height the dials ask for, changed by the keyboard height setting.
  */
 class DialAreaLayout @JvmOverloads constructor(

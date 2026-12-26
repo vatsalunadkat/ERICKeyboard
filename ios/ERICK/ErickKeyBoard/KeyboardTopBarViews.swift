@@ -157,6 +157,8 @@ struct KeyboardSuggestionBar: View {
     var isPureBlack: Bool = false
     let languageKey: String
     var previewSize: TextSizePreset = .default_
+    /// Whether the button of the phrase wheel takes a part of the bar.
+    var isNarrow: Bool = false
     var onTap: (Int) -> Void
     var onLongPress: (Int) -> Void
 
@@ -184,7 +186,8 @@ struct KeyboardSuggestionBar: View {
             width: Float(KeyboardFonts.width(of: word, font: font)),
             height: Float(font.lineHeight),
             maxWidth: Float(cellWidth - 1),
-            maxHeight: Float(topBarHeight)
+            maxHeight: Float(topBarHeight),
+            minScale: isNarrow ? 0 : 1
         )
         return Self.fontSize * CGFloat(scale)
     }
@@ -249,6 +252,8 @@ struct KeyboardBlockPromptBar: View {
     let isPureBlack: Bool
     let languageKey: String
     var previewSize: TextSizePreset = .default_
+    /// Whether the button of the phrase wheel takes a part of the bar.
+    var isNarrow: Bool = false
     var onConfirm: () -> Void
     var onCancel: () -> Void
 
@@ -270,20 +275,25 @@ struct KeyboardBlockPromptBar: View {
         let lastSpace = text.lastIndex(of: " ") ?? text.startIndex
         let lines = [String(text[..<lastSpace]), String(text[lastSpace...]).trimmingCharacters(in: .whitespaces)]
         let gaps = Self.spacing * CGFloat(buttonTitles.count)
-        let scale = TextFit.shared.question(
-            textWidth: Float(KeyboardFonts.width(of: text, font: font)),
-            longestLineWidth: Float(lines.map { KeyboardFonts.width(of: $0, font: font) }.max() ?? 0),
+        let textWidth = KeyboardFonts.width(of: text, font: font)
+        let longestLineWidth = lines.map { KeyboardFonts.width(of: $0, font: font) }.max() ?? 0
+        let buttonTextWidths = buttonTitles.map {
+            KeyboardFonts.width(of: erickText($0, languageKey: languageKey), font: boldFont)
+        }
+        let maxWidth = barWidth - 2 * (Self.innerPadding + Self.outerPadding) - gaps - 1
+        let scale = CGFloat(TextFit.shared.question(
+            textWidth: Float(textWidth),
+            longestLineWidth: Float(longestLineWidth),
             lineHeight: Float(font.lineHeight),
-            buttonTextWidths: buttonTitles.map {
-                KotlinFloat(float: Float(KeyboardFonts.width(of: erickText($0, languageKey: languageKey), font: boldFont)))
-            },
+            buttonTextWidths: buttonTextWidths.map { KotlinFloat(float: Float($0)) },
             buttonPadding: Float(Self.buttonPadding * 2),
             minButtonWidth: Float(Self.minButtonWidth),
-            maxWidth: Float(barWidth - 2 * (Self.innerPadding + Self.outerPadding) - gaps - 1),
+            maxWidth: Float(maxWidth),
             maxHeight: Float(topBarHeight),
-            preset: previewSize
-        )
-        return Self.fontSize * CGFloat(scale)
+            preset: previewSize,
+            minScale: isNarrow ? TextFit.shared.MIN_NARROW_QUESTION_SCALE : 1
+        ))
+        return Self.fontSize * scale
     }
 
     private static let fontSize: CGFloat = 14

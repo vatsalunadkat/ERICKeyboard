@@ -17,7 +17,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Top bar: emoji and number pad buttons (left) | preview/suggestions (center) | settings (right) -->
+        <!-- Top bar: emoji, number pad and phrase wheel buttons (left) | preview/suggestions (center) | settings (right) -->
         <FrameLayout
             android:id="@+id/live_preview_container"
             android:layout_width="match_parent"
@@ -52,6 +52,23 @@
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
+            <!-- Only in gamer mode. The service then moves the start of the texts beside it -->
+            <TextView
+                android:id="@+id/btn_gamer"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_gravity="start|center_vertical"
+                android:layout_marginStart="76dp"
+                android:gravity="center"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:foregroundGravity="center"
+                android:maxLines="1"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <include layout="@layout/keyboard_live_preview" />
 
             <!-- Suggestion Bar -->
@@ -65,7 +82,7 @@
                 android:orientation="horizontal"
                 android:gravity="center"
                 android:visibility="gone"
-                android:layout_marginStart="80dp"
+                android:layout_marginStart="@dimen/top_bar_text_start"
                 android:layout_marginEnd="44dp">
 
                 <TextView

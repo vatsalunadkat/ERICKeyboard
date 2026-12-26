@@ -23,6 +23,8 @@ struct SettingsView: View {
     @AppStorage("auto_capitalization", store: SettingsView.appGroupDefaults) private var autoCapitalization: Bool = true
     @AppStorage("double_space_period", store: SettingsView.appGroupDefaults) private var doubleSpacePeriod: Bool = true
     @AppStorage("prediction_domain", store: SettingsView.appGroupDefaults) private var predictionDomain: String = "general"
+    @AppStorage("gamer_mode", store: SettingsView.appGroupDefaults) private var gamerMode: Bool = false
+    @AppStorage("send_at_once", store: SettingsView.appGroupDefaults) private var sendAtOnce: Bool = false
 
     @State private var customLayouts: [CustomLayout] = []
     @State private var infoSheet: SettingsInfoSheet?
@@ -274,6 +276,25 @@ struct SettingsView: View {
                     }
                 }
                 .accessibilityAddTraits(inputMode == "assisted" ? .isSelected : [])
+
+                Toggle(erickText("Gamer Mode", languageKey: keyboardLanguage), isOn: $gamerMode)
+                Text(erickText("Adds a button to the top bar. It opens a wheel of ready-made phrases in the place of the dials, and two flicks type a phrase. One finger or one stick is enough.", languageKey: keyboardLanguage))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                if gamerMode {
+                    Text(erickText("With a controller, Select opens and closes the wheel. In the wheel, B goes back and A presses Enter.", languageKey: keyboardLanguage))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+
+                    Toggle(erickText("Send at Once", languageKey: keyboardLanguage), isOn: $sendAtOnce)
+                    Text(erickText("Presses Enter after each phrase. Some apps then start a new line and do not send the message.", languageKey: keyboardLanguage))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+
+                    NavigationLink(erickText("Phrases", languageKey: keyboardLanguage)) {
+                        GamerPhrasesView()
+                    }
+                }
             }
 
             Section(header: Text(erickText("Prediction", languageKey: keyboardLanguage))) {

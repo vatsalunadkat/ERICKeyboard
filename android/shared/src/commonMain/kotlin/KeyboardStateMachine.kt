@@ -87,7 +87,7 @@ class KeyboardStateMachine(
     private var preSymbolsMode = KeyboardMode.NORMAL
     private var hadAutoShiftBeforeSymbols = false
 
-    // The mode of the dials before a panel, the emoji panel or the number pad, took their place
+    // The mode of the dials before a panel (the emoji panel, the number pad or the wheel) took their place
     private var lastDialMode = KeyboardMode.NORMAL
     // The mode of the dials, also while a panel is open
     private var dialMode: KeyboardMode
@@ -121,6 +121,17 @@ class KeyboardStateMachine(
     /** True while a controller stick, and not a touch, holds the backspace that is deleting now. */
     val isBackspaceHeldByController: Boolean
         get() = backspaceHoldFired && rightActiveSource == InputSource.CONTROLLER
+
+    // Controller sticks, at the last event
+    private var isAnyStickOutOfCenter = false
+    private var sticksWaitForCenter = false
+
+    // Gamer mode
+    private var gamerModeEnabled = false
+    private var sendAtOnce = false
+    private var changedPhrases = emptyMap<String, String>()
+    private var gamerPage = GamerPage.START
+    private val wheelPointers = WheelPointers()
 
     // Below every property: Kotlin/Native sets them in order, and updateSuggestions() crashes on one that is still null
     init {
@@ -160,6 +171,21 @@ class KeyboardStateMachine(
         clearSourceDirection(InputSource.TOUCH, effectiveIsLeft)
     }
 
+    /**
+     * Ends both sticks without a choice and without typing: for a controller that goes away, or a keyboard that the
+     * user does not see. When a stick is out of the center now, both do nothing until both are in the center at the
+     * same time: the other stick alone would type a space, delete or press Enter.
+     */
+    fun cancelSticks() {
+        sticksWaitForCenter = isAnyStickOutOfCenter
+        wheelPointers.release(WheelPointer.LEFT_STICK)
+        wheelPointers.release(WheelPointer.RIGHT_STICK)
+        for (isLeft in listOf(true, false)) {
+            if (getSourceDirection(InputSource.CONTROLLER, isLeft) != Direction.NONE) cancelBackspaceRepeat()
+            clearSourceDirection(InputSource.CONTROLLER, isLeft)
+        }
+    }
+
     fun setControllerDeadZone(deadZone: Float) {
         controllerDeadZone = deadZone.coerceIn(0f, 1f)
     }
@@ -168,25 +194,46 @@ class KeyboardStateMachine(
         controllerYAxisMultiplier = if (inverted) -1f else 1f
     }
 
-    fun handleControllerInput(leftX: Float, leftY: Float, rightX: Float, rightY: Float) {
-        if (isPanelOpen()) {
-            return
+    /**
+     * [isListening] is false while the user does not see the keyboard. ERICK then only remembers whether a stick is out
+     * of the center, because such a stick must not act when the keyboard comes back: see [cancelSticks].
+     */
+    fun handleControllerInput(
+        leftX: Float,
+        leftY: Float,
+        rightX: Float,
+        rightY: Float,
+        isListening: Boolean = true
+    ) {
+        val left = normalizeControllerStick(leftX, leftY)
+        val right = normalizeControllerStick(rightX, rightY)
+        isAnyStickOutOfCenter = left.isActive || right.isActive
+        if (!isAnyStickOutOfCenter) sticksWaitForCenter = false
+        if (!isListening) return cancelSticks()
+        if (sticksWaitForCenter) return
+        processControllerStick(left, isLeft = true)
+        processControllerStick(right, isLeft = false)
+    }
+
+    /**
+     * Returns whether ERICK used the button. When it is false, the platform gives the button to the app.
+     * The platform calls this once for each press, and only while the keyboard is visible.
+     */
+    fun handleControllerButton(button: ControllerButton): Boolean {
+        if (!gamerModeEnabled) return false
+        if (button == ControllerButton.SELECT) {
+            toggleGamerWheel()
+            return true
         }
-
-        processControllerStick(
-            input = normalizeControllerStick(leftX, leftY),
-            isLeft = true
-        )
-        processControllerStick(
-            input = normalizeControllerStick(rightX, rightY),
-            isLeft = false
-        )
+        if (currentMode != KeyboardMode.GAMER) return false
+        when (button) {
+            ControllerButton.A -> pressWheelKey(InputAction.ENTER)
+            ControllerButton.B -> if (gamerPage != GamerPage.START) openGamerPage(GamerPage.START)
+            else -> return false
+        }
+        return true
     }
 
-    @Suppress("UNUSED_PARAMETER")
-    fun handleControllerButton(button: ControllerButton) {
-        // Reserved for platform-specific button mapping in a later step.
-    }
     fun setLayoutType(layout: LayoutType) {
         currentLayoutType = layout
     }
@@ -212,15 +259,22 @@ class KeyboardStateMachine(
 
     fun toggleNumpad() = togglePanel(KeyboardMode.NUMPAD)
 
-    /** Whether the emoji panel or the number pad is in the place of the dials. */
-    fun isPanelOpen(): Boolean = currentMode == KeyboardMode.EMOJI || currentMode == KeyboardMode.NUMPAD
+    /** Opens or closes the wheel. It does nothing while gamer mode is off. */
+    fun toggleGamerWheel() {
+        if (gamerModeEnabled) togglePanel(KeyboardMode.GAMER)
+    }
+
+    /** Whether the emoji panel, the number pad or the wheel is in the place of the dials. */
+    fun isPanelOpen(): Boolean =
+        currentMode == KeyboardMode.EMOJI || currentMode == KeyboardMode.NUMPAD || currentMode == KeyboardMode.GAMER
 
     private fun togglePanel(panel: KeyboardMode) {
         // The number pad can close while its backspace is still held
         cancelNumpadBackspace()
+        // Before the mode changes, because the platform then reads the wheel
+        if (panel == KeyboardMode.GAMER || currentMode == KeyboardMode.GAMER) resetWheel()
         if (currentMode == panel) {
-            currentMode = lastDialMode
-            updateSuggestions()
+            closePanel()
         } else {
             if (!isPanelOpen()) lastDialMode = currentMode
             clearTransientInputState()
@@ -228,6 +282,11 @@ class KeyboardStateMachine(
             suppressSuggestions()
         }
         delegate.onHapticFeedback(HapticType.MODE_CHANGES)
+    }
+
+    private fun closePanel() {
+        currentMode = lastDialMode
+        updateSuggestions()
     }
 
     // --- Number Pad ---
@@ -277,6 +336,114 @@ class KeyboardStateMachine(
             onBackspace()
         }
         refreshAutoCapitalization()
+    }
+
+    // --- Gamer Mode ---
+
+    fun setGamerModeEnabled(enabled: Boolean) {
+        gamerModeEnabled = enabled
+        if (!enabled) closeGamerWheel()
+    }
+
+    /** Closes an open wheel. Unlike a toggle, this gives no vibration, because the user did not ask for it. */
+    fun closeGamerWheel() {
+        if (currentMode != KeyboardMode.GAMER) return
+        resetWheel()
+        closePanel()
+    }
+
+    /** Whether Enter follows each phrase. */
+    fun setSendAtOnceEnabled(enabled: Boolean) {
+        sendAtOnce = enabled
+    }
+
+    /** [stored] is the text that [GamerPhrases.change] returned, or an empty text. */
+    fun setGamerPhrases(stored: String) {
+        changedPhrases = GamerPhrases.readChanges(stored)
+    }
+
+    /**
+     * What the wheel shows now. The platform reads it after each input for the wheel, in
+     * [KeyboardActionDelegate.onModeChanged], and after a change of the language or the phrases.
+     */
+    fun getGamerWheel(): GamerWheelState =
+        GamerWheelState(GamerWheel.fields(gamerPage, currentLanguage, changedPhrases), wheelPointers.highlighted)
+
+    /** [x] and [y] start at the center of the wheel, in dp on Android and in points on iOS. Only a move reads them. */
+    fun handleGamerTouch(x: Float, y: Float, touch: GamerTouch) {
+        if (currentMode != KeyboardMode.GAMER) return
+        when (touch) {
+            GamerTouch.DOWN_OR_MOVE -> {
+                val isInCenter = hypot(x.toDouble(), y.toDouble()) <= DEADZONE_RADIUS
+                wheelPointers.move(WheelPointer.TOUCH, if (isInCenter) Direction.NONE else GamerWheel.directionAt(x, y))
+            }
+            GamerTouch.UP -> chooseGamerField(wheelPointers.release(WheelPointer.TOUCH))
+            GamerTouch.CANCEL -> wheelPointers.release(WheelPointer.TOUCH)
+        }
+    }
+
+    /** Chooses a field of the current page. Screen readers call this directly. */
+    fun chooseGamerField(direction: Direction) {
+        if (currentMode != KeyboardMode.GAMER) return
+        val field = getGamerWheel().fields.firstOrNull { it.direction == direction } ?: return
+        when (field.action) {
+            GamerAction.OPEN_PAGE -> openGamerPage(field.opens ?: GamerPage.START)
+            GamerAction.TYPE_PHRASE -> typePhrase(field.label)
+            GamerAction.ENTER -> pressWheelKey(InputAction.ENTER)
+            GamerAction.SPACE -> pressWheelKey(InputAction.SPACE)
+            GamerAction.BACKSPACE -> {
+                lastCommit = null
+                sendDeletion(InputAction.BACKSPACE, HapticType.UTILITY_KEYS)
+                onBackspace()
+                refreshAutoCapitalization()
+            }
+            GamerAction.LETTERS -> {
+                // The button in the top bar goes back to the mode before, but this field promises letters
+                if (lastDialMode == KeyboardMode.SYMBOLS || lastDialMode == KeyboardMode.SYMBOLS_SHIFTED) {
+                    lastDialMode = KeyboardMode.NORMAL
+                    // The phrases may have changed the text, so check the automatic Shift again
+                    refreshAutoCapitalization()
+                }
+                toggleGamerWheel()
+            }
+            GamerAction.NUMBERS -> toggleNumpad()
+        }
+    }
+
+    private fun openGamerPage(page: GamerPage) {
+        showGamerPage(page)
+        delegate.onHapticFeedback(HapticType.MODE_CHANGES)
+    }
+
+    private fun showGamerPage(page: GamerPage) {
+        gamerPage = page
+        wheelPointers.ignoreHeld()
+    }
+
+    /** For a wheel that opens or closes: a stick that is pushed now chooses and types nothing until it is released. */
+    private fun resetWheel() {
+        wheelPointers.release(WheelPointer.TOUCH)
+        showGamerPage(GamerPage.START)
+    }
+
+    private fun typePhrase(phrase: String) {
+        val textBefore = delegate.getTextBeforeCursor(1)
+        val space = if (textBefore.isEmpty() || textBefore.last().isWhitespace()) "" else " "
+        lastCommit = null
+        delegate.commitText(space + phrase)
+        // As after an emoji: the word before the phrase and the words in it are not learned
+        startAtAnotherWord()
+        updateAutoCapitalizationAfterTextCommit()
+        showGamerPage(GamerPage.START)
+        if (sendAtOnce) pressWheelKey(InputAction.ENTER)
+    }
+
+    /** Enter or Space. As on the number pad, a space does not count for the double-space period. */
+    private fun pressWheelKey(action: InputAction) {
+        lastCommit = null
+        delegate.sendInputAction(action)
+        onWordBoundary()
+        updateAutoCapitalizationAfterBoundaryAction(action)
     }
 
     fun getDialSectionMode(): DialSectionMode = processor.dialSectionMode
@@ -471,6 +638,16 @@ class KeyboardStateMachine(
     }
 
     private fun processControllerStick(input: ControllerStickInput, isLeft: Boolean) {
+        val pointer = if (isLeft) WheelPointer.LEFT_STICK else WheelPointer.RIGHT_STICK
+        var chosen = Direction.NONE
+        if (input.isActive) {
+            wheelPointers.move(pointer, GamerWheel.directionAt(input.x, input.y))
+        } else {
+            chosen = wheelPointers.release(pointer)
+        }
+        if (currentMode == KeyboardMode.GAMER) return chooseGamerField(chosen)
+        if (isPanelOpen() || wheelPointers.isIgnored(pointer)) return
+
         val effectiveIsLeft = getEffectiveSide(isLeft)
 
         when {
@@ -662,7 +839,7 @@ class KeyboardStateMachine(
         when (modeBeforeCommit) {
             KeyboardMode.SHIFTED -> currentMode = KeyboardMode.NORMAL
             KeyboardMode.SYMBOLS_SHIFTED -> currentMode = KeyboardMode.SYMBOLS
-            KeyboardMode.EMOJI, KeyboardMode.NUMPAD -> currentMode = lastDialMode
+            KeyboardMode.EMOJI, KeyboardMode.NUMPAD, KeyboardMode.GAMER -> currentMode = lastDialMode
             else -> { /* stay in current mode */ }
         }
         if (modeBeforeCommit == KeyboardMode.SHIFTED) {
@@ -705,7 +882,7 @@ class KeyboardStateMachine(
                             KeyboardMode.CAPS_LOCKED -> currentMode = KeyboardMode.NORMAL
                             KeyboardMode.SYMBOLS -> currentMode = KeyboardMode.SYMBOLS_SHIFTED
                             KeyboardMode.SYMBOLS_SHIFTED -> currentMode = KeyboardMode.SYMBOLS
-                            KeyboardMode.EMOJI, KeyboardMode.NUMPAD -> currentMode = lastDialMode
+                            KeyboardMode.EMOJI, KeyboardMode.NUMPAD, KeyboardMode.GAMER -> currentMode = lastDialMode
                         }
                         if (wasAutoShiftActive && currentMode == KeyboardMode.NORMAL) {
                             autoShiftSuppressedContext = autoCapitalizationContextKey(

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="keyboard_top_bar_height">40dp</dimen>
+    <!-- Where the suggestions start: after two buttons, or after three in gamer mode -->
+    <dimen name="top_bar_text_start">80dp</dimen>
+    <dimen name="top_bar_text_start_gamer">116dp</dimen>
 </resources>

@@ -78,6 +78,23 @@ final class ControllerBridge {
         let link = CADisplayLink(target: self, selector: #selector(tick))
         link.add(to: .main, forMode: .common)
         displayLink = link
+        countButtonPresses(of: controller)
+    }
+
+    /// The keyboard polls the shared values, so it gets a counter for each button and cannot miss a short press.
+    private func countButtonPresses(of controller: GCController) {
+        guard let gamepad = controller.extendedGamepad else { return }
+        let buttons: [(GCControllerButtonInput?, String)] = [
+            (gamepad.buttonOptions, "controller_select_presses"),
+            (gamepad.buttonA, "controller_a_presses"),
+            (gamepad.buttonB, "controller_b_presses")
+        ]
+        for (input, key) in buttons {
+            input?.pressedChangedHandler = { [weak self] _, _, isPressed in
+                guard isPressed, let self, self.displayLink != nil, let defaults = self.appGroupDefaults else { return }
+                defaults.set(defaults.integer(forKey: key) + 1, forKey: key)
+            }
+        }
     }
     
     @objc private func tick() {
@@ -118,11 +135,8 @@ final class ControllerBridge {
     
     private func clearSharedState() {
         guard let defaults = appGroupDefaults else { return }
-        defaults.set(Float(0), forKey: "controller_left_x")
-        defaults.set(Float(0), forKey: "controller_left_y")
-        defaults.set(Float(0), forKey: "controller_right_x")
-        defaults.set(Float(0), forKey: "controller_right_y")
-        defaults.set(Date().timeIntervalSince1970, forKey: "controller_timestamp")
+        // Zeros would look like sticks that the user released, and a release chooses or types
+        defaults.removeObject(forKey: "controller_timestamp")
         defaults.synchronize()
     }
 }
