@@ -6,7 +6,7 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSValue.h>
 
-@class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardCursorCheck, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutSerializer, SharedKeyboardDialLabelFit, SharedKeyboardLabelPoint, SharedKeyboardDialLabelPlacement, SharedKeyboardDialSegment, SharedKeyboardDialRow, SharedKeyboardDialRowFit, SharedKeyboardDialSizePreset, SharedKeyboardDialSizePresetCompanion, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardKeyboardLanguage, SharedKeyboardHapticLevel, SharedKeyboardHapticPulse, SharedKeyboardHapticType, SharedKeyboardHighEmphasis, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardBackground, SharedKeyboardPhotoSize, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKeyboardHeightScale, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardSuggestionAcceptance, SharedKeyboardNumpadKey, SharedKeyboardPredictionDomain, SharedKeyboardLearnedWord, SharedKeyboardLearnedWords, SharedKeyboardLearnedWordsFileRead, SharedKeyboardLearnedWordsFile, SharedKeyboardLearnedWordsFileProblem, SharedKeyboardNumpadAction, SharedKeyboardNumpadLayout, SharedKeyboardPredictionProfileBundle, SharedKeyboardPreviewBarFit, SharedKeyboardSetupWizard, SharedKeyboardSetupWizardAnswers, SharedKeyboardSetupWizardSettings, SharedKeyboardSetupWizardChange, SharedKeyboardSetupWizardOption, SharedKeyboardSetupWizardSetting, SharedKeyboardSetupWizardController, SharedKeyboardSetupWizardQuestion, SharedKeyboardTextSizePreset, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardTextFit, SharedKeyboardTextSizePresetCompanion, SharedKeyboardWordBlocklist, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinIntArray, SharedKeyboardKotlinIntIterator, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
+@class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardCursorCheck, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardKeyboardLanguage, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutProblem, SharedKeyboardCustomLayoutProblemCompanion, SharedKeyboardCustomLayoutProblemDoubleCharacters, SharedKeyboardCustomLayoutProblemIncomplete, SharedKeyboardCustomLayoutProblemLongName, SharedKeyboardCustomLayoutProblemNoName, SharedKeyboardCustomLayoutSerializer, SharedKeyboardDialLabelFit, SharedKeyboardLabelPoint, SharedKeyboardDialLabelPlacement, SharedKeyboardDialSegment, SharedKeyboardDialRow, SharedKeyboardDialRowFit, SharedKeyboardDialSizePreset, SharedKeyboardDialSizePresetCompanion, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardHapticLevel, SharedKeyboardHapticPulse, SharedKeyboardHapticType, SharedKeyboardHighEmphasis, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardBackground, SharedKeyboardPhotoSize, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKeyboardHeightScale, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardSuggestionAcceptance, SharedKeyboardNumpadKey, SharedKeyboardPredictionDomain, SharedKeyboardLearnedWord, SharedKeyboardLearnedWords, SharedKeyboardLearnedWordsFileRead, SharedKeyboardLearnedWordsFile, SharedKeyboardLearnedWordsFileProblem, SharedKeyboardNumpadAction, SharedKeyboardNumpadLayout, SharedKeyboardPredictionProfileBundle, SharedKeyboardPreviewBarFit, SharedKeyboardSetupWizard, SharedKeyboardSetupWizardAnswers, SharedKeyboardSetupWizardSettings, SharedKeyboardSetupWizardChange, SharedKeyboardSetupWizardOption, SharedKeyboardSetupWizardSetting, SharedKeyboardSetupWizardController, SharedKeyboardSetupWizardQuestion, SharedKeyboardTextSizePreset, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardTextFit, SharedKeyboardTextSizePresetCompanion, SharedKeyboardWordBlocklist, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinIntArray, SharedKeyboardKotlinIntIterator, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
 
 @protocol SharedKeyboardPlatform, SharedKeyboardKotlinx_coroutines_coreFlow, SharedKeyboardKotlinComparable, SharedKeyboardCustomLayoutStorage, SharedKeyboardKeyboardActionDelegate, SharedKeyboardKotlinx_coroutines_coreCoroutineScope, SharedKeyboardKotlinTimeSource, SharedKeyboardKotlinx_coroutines_coreFlowCollector, SharedKeyboardKotlinIterator, SharedKeyboardKotlinCoroutineContext, SharedKeyboardKotlinTimeMark, SharedKeyboardKotlinCoroutineContextElement, SharedKeyboardKotlinCoroutineContextKey;
 
@@ -390,14 +390,14 @@ __attribute__((swift_name("CustomLayoutManager")))
 @interface SharedKeyboardCustomLayoutManager : SharedKeyboardBase
 - (instancetype)initWithStorage:(id<SharedKeyboardCustomLayoutStorage>)storage __attribute__((swift_name("init(storage:)"))) __attribute__((objc_designated_initializer));
 @property (class, readonly, getter=companion) SharedKeyboardCustomLayoutManagerCompanion *companion __attribute__((swift_name("companion")));
-- (SharedKeyboardCustomLayout *)createBlankName:(NSString *)name sectionCount:(int32_t)sectionCount __attribute__((swift_name("createBlank(name:sectionCount:)")));
+- (SharedKeyboardCustomLayout *)createBlankName:(NSString *)name sectionCount:(int32_t)sectionCount language:(SharedKeyboardKeyboardLanguage *)language __attribute__((swift_name("createBlank(name:sectionCount:language:)")));
 - (void)deleteId:(NSString *)id __attribute__((swift_name("delete(id:)")));
-- (SharedKeyboardCustomLayout *)duplicateFromBuiltInSourceLayout:(SharedKeyboardLayoutType *)sourceLayout customName:(NSString *)customName sectionCount:(int32_t)sectionCount __attribute__((swift_name("duplicateFromBuiltIn(sourceLayout:customName:sectionCount:)")));
+- (SharedKeyboardCustomLayout *)duplicateFromBuiltInSourceLayout:(SharedKeyboardLayoutType *)sourceLayout customName:(NSString *)customName sectionCount:(int32_t)sectionCount language:(SharedKeyboardKeyboardLanguage *)language __attribute__((swift_name("duplicateFromBuiltIn(sourceLayout:customName:sectionCount:language:)")));
 - (NSArray<SharedKeyboardCustomLayout *> *)getAll __attribute__((swift_name("getAll()")));
 - (SharedKeyboardCustomLayout * _Nullable)getByIdId:(NSString *)id __attribute__((swift_name("getById(id:)")));
 - (void)loadAll __attribute__((swift_name("loadAll()")));
 - (BOOL)renameId:(NSString *)id newName:(NSString *)newName __attribute__((swift_name("rename(id:newName:)")));
-- (NSArray<NSString *> *)saveLayout:(SharedKeyboardCustomLayout *)layout __attribute__((swift_name("save(layout:)")));
+- (NSArray<SharedKeyboardCustomLayoutProblem *> *)saveLayout:(SharedKeyboardCustomLayout *)layout __attribute__((swift_name("save(layout:)")));
 @end
 
 __attribute__((objc_subclassing_restricted))
@@ -407,7 +407,73 @@ __attribute__((swift_name("CustomLayoutManager.Companion")))
 + (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
 + (instancetype)companion __attribute__((swift_name("init()")));
 @property (class, readonly, getter=shared) SharedKeyboardCustomLayoutManagerCompanion *shared __attribute__((swift_name("shared")));
-- (NSArray<NSString *> *)validateLayoutLayout:(SharedKeyboardCustomLayout *)layout __attribute__((swift_name("validateLayout(layout:)")));
+- (NSString *)limitedNameName:(NSString *)name __attribute__((swift_name("limitedName(name:)")));
+- (NSArray<SharedKeyboardCustomLayoutProblem *> *)validateLayoutLayout:(SharedKeyboardCustomLayout *)layout __attribute__((swift_name("validateLayout(layout:)")));
+@property (readonly) int32_t MAX_NAME_LENGTH __attribute__((swift_name("MAX_NAME_LENGTH")));
+@end
+
+__attribute__((swift_name("CustomLayoutProblem")))
+@interface SharedKeyboardCustomLayoutProblem : SharedKeyboardBase
+@property (class, readonly, getter=companion) SharedKeyboardCustomLayoutProblemCompanion *companion __attribute__((swift_name("companion")));
+@property (readonly) NSString *message __attribute__((swift_name("message")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("CustomLayoutProblem.Companion")))
+@interface SharedKeyboardCustomLayoutProblemCompanion : SharedKeyboardBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)companion __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardCustomLayoutProblemCompanion *shared __attribute__((swift_name("shared")));
+- (NSString *)textProblems:(NSArray<SharedKeyboardCustomLayoutProblem *> *)problems language:(SharedKeyboardKeyboardLanguage *)language __attribute__((swift_name("text(problems:language:)")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("CustomLayoutProblem.DoubleCharacters")))
+@interface SharedKeyboardCustomLayoutProblemDoubleCharacters : SharedKeyboardCustomLayoutProblem
+- (instancetype)initWithNormal:(NSArray<NSString *> *)normal shifted:(NSArray<NSString *> *)shifted __attribute__((swift_name("init(normal:shifted:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardCustomLayoutProblemDoubleCharacters *)doCopyNormal:(NSArray<NSString *> *)normal shifted:(NSArray<NSString *> *)shifted __attribute__((swift_name("doCopy(normal:shifted:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) NSArray<NSString *> *normal __attribute__((swift_name("normal")));
+@property (readonly) NSArray<NSString *> *shifted __attribute__((swift_name("shifted")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("CustomLayoutProblem.Incomplete")))
+@interface SharedKeyboardCustomLayoutProblemIncomplete : SharedKeyboardCustomLayoutProblem
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)incomplete __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardCustomLayoutProblemIncomplete *shared __attribute__((swift_name("shared")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("CustomLayoutProblem.LongName")))
+@interface SharedKeyboardCustomLayoutProblemLongName : SharedKeyboardCustomLayoutProblem
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)longName __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardCustomLayoutProblemLongName *shared __attribute__((swift_name("shared")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("CustomLayoutProblem.NoName")))
+@interface SharedKeyboardCustomLayoutProblemNoName : SharedKeyboardCustomLayoutProblem
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)noName __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardCustomLayoutProblemNoName *shared __attribute__((swift_name("shared")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
 @end
 
 __attribute__((objc_subclassing_restricted))
@@ -1370,6 +1436,12 @@ __attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("Platform_iosKt")))
 @interface SharedKeyboardPlatform_iosKt : SharedKeyboardBase
 + (id<SharedKeyboardPlatform>)getPlatform __attribute__((swift_name("getPlatform()")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("WholeCharacterKt")))
+@interface SharedKeyboardWholeCharacterKt : SharedKeyboardBase
++ (NSString *)firstWholeCharacterText:(NSString *)text __attribute__((swift_name("firstWholeCharacter(text:)")));
 @end
 
 __attribute__((swift_name("Kotlinx_coroutines_coreFlow")))
