@@ -9,9 +9,11 @@ import android.view.InputDevice
 import kotlin.math.abs
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
+import com.vatoo.erick.shared.ControllerButton
 import com.vatoo.erick.shared.CustomLayoutManager
 import com.vatoo.erick.shared.DialSectionMode
 import com.vatoo.erick.shared.DialSizePreset
+import com.vatoo.erick.shared.GamerTouch
 import com.vatoo.erick.shared.HapticLevel
 import com.vatoo.erick.shared.HapticType
 import com.vatoo.erick.shared.InputAction
@@ -49,6 +51,7 @@ import android.util.TypedValue
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import com.vatoo.erick.shared.ColorPalettes
 import com.vatoo.erick.shared.Direction
@@ -73,6 +76,9 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     private lateinit var emojiPanel: EmojiPanelView
     private lateinit var numpadButton: TextView
     private lateinit var numpadPanel: NumpadPanelView
+    private lateinit var gamerButton: TextView
+    private lateinit var gamerIcon: Drawable
+    private lateinit var gamerWheel: GamerWheelView
     private lateinit var suggestionBar: LinearLayout
     private lateinit var suggestionLabel: TextView
     private lateinit var suggestion1: TextView
@@ -132,6 +138,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     // What the state machine uses now. It starts with Auto-Capitalize on.
     private var autoCapitalizationApplied: Boolean = true
     private var doubleSpacePeriodPreference: Boolean = true
+    private var gamerMode: Boolean = false
+    private val controllerButtonPresses = ControllerButtonPresses()
     private val vibrator: Vibrator by lazy { phoneVibrator() }
     private val audioManager: AudioManager by lazy {
         getSystemService(AUDIO_SERVICE) as AudioManager
@@ -284,6 +292,18 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             updateLivePreview()
         }.launchIn(serviceScope)
 
+        preferencesManager.gamerMode.onEach { enabled ->
+            gamerMode = enabled
+            stateMachine.setGamerModeEnabled(enabled)
+            applyGamerButton()
+            updateLivePreview()
+        }.launchIn(serviceScope)
+        preferencesManager.sendAtOnce.onEach { stateMachine.setSendAtOnceEnabled(it) }.launchIn(serviceScope)
+        preferencesManager.gamerPhrases.onEach { stored ->
+            stateMachine.setGamerPhrases(stored)
+            updateGamerWheel()
+        }.launchIn(serviceScope)
+
         preferencesManager.keyboardLanguage.onEach { languageKey ->
             currentLanguageKey = languageKey
             val keyboardLanguage = when (languageKey) {
@@ -389,6 +409,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         shiftIndicator = view.findViewById(R.id.shift_indicator)
         emojiButton = view.findViewById(R.id.btn_emoji)
         numpadButton = view.findViewById(R.id.btn_numpad)
+        gamerButton = view.findViewById(R.id.btn_gamer)
+        gamerIcon = getDrawable(R.drawable.ic_phrase_wheel)!!.mutate()
         suggestionBar = view.findViewById(R.id.suggestion_bar)
         suggestionLabel = view.findViewById(R.id.suggestion_label)
         suggestion1 = view.findViewById(R.id.suggestion_1)
@@ -450,6 +472,26 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             })
         }
         keyboardContentContainer.addView(numpadPanel)
+
+        gamerWheel = GamerWheelView(this, object : GamerWheelView.Listener {
+            override fun onTouch(x: Float, y: Float, touch: GamerTouch) {
+                stateMachine.handleGamerTouch(x, y, touch)
+                updateGamerWheel()
+            }
+
+            override fun onFieldChosen(direction: Direction) {
+                stateMachine.chooseGamerField(direction)
+                updateGamerWheel()
+            }
+        }).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
+            )
+            visibility = View.GONE
+        }
+        keyboardContentContainer.addView(gamerWheel)
+        applyGamerButton()
         keyboardContentContainer.post {
             updatePanelUi(stateMachine.currentMode)
         }
@@ -497,6 +539,10 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             stateMachine.toggleNumpad()
         }
 
+        gamerButton.setOnClickListener {
+            stateMachine.toggleGamerWheel()
+        }
+
         //Setting
         val settingsBtn = view.findViewById<ImageButton>(R.id.btn_settings)
         settingsBtn?.setOnClickListener {
@@ -524,13 +570,18 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             event.isFromSource(InputDevice.SOURCE_JOYSTICK) &&
             event.device?.isCompatibleController() == true
         ) {
-            if (!::leftJoystick.isInitialized || !::rightJoystick.isInitialized) {
-                return super.onGenericMotionEvent(event)
-            }
             val leftX = event.getCenteredAxisValue(MotionEvent.AXIS_X)
             val leftY = event.getCenteredAxisValue(MotionEvent.AXIS_Y)
             val rightX = event.getPreferredAxisValue(MotionEvent.AXIS_Z, MotionEvent.AXIS_RX)
             val rightY = event.getPreferredAxisValue(MotionEvent.AXIS_RZ, MotionEvent.AXIS_RY)
+
+            // The app gets the sticks while the user does not see the keyboard. ERICK only remembers a pushed stick.
+            if (!isInputViewShown || !::leftJoystick.isInitialized || !::rightJoystick.isInitialized) {
+                if (::stateMachine.isInitialized) {
+                    stateMachine.handleControllerInput(leftX, leftY, rightX, rightY, isListening = false)
+                }
+                return super.onGenericMotionEvent(event)
+            }
 
             // Only here, and not also in the state machine: the thumb needs the same direction
             val effectiveLeftY = if (controllerYAxisInverted) -leftY else leftY
@@ -539,6 +590,10 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             if (stateMachine.isPanelOpen()) {
                 leftJoystick.resetThumb()
                 rightJoystick.resetThumb()
+                currentControllerDeviceId = event.deviceId
+                // Also for the other panels: a stick that is pushed when the wheel opens must choose nothing
+                dispatchControllerInput(leftX, effectiveLeftY, rightX, effectiveRightY)
+                updateGamerWheel()
                 updateLivePreview()
                 return true
             }
@@ -556,22 +611,48 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
         return super.onGenericMotionEvent(event)
     }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val isUsed = controllerButtonPresses.onDown(keyCode, event.repeatCount, isInputViewShown) { button ->
+            pressControllerButton(button, event.deviceId)
+        }
+        return isUsed || super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
+        controllerButtonPresses.onUp(keyCode) || super.onKeyUp(keyCode, event)
+
+    private fun pressControllerButton(button: ControllerButton, deviceId: Int): Boolean {
+        currentControllerDeviceId = deviceId
+        isDispatchingControllerInput = true
+        val isUsed = try {
+            stateMachine.handleControllerButton(button)
+        } finally {
+            isDispatchingControllerInput = false
+        }
+        updateGamerWheel()
+        return isUsed
+    }
+
     private fun refreshControllerStatus() {
         val controller = InputDevice.getDeviceIds()
             .asSequence()
             .mapNotNull { InputDevice.getDevice(it) }
             .firstOrNull { it.isCompatibleController() }
+        // Another controller can still be there when the one that moved the sticks goes away
+        val isUsedControllerGone = currentControllerDeviceId?.let { InputDevice.getDevice(it) == null } ?: false
         connectedControllerName = controller?.name
         currentControllerDeviceId = controller?.id
 
-        if (connectedControllerName == null) {
-            stateMachine.handleControllerInput(0f, 0f, 0f, 0f)
+        if (connectedControllerName == null || isUsedControllerGone) {
+            stateMachine.cancelSticks()
             if (::leftJoystick.isInitialized) {
                 leftJoystick.resetThumb()
             }
             if (::rightJoystick.isInitialized) {
                 rightJoystick.resetThumb()
             }
+            updateGamerWheel()
             updateLivePreview()
         }
     }
@@ -680,7 +761,8 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
         if (::emojiButton.isInitialized) {
             val buttonColor = if (isDark) Color.WHITE else Color.parseColor("#333333")
-            listOf(emojiButton, numpadButton).forEach { button ->
+            gamerIcon.setTint(buttonColor)
+            listOf(emojiButton, numpadButton, gamerButton).forEach { button ->
                 button.setTextColor(buttonColor)
                 if (hasPhoto) {
                     button.background = createButtonSurface(isDark, isPureBlack)
@@ -695,6 +777,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             emojiPanel.setPureBlack(isPureBlack)
             emojiPanel.setHasPhoto(hasPhoto)
             numpadPanel.setTheme(isDark, isPureBlack, hasPhoto)
+            gamerWheel.setTheme(isDark, isPureBlack, hasPhoto)
         }
 
         // Re-apply shift indicator colors for the new theme
@@ -743,6 +826,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         if (::emojiPanel.isInitialized) {
             emojiPanel.setTextTypeface(tf)
             numpadPanel.setTextTypeface(tf)
+            gamerWheel.setTextTypeface(tf)
         }
         updateLivePreview()
     }
@@ -1021,7 +1105,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
                     views[i].visibility = View.INVISIBLE
                 }
             }
-            fitSuggestions(suggestionBar, views, previewSize)
+            fitSuggestions(suggestionBar, views, previewSize, isNarrowBar = gamerMode)
         } else {
             suggestionBar.visibility = View.GONE
         }
@@ -1074,7 +1158,10 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         val buttonVisibility = if (word != null) View.VISIBLE else View.GONE
         blockPromptConfirm.visibility = buttonVisibility
         blockPromptCancel.visibility = buttonVisibility
-        fitBlockPrompt(blockPrompt, blockPromptText, listOf(blockPromptConfirm, blockPromptCancel), previewSize)
+        fitBlockPrompt(
+            blockPrompt, blockPromptText, listOf(blockPromptConfirm, blockPromptCancel), previewSize,
+            isNarrowBar = gamerMode,
+        )
         previewCapsule.visibility = View.GONE
         suggestionBar.visibility = View.GONE
         blockPrompt.visibility = View.VISIBLE
@@ -1123,6 +1210,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
         val isEmojiMode = mode == KeyboardMode.EMOJI
         val isNumpadMode = mode == KeyboardMode.NUMPAD
+        val isWheelOpen = mode == KeyboardMode.GAMER
         emojiButton.text = if (isEmojiMode) "ABC" else "😀"
         emojiButton.typeface = if (isEmojiMode) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         fitButtonText(emojiButton, if (isEmojiMode) 12f else 20f, fromXml = false)
@@ -1136,6 +1224,13 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             currentLanguageKey,
             if (isNumpadMode) "Return to keyboard" else "Open number pad",
         )
+        gamerButton.text = if (isWheelOpen) "ABC" else ""
+        fitButtonText(gamerButton, 12f, fromXml = true)
+        gamerButton.foreground = if (isWheelOpen) null else gamerIcon
+        gamerButton.contentDescription = erickText(
+            currentLanguageKey,
+            if (isWheelOpen) "Return to keyboard" else "Open phrase wheel",
+        )
 
         if (::emojiPanel.isInitialized) {
             if (!isEmojiMode) {
@@ -1148,8 +1243,12 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             if (!isNumpadMode) numpadPanel.showFirstPage()
             numpadPanel.visibility = if (isNumpadMode) View.VISIBLE else View.GONE
         }
+        if (::gamerWheel.isInitialized) {
+            gamerWheel.visibility = if (isWheelOpen) View.VISIBLE else View.GONE
+            updateGamerWheel()
+        }
         if (::joystickRow.isInitialized) {
-            joystickRow.visibility = if (isEmojiMode || isNumpadMode) View.GONE else View.VISIBLE
+            joystickRow.visibility = if (isEmojiMode || isNumpadMode || isWheelOpen) View.GONE else View.VISIBLE
         }
 
         // Not for Shift or Symbols: a finger can still hold a dial then
@@ -1161,6 +1260,23 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         if (isEmojiMode) {
             stopEmojiBackspaceRepeat()
         }
+    }
+
+    /** The button is only there in gamer mode, and then the texts in the top bar get less room. */
+    private fun applyGamerButton() {
+        if (!::gamerButton.isInitialized) return
+        gamerButton.visibility = if (gamerMode) View.VISIBLE else View.GONE
+        previewCapsule.hasWheelButton = gamerMode
+        val textStart = resources.getDimensionPixelSize(
+            if (gamerMode) R.dimen.top_bar_text_start_gamer else R.dimen.top_bar_text_start
+        )
+        listOf(suggestionBar, blockPrompt).forEach { bar ->
+            bar.updateLayoutParams<FrameLayout.LayoutParams> { marginStart = textStart }
+        }
+    }
+
+    private fun updateGamerWheel() {
+        if (::gamerWheel.isInitialized) gamerWheel.show(stateMachine.getGamerWheel())
     }
 
     private fun showFloatingModeBadge(text: String, textColor: Int, contentDescription: String) {
@@ -1306,8 +1422,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     override fun onWindowHidden() {
         super.onWindowHidden()
         if (!::stateMachine.isInitialized) return
-        stateMachine.cancelTouch(isLeft = true)
-        stateMachine.cancelTouch(isLeft = false)
+        stateMachine.endInputOfHiddenKeyboard()
         if (::leftJoystick.isInitialized) leftJoystick.resetThumb()
         if (::rightJoystick.isInitialized) rightJoystick.resetThumb()
         updateLivePreview()

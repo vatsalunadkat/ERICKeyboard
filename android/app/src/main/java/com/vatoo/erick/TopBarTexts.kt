@@ -43,8 +43,16 @@ internal fun applySuggestionDividers(suggestionBar: LinearLayout, isPureBlack: B
     }
 }
 
-/** Gives each suggestion the size of [preset], or less when the word does not fit in its third of the bar. */
-internal fun fitSuggestions(suggestionBar: LinearLayout, suggestions: List<TextView>, preset: TextSizePreset) {
+/**
+ * Gives each suggestion the size of [preset], or less when the word does not fit in its third of the bar.
+ * [isNarrowBar] is true while the wheel button takes a part of the bar.
+ */
+internal fun fitSuggestions(
+    suggestionBar: LinearLayout,
+    suggestions: List<TextView>,
+    preset: TextSizePreset,
+    isNarrowBar: Boolean = false,
+) {
     val dividers = (0 until suggestionBar.childCount).map { suggestionBar.getChildAt(it) }.filter { it !is TextView }
     // One pixel less, because a text view rounds the width of its text up
     val cellWidth = (widthInBar(suggestionBar) - dividers.sumOf { it.layoutParams.width }) / suggestions.size - 1
@@ -56,30 +64,40 @@ internal fun fitSuggestions(suggestionBar: LinearLayout, suggestions: List<TextV
             height = lineHeight(paint),
             maxWidth = cellWidth.toFloat(),
             maxHeight = barHeight(suggestionBar),
+            minScale = if (isNarrowBar) 0f else 1f,
         )
         view.setTextSize(TypedValue.COMPLEX_UNIT_PX, paint.textSize * scale)
     }
 }
 
 /** Gives the question and its visible buttons one size: that of [preset], or less when they do not fit. */
-internal fun fitBlockPrompt(prompt: LinearLayout, question: TextView, buttons: List<TextView>, preset: TextSizePreset) {
+internal fun fitBlockPrompt(
+    prompt: LinearLayout,
+    question: TextView,
+    buttons: List<TextView>,
+    preset: TextSizePreset,
+    isNarrowBar: Boolean,
+) {
     val visibleButtons = buttons.filter { it.isVisible }
     val text = question.text.toString()
     val questionPaint = paintAtDefault(question, BLOCK_PROMPT_SP)
+    val longestLineWidth = max(
+        questionPaint.measureText(text.substringBeforeLast(' ')),
+        questionPaint.measureText(text.substringAfterLast(' ')),
+    )
+    val buttonTextWidths = visibleButtons.map { paintAtDefault(it, BLOCK_PROMPT_SP).measureText(it.text.toString()) }
     val scale = TextFit.question(
         textWidth = questionPaint.measureText(text),
-        longestLineWidth = max(
-            questionPaint.measureText(text.substringBeforeLast(' ')),
-            questionPaint.measureText(text.substringAfterLast(' ')),
-        ),
+        longestLineWidth = longestLineWidth,
         lineHeight = lineHeight(questionPaint),
-        buttonTextWidths = visibleButtons.map { paintAtDefault(it, BLOCK_PROMPT_SP).measureText(it.text.toString()) },
+        buttonTextWidths = buttonTextWidths,
         buttonPadding = (buttons.first().paddingLeft + buttons.first().paddingRight).toFloat(),
         minButtonWidth = buttons.first().minWidth.toFloat(),
         // A text view rounds the width of its text up
         maxWidth = (widthInBar(prompt) - visibleButtons.size - 1).toFloat(),
         maxHeight = barHeight(prompt),
         preset = preset,
+        minScale = if (isNarrowBar) TextFit.MIN_NARROW_QUESTION_SCALE else 1f,
     )
     (buttons + question).forEach { it.setTextSize(TypedValue.COMPLEX_UNIT_PX, questionPaint.textSize * scale) }
 }

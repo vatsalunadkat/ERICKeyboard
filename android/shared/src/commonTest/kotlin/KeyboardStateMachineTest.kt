@@ -2828,6 +2828,749 @@ class KeyboardStateMachineTest {
     private fun RecordingDelegate.storedProfile(language: KeyboardLanguage): String =
         PredictionProfileBundle.deserialize(serializedPredictionProfile).getValue(language).substringAfter("version\t2\n")
 
+    @Test
+    fun theWheelOpensOnlyInGamerModeAndReturnsToTheDials() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        rightSwipe(stateMachine, x = -100f, y = -100f)
+        assertEquals(KeyboardMode.CAPS_LOCKED, stateMachine.currentMode)
+
+        stateMachine.toggleGamerWheel()
+        assertEquals(KeyboardMode.CAPS_LOCKED, stateMachine.currentMode)
+
+        stateMachine.setGamerModeEnabled(true)
+        assertEquals(KeyboardMode.CAPS_LOCKED, stateMachine.currentMode)
+        stateMachine.toggleNumpad()
+        stateMachine.toggleGamerWheel()
+        assertEquals(KeyboardMode.GAMER, stateMachine.currentMode)
+        assertEquals(KeyboardMode.GAMER, delegate.modeChanges.last())
+        assertTrue(stateMachine.isPanelOpen())
+        assertTrue(stateMachine.currentSuggestions.isEmpty())
+
+        stateMachine.toggleGamerWheel()
+        assertEquals(KeyboardMode.CAPS_LOCKED, stateMachine.currentMode)
+        assertTrue(stateMachine.currentSuggestions.isNotEmpty())
+    }
+
+    @Test
+    fun twoFlicksTypeAPhraseAndShowTheFirstPageAgain() = runTest {
+        for (sections in DialSectionMode.entries) {
+            val delegate = RecordingDelegate()
+            val stateMachine = gamerStateMachine(delegate)
+            stateMachine.setDialSectionMode(sections)
+            val firstPage = wheelLabels(stateMachine)
+
+            flick(stateMachine, Direction.SE)
+            assertEquals(
+                listOf("Need help", "Need healing", "Cover me", "Wait for me", "Follow me", "Back"),
+                wheelLabels(stateMachine),
+            )
+            assertEquals("", delegate.textBeforeCursor)
+
+            flick(stateMachine, Direction.N)
+            assertEquals(listOf("Need help"), delegate.committedTexts)
+            assertEquals(firstPage, wheelLabels(stateMachine))
+            assertEquals(KeyboardMode.GAMER, stateMachine.currentMode)
+            assertTrue(delegate.inputActions.isEmpty())
+        }
+    }
+
+    @Test
+    fun aLiftInTheCenterOrACancelledTouchChoosesNothing() = runTest {
+        val stateMachine = gamerStateMachine(RecordingDelegate())
+        val firstPage = wheelLabels(stateMachine)
+
+        stateMachine.handleGamerTouch(100f, 0f, GamerTouch.DOWN_OR_MOVE)
+        assertEquals(Direction.SE, stateMachine.getGamerWheel().highlighted)
+        stateMachine.handleGamerTouch(40f, 0f, GamerTouch.DOWN_OR_MOVE)
+        assertEquals(Direction.NONE, stateMachine.getGamerWheel().highlighted)
+        stateMachine.handleGamerTouch(40f, 0f, GamerTouch.UP)
+        assertEquals(firstPage, wheelLabels(stateMachine))
+
+        stateMachine.handleGamerTouch(41f, 0f, GamerTouch.DOWN_OR_MOVE)
+        assertEquals(Direction.SE, stateMachine.getGamerWheel().highlighted)
+        stateMachine.handleGamerTouch(41f, 0f, GamerTouch.CANCEL)
+        assertEquals(Direction.NONE, stateMachine.getGamerWheel().highlighted)
+        assertEquals(firstPage, wheelLabels(stateMachine))
+    }
+
+    @Test
+    fun theWheelStartsOnItsFirstPageWithoutAnOldTouch() = runTest {
+        val stateMachine = gamerStateMachine(RecordingDelegate())
+        val firstPage = wheelLabels(stateMachine)
+        flick(stateMachine, Direction.N)
+        stateMachine.handleGamerTouch(100f, 0f, GamerTouch.DOWN_OR_MOVE)
+
+        stateMachine.toggleGamerWheel()
+        stateMachine.handleGamerTouch(100f, 0f, GamerTouch.UP)
+        assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
+        stateMachine.toggleGamerWheel()
+
+        assertEquals(firstPage, wheelLabels(stateMachine))
+        assertEquals(Direction.NONE, stateMachine.getGamerWheel().highlighted)
+    }
+
+    @Test
+    fun aSpaceGoesBeforeAPhraseOnlyWhenTheTextNeedsIt() = runTest {
+        val expected = mapOf(
+            "" to "Need help", "hi" to "hi Need help", "hi," to "hi, Need help", "(" to "( Need help",
+            "hi " to "hi Need help", "hi\n" to "hi\nNeed help",
+        )
+        for ((before, after) in expected) {
+            val delegate = RecordingDelegate(textBeforeCursor = before)
+            typePhrase(gamerStateMachine(delegate), Direction.SE, Direction.N)
+            assertEquals(after, delegate.textBeforeCursor)
+            assertEquals(1, delegate.committedTexts.size)
+        }
+    }
+
+    @Test
+    fun sendAtOncePressesEnterAfterAPhraseOnly() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = gamerStateMachine(delegate)
+        stateMachine.setSendAtOnceEnabled(true)
+
+        typePhrase(stateMachine, Direction.SE, Direction.N)
+        assertEquals("Need help\n", delegate.textBeforeCursor)
+        typePhrase(stateMachine, Direction.NW, Direction.SE)
+        assertEquals("Need help\n ", delegate.textBeforeCursor)
+        assertEquals(listOf(InputAction.ENTER, InputAction.SPACE), delegate.inputActions)
+
+        stateMachine.setSendAtOnceEnabled(false)
+        flick(stateMachine, Direction.NW)
+        typePhrase(stateMachine, Direction.SE, Direction.N)
+        assertEquals("Need help\n Need help", delegate.textBeforeCursor)
+    }
+
+    @Test
+    fun theKeysPageTypesDeletesAndStaysOpen() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "abc")
+        val stateMachine = gamerStateMachine(delegate)
+        flick(stateMachine, Direction.NW)
+        val keys = wheelLabels(stateMachine)
+        assertEquals(listOf("Enter", "\u232B", "Space", "Letters", "Numbers", "Back"), keys)
+
+        val haptics = delegate.hapticReportsOf {
+            flick(stateMachine, Direction.NE)
+            advanceTimeBy(1000)
+            runCurrent()
+            assertEquals("ab", delegate.textBeforeCursor)
+            flick(stateMachine, Direction.NE)
+        }
+        assertEquals("a", delegate.textBeforeCursor)
+        assertEquals(listOf(HapticType.UTILITY_KEYS, HapticType.UTILITY_KEYS), haptics)
+        flick(stateMachine, Direction.SE)
+        flick(stateMachine, Direction.SE)
+        flick(stateMachine, Direction.N)
+        assertEquals("a  \n", delegate.textBeforeCursor)
+        assertEquals(keys, wheelLabels(stateMachine))
+    }
+
+    @Test
+    fun aHeldFieldOfTheWheelDeletesNothing() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "abc")
+        val stateMachine = gamerStateMachine(delegate)
+        flick(stateMachine, Direction.NW)
+
+        val (x, y) = wheelPosition(Direction.NE)
+        stateMachine.handleGamerTouch(x, y, GamerTouch.DOWN_OR_MOVE)
+        advanceTimeBy(2000)
+        runCurrent()
+        assertEquals("abc", delegate.textBeforeCursor)
+        stateMachine.handleGamerTouch(x, y, GamerTouch.UP)
+        assertEquals("ab", delegate.textBeforeCursor)
+    }
+
+    @Test
+    fun lettersAndNumbersLeaveTheWheelAndBackDoesNot() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = gamerStateMachine(delegate)
+        val firstPage = wheelLabels(stateMachine)
+        val pageChange = listOf(HapticType.MODE_CHANGES)
+
+        assertEquals(pageChange, delegate.hapticReportsOf { flick(stateMachine, Direction.NW) })
+        assertEquals(pageChange, delegate.hapticReportsOf { flick(stateMachine, Direction.NW) })
+        assertEquals(firstPage, wheelLabels(stateMachine))
+
+        flick(stateMachine, Direction.NW)
+        assertEquals(pageChange, delegate.hapticReportsOf { flick(stateMachine, Direction.SW) })
+        assertEquals(KeyboardMode.NUMPAD, stateMachine.currentMode)
+
+        stateMachine.toggleGamerWheel()
+        flick(stateMachine, Direction.NW)
+        assertEquals(pageChange, delegate.hapticReportsOf { flick(stateMachine, Direction.S) })
+        assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
+        assertEquals("", delegate.textBeforeCursor)
+    }
+
+    @Test
+    fun theWheelShowsTheLanguageAndThePhrasesOfTheUser() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = gamerStateMachine(delegate)
+        val stored = GamerPhrases.change("", KeyboardLanguage.ENGLISH, GamerPhraseGroup.REQUESTS, 0, "Space")
+        flick(stateMachine, Direction.SE)
+        stateMachine.setGamerPhrases(stored)
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.GERMAN)
+
+        // The user's own phrase is not translated, also when it is a word that the app translates
+        assertEquals(
+            listOf("Space", "Brauche Heilung", "Gebt mir Deckung", "Wartet auf mich", "Folgt mir", "Zuruck"),
+            wheelLabels(stateMachine),
+        )
+        flick(stateMachine, Direction.N)
+        assertEquals("Space", delegate.textBeforeCursor)
+
+        stateMachine.setGamerPhrases("{broken")
+        flick(stateMachine, Direction.SE)
+        assertEquals("Brauche Hilfe", wheelLabels(stateMachine).first())
+    }
+
+    @Test
+    fun eitherStickChoosesWhenItReturnsToTheCenter() = runTest {
+        for (isLeft in listOf(true, false)) for (sections in DialSectionMode.entries) {
+            val delegate = RecordingDelegate()
+            val stateMachine = gamerStateMachine(delegate)
+            stateMachine.setDialSectionMode(sections)
+
+            pushStick(stateMachine, Direction.SE, isLeft)
+            assertEquals(Direction.SE, stateMachine.getGamerWheel().highlighted)
+            pushStick(stateMachine, Direction.S, isLeft)
+            assertEquals(Direction.S, stateMachine.getGamerWheel().highlighted)
+            pushStick(stateMachine, Direction.SE, isLeft)
+            assertEquals("Callouts", wheelLabels(stateMachine).first())
+            centerSticks(stateMachine)
+            assertEquals("Need help", wheelLabels(stateMachine).first())
+            assertEquals(Direction.NONE, stateMachine.getGamerWheel().highlighted)
+            centerSticks(stateMachine)
+
+            pushStick(stateMachine, Direction.N, isLeft)
+            centerSticks(stateMachine)
+            assertEquals("Need help", delegate.textBeforeCursor)
+        }
+    }
+
+    @Test
+    fun theWheelUsesTheDeadZoneAndTheDirectionOfTheSticks() = runTest {
+        val stateMachine = gamerStateMachine(RecordingDelegate())
+        stateMachine.setControllerDeadZone(0.5f)
+        stateMachine.handleControllerInput(0.45f, 0f, 0f, 0f)
+        assertEquals(Direction.NONE, stateMachine.getGamerWheel().highlighted)
+
+        stateMachine.setControllerYAxisInverted(true)
+        stateMachine.handleControllerInput(0.5f, 0.87f, 0f, 0f)
+        assertEquals(Direction.NE, stateMachine.getGamerWheel().highlighted)
+    }
+
+    @Test
+    fun aStickThatIsPushedWhenTheWheelOpensChoosesNothing() = runTest {
+        val openers = mapOf<String, (KeyboardStateMachine) -> Unit>(
+            "from the dials" to {},
+            "from the number pad" to { it.toggleNumpad() },
+        )
+        for ((name, start) in openers) for (isLeft in listOf(true, false)) {
+            val delegate = RecordingDelegate()
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setGamerModeEnabled(true)
+            start(stateMachine)
+            pushStick(stateMachine, Direction.SE, isLeft)
+            stateMachine.toggleGamerWheel()
+            val firstPage = wheelLabels(stateMachine)
+
+            pushStick(stateMachine, Direction.S, isLeft)
+            assertEquals(Direction.NONE, stateMachine.getGamerWheel().highlighted, name)
+            centerSticks(stateMachine)
+            assertEquals(firstPage, wheelLabels(stateMachine), name)
+
+            pushStick(stateMachine, Direction.SE, isLeft)
+            centerSticks(stateMachine)
+            assertEquals("Need help", wheelLabels(stateMachine).first(), name)
+            assertEquals("", delegate.textBeforeCursor, name)
+        }
+    }
+
+    @Test
+    fun aStickThatIsPushedWhenTheWheelClosesTypesNothingOnTheDials() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = gamerStateMachine(delegate)
+        pushStick(stateMachine, Direction.SE, isLeft = false)
+        stateMachine.handleControllerButton(ControllerButton.SELECT)
+
+        pushStick(stateMachine, Direction.SE, isLeft = false)
+        assertTrue(stateMachine.areBothDialsAtHome())
+        centerSticks(stateMachine)
+        assertEquals("", delegate.textBeforeCursor)
+
+        stateMachine.handleControllerInput(0f, 0f, 1f, 0f)
+        centerSticks(stateMachine)
+        assertEquals(" ", delegate.textBeforeCursor)
+    }
+
+    @Test
+    fun cancelledSticksChooseNothingOnTheWheelUntilTheyWereInTheCenter() = runTest {
+        for (isLeft in listOf(true, false)) {
+            val delegate = RecordingDelegate()
+            val stateMachine = gamerStateMachine(delegate)
+            stateMachine.setSendAtOnceEnabled(true)
+            flick(stateMachine, Direction.SE)
+            pushStick(stateMachine, Direction.N, isLeft)
+
+            // The second call is for a platform that calls this for as long as the controller is gone
+            assertEquals(emptyList(), delegate.hapticReportsOf { repeat(2) { stateMachine.cancelSticks() } })
+            assertEquals(Direction.NONE, stateMachine.getGamerWheel().highlighted)
+
+            // The data comes back while the stick is still held
+            pushStick(stateMachine, Direction.N, isLeft)
+            pushStick(stateMachine, Direction.NE, isLeft)
+            assertEquals(Direction.NONE, stateMachine.getGamerWheel().highlighted)
+            centerSticks(stateMachine)
+            assertEquals("", delegate.textBeforeCursor)
+            assertEquals("Need help", wheelLabels(stateMachine).first())
+
+            pushStick(stateMachine, Direction.N, isLeft)
+            centerSticks(stateMachine)
+            assertEquals("Need help\n", delegate.textBeforeCursor)
+        }
+    }
+
+    @Test
+    fun cancelledSticksLeaveAFingerOnTheWheelAlone() = runTest {
+        val stateMachine = gamerStateMachine(RecordingDelegate())
+        val (x, y) = wheelPosition(Direction.SE)
+        stateMachine.handleGamerTouch(x, y, GamerTouch.DOWN_OR_MOVE)
+        stateMachine.cancelSticks()
+        assertEquals(Direction.SE, stateMachine.getGamerWheel().highlighted)
+        stateMachine.handleGamerTouch(x, y, GamerTouch.UP)
+        assertEquals("Need help", wheelLabels(stateMachine).first())
+    }
+
+    @Test
+    fun cancelledSticksTypeNothingOnTheDials() = runTest {
+        for (mode in InputMode.entries) for (sections in DialSectionMode.entries) for (leftHanded in listOf(false, true)) {
+            val name = "$mode, $sections, left-handed: $leftHanded"
+            val delegate = RecordingDelegate()
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setAutoCapitalizationEnabled(false)
+            stateMachine.setInputMode(mode)
+            stateMachine.setDialSectionMode(sections)
+            stateMachine.setLeftHandedMode(leftHanded)
+
+            stateMachine.handleControllerInput(1f, 0f, 1f, 0f)
+            stateMachine.cancelSticks()
+            assertTrue(stateMachine.areBothDialsAtHome(), name)
+            stateMachine.handleControllerInput(1f, 0f, 1f, 0f)
+            assertTrue(stateMachine.areBothDialsAtHome(), name)
+            centerSticks(stateMachine)
+            assertEquals("", delegate.textBeforeCursor, name)
+            assertEquals(emptyList(), delegate.inputActions, name)
+        }
+    }
+
+    @Test
+    fun cancelledSticksStopAHeldBackspaceOfTheControllerOnly() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "a".repeat(50))
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.handleControllerInput(0f, 0f, -1f, 0f)
+        advanceTimeBy(1000)
+        runCurrent()
+        val textAtCancel = delegate.textBeforeCursor
+        assertTrue(textAtCancel.length < 50)
+        stateMachine.cancelSticks()
+        advanceTimeBy(1000)
+        runCurrent()
+        assertEquals(textAtCancel, delegate.textBeforeCursor)
+
+        stateMachine.handleTouch(-100f, 0f, isLeft = false, actionDownOrMove = true, actionUp = false)
+        stateMachine.cancelSticks()
+        advanceTimeBy(1000)
+        runCurrent()
+        assertTrue(delegate.textBeforeCursor.length < textAtCancel.length)
+        stateMachine.cancelTouch(isLeft = false)
+    }
+
+    @Test
+    fun aWheelThatClosesByItselfGivesNoVibration() = runTest {
+        val closers = listOf<(KeyboardStateMachine) -> Unit>({ it.closeGamerWheel() }, { it.setGamerModeEnabled(false) })
+        for (close in closers) {
+            val delegate = RecordingDelegate()
+            val stateMachine = gamerStateMachine(delegate)
+            assertEquals(emptyList(), delegate.hapticReportsOf { close(stateMachine) })
+            assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
+            assertTrue(stateMachine.currentSuggestions.isNotEmpty())
+
+            // Another panel stays open
+            stateMachine.setGamerModeEnabled(true)
+            stateMachine.toggleNumpad()
+            close(stateMachine)
+            assertEquals(KeyboardMode.NUMPAD, stateMachine.currentMode)
+        }
+    }
+
+    /** Each way in which a stick can be out of the center after a break. The left stick is held at the end. */
+    private val breaks = mapOf<String, (KeyboardStateMachine) -> Unit>(
+        "the stick was held before" to {
+            it.handleControllerInput(1f, 0f, 0f, 0f)
+            it.cancelSticks()
+        },
+        "the stick was pushed while ERICK did not listen" to {
+            it.cancelSticks()
+            it.handleControllerInput(1f, 0f, 0f, 0f, isListening = false)
+        },
+        "both" to {
+            it.handleControllerInput(1f, 0f, 0f, 0f)
+            it.cancelSticks()
+            it.handleControllerInput(0f, 0f, 0f, 0f, isListening = false)
+            it.handleControllerInput(1f, 0f, 0f, 0f, isListening = false)
+        },
+    )
+
+    @Test
+    fun afterABreakBothSticksWaitUntilBothAreInTheCenter() = runTest {
+        for (mode in InputMode.entries) for ((name, takeBreak) in breaks) {
+            val case = "$mode, $name"
+            val delegate = RecordingDelegate(textBeforeCursor = "hi")
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setAutoCapitalizationEnabled(false)
+            stateMachine.setInputMode(mode)
+            takeBreak(stateMachine)
+
+            // Space, Backspace, Enter and Shift, with the left stick still held
+            for ((x, y) in listOf(1f to 0f, -1f to 0f, 0f to 1f, -0.7f to 0.7f)) {
+                stateMachine.handleControllerInput(1f, 0f, x, y)
+                assertTrue(stateMachine.areBothDialsAtHome(), case)
+                advanceTimeBy(1000)
+                runCurrent()
+                stateMachine.handleControllerInput(1f, 0f, 0f, 0f)
+            }
+            // The sticks change places, so they are never in the center at the same time
+            stateMachine.handleControllerInput(1f, 0f, 1f, 0f)
+            stateMachine.handleControllerInput(0f, 0f, 1f, 0f)
+            stateMachine.handleControllerInput(1f, 0f, 0f, 0f)
+            assertEquals("hi", delegate.textBeforeCursor, case)
+            assertEquals(emptyList(), delegate.inputActions, case)
+            assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode, case)
+
+            // A stick in its dead zone is in the center
+            stateMachine.handleControllerInput(0.1f, 0f, 0f, -0.1f)
+            stateMachine.handleControllerInput(0f, -1f, 0f, 0f)
+            stateMachine.handleControllerInput(0f, -1f, 0f, -1f)
+            stateMachine.handleControllerInput(0f, -1f, 0f, 0f)
+            centerSticks(stateMachine)
+            assertEquals("hia", delegate.textBeforeCursor, case)
+        }
+    }
+
+    @Test
+    fun aBackspaceThatWasPushedWhileErickDidNotListenDeletesNothing() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "abc")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.handleControllerInput(0f, 0f, -1f, 0f, isListening = false)
+        stateMachine.handleControllerInput(0f, 0f, -1f, 0f)
+        advanceTimeBy(3000)
+        runCurrent()
+        centerSticks(stateMachine)
+        assertEquals("abc", delegate.textBeforeCursor)
+    }
+
+    @Test
+    fun theFirstFlickAfterABreakWorksWhenBothSticksWereInTheCenter() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.cancelSticks()
+        stateMachine.handleControllerInput(0f, 0f, 1f, 0f)
+        centerSticks(stateMachine)
+        assertEquals(" ", delegate.textBeforeCursor)
+
+        stateMachine.cancelSticks()
+        stateMachine.handleControllerInput(1f, 0f, 1f, 0f, isListening = false)
+        stateMachine.handleControllerInput(0f, 0f, 0f, 0f, isListening = false)
+        assertEquals(" ", delegate.textBeforeCursor)
+        stateMachine.handleControllerInput(0f, 0f, 1f, 0f)
+        centerSticks(stateMachine)
+        assertEquals("  ", delegate.textBeforeCursor)
+    }
+
+    @Test
+    fun aFingerWorksWhileTheSticksWaitForTheCenter() = runTest {
+        for ((name, takeBreak) in breaks) {
+            val delegate = RecordingDelegate()
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setAutoCapitalizationEnabled(false)
+            stateMachine.setGamerModeEnabled(true)
+            takeBreak(stateMachine)
+            stateMachine.handleControllerInput(1f, 0f, 0f, 0f)
+            typeA(stateMachine)
+            assertEquals("a", delegate.textBeforeCursor, name)
+
+            stateMachine.toggleGamerWheel()
+            stateMachine.handleControllerInput(1f, 0f, 0f, 1f)
+            stateMachine.handleControllerInput(1f, 0f, 0f, 0f)
+            assertEquals("Callouts", wheelLabels(stateMachine).first(), name)
+            typePhrase(stateMachine, Direction.SE, Direction.N)
+            assertEquals("a Need help", delegate.textBeforeCursor, name)
+
+            centerSticks(stateMachine)
+            pushStick(stateMachine, Direction.SE, isLeft = false)
+            centerSticks(stateMachine)
+            assertEquals("Need help", wheelLabels(stateMachine).first(), name)
+        }
+    }
+
+    @Test
+    fun lettersOfTheWheelChecksAutoCapitalize() = runTest {
+        for ((phrase, expected) in listOf(Direction.N to KeyboardMode.SHIFTED, Direction.S to KeyboardMode.NORMAL)) {
+            val delegate = RecordingDelegate(textBeforeCursor = "hi")
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.refreshAutoCapitalization()
+            stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+            stateMachine.setGamerModeEnabled(true)
+            swipeSymbols(stateMachine)
+            assertEquals(KeyboardMode.SYMBOLS, stateMachine.currentMode)
+
+            // Reactions has "Nice!" at the top and "Yes" at the bottom
+            stateMachine.toggleGamerWheel()
+            typePhrase(stateMachine, Direction.S, phrase)
+            typePhrase(stateMachine, Direction.NW, Direction.S)
+            assertEquals(expected, stateMachine.currentMode, delegate.textBeforeCursor)
+        }
+    }
+
+    @Test
+    fun lettersOfTheWheelGoesToLettersAndTheButtonGoesToTheModeBefore() = runTest {
+        val upLeft = -100f to -173.2f
+        val upRight = 100f to -173.2f
+        val cases = listOf(
+            Triple(DialSectionMode.SIX_SECTION, listOf(upLeft), KeyboardMode.SYMBOLS),
+            Triple(DialSectionMode.SIX_SECTION, listOf(upLeft, upRight), KeyboardMode.SYMBOLS_SHIFTED),
+            Triple(DialSectionMode.SIX_SECTION, listOf(upRight), KeyboardMode.SHIFTED),
+            Triple(DialSectionMode.EIGHT_SECTION, listOf(-100f to 100f), KeyboardMode.SHIFTED),
+            Triple(DialSectionMode.EIGHT_SECTION, listOf(-100f to -100f), KeyboardMode.CAPS_LOCKED),
+            // Only a custom layout has Symbols on 8 sections
+            Triple(DialSectionMode.EIGHT_SECTION, listOf(0f to -100f), KeyboardMode.SYMBOLS),
+        )
+        val symbolsKey = mapOf(Direction.N to SingleSwipeBinding.Action(InputAction.TOGGLE_SYMBOLS))
+        val customLayout = CustomLayout("custom", "Custom", emptyMap(), emptyMap(), symbolsKey, symbolsKey)
+        for ((sections, swipes, modeBefore) in cases) {
+            val stateMachine = KeyboardStateMachine(RecordingDelegate(), this)
+            stateMachine.setAutoCapitalizationEnabled(false)
+            stateMachine.setDialSectionMode(sections)
+            stateMachine.setGamerModeEnabled(true)
+            if (sections == DialSectionMode.EIGHT_SECTION && modeBefore == KeyboardMode.SYMBOLS) {
+                stateMachine.setLayoutType(LayoutType.CUSTOM)
+                stateMachine.activeCustomLayout = customLayout
+            }
+            swipes.forEach { (x, y) -> rightSwipe(stateMachine, x, y) }
+            assertEquals(modeBefore, stateMachine.currentMode)
+
+            stateMachine.toggleGamerWheel()
+            stateMachine.toggleGamerWheel()
+            assertEquals(modeBefore, stateMachine.currentMode)
+
+            stateMachine.toggleGamerWheel()
+            typePhrase(stateMachine, Direction.NW, Direction.S)
+            val isSymbols = modeBefore == KeyboardMode.SYMBOLS || modeBefore == KeyboardMode.SYMBOLS_SHIFTED
+            assertEquals(if (isSymbols) KeyboardMode.NORMAL else modeBefore, stateMachine.currentMode, "$sections")
+        }
+    }
+
+    @Test
+    fun aHeldFingerOrStickChoosesNothingOnAPageThatOpensUnderIt() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = gamerStateMachine(delegate)
+        val (x, y) = wheelPosition(Direction.N)
+
+        // One stick opens the page while the other one and a finger are held
+        stateMachine.handleControllerInput(1f, 0f, 1f, 0f)
+        stateMachine.handleControllerInput(0f, 0f, 1f, 0f)
+        assertEquals("Need help", wheelLabels(stateMachine).first())
+        assertEquals(Direction.NONE, stateMachine.getGamerWheel().highlighted)
+        centerSticks(stateMachine)
+        assertEquals("", delegate.textBeforeCursor)
+
+        stateMachine.handleGamerTouch(x, y, GamerTouch.DOWN_OR_MOVE)
+        stateMachine.handleControllerButton(ControllerButton.B)
+        stateMachine.handleGamerTouch(x, y, GamerTouch.DOWN_OR_MOVE)
+        assertEquals(Direction.NONE, stateMachine.getGamerWheel().highlighted)
+        stateMachine.handleGamerTouch(x, y, GamerTouch.UP)
+        assertEquals("Callouts", wheelLabels(stateMachine).first())
+
+        flick(stateMachine, Direction.N)
+        assertEquals("Enemy here", wheelLabels(stateMachine).first())
+    }
+
+    @Test
+    fun controllerButtonsAreTakenOnlyInGamerMode() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        fun takenButtons() = ControllerButton.entries.filter { stateMachine.handleControllerButton(it) }
+
+        assertEquals(emptyList(), takenButtons())
+        assertTrue(!stateMachine.isPanelOpen())
+
+        stateMachine.setGamerModeEnabled(true)
+        val otherButtons = ControllerButton.entries - ControllerButton.SELECT
+        assertTrue(otherButtons.none { stateMachine.handleControllerButton(it) })
+        assertEquals(emptyList(), delegate.inputActions)
+
+        assertTrue(stateMachine.handleControllerButton(ControllerButton.SELECT))
+        assertEquals(KeyboardMode.GAMER, stateMachine.currentMode)
+        assertEquals(listOf(ControllerButton.A, ControllerButton.B, ControllerButton.SELECT), takenButtons())
+        assertTrue(!stateMachine.isPanelOpen())
+        assertEquals(listOf(InputAction.ENTER), delegate.inputActions)
+    }
+
+    @Test
+    fun theBButtonGoesBackAndKeepsTheFirstPageOpen() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = gamerStateMachine(delegate)
+        val firstPage = wheelLabels(stateMachine)
+        flick(stateMachine, Direction.N)
+
+        assertEquals(
+            listOf(HapticType.MODE_CHANGES),
+            delegate.hapticReportsOf { stateMachine.handleControllerButton(ControllerButton.B) },
+        )
+        assertEquals(firstPage, wheelLabels(stateMachine))
+        assertEquals(emptyList(), delegate.hapticReportsOf { stateMachine.handleControllerButton(ControllerButton.B) })
+        assertEquals(KeyboardMode.GAMER, stateMachine.currentMode)
+        assertEquals(firstPage, wheelLabels(stateMachine))
+    }
+
+    @Test
+    fun aScreenReaderChoosesAFieldWithOneCall() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = gamerStateMachine(delegate)
+        stateMachine.chooseGamerField(Direction.E)
+        stateMachine.chooseGamerField(Direction.NONE)
+        assertEquals("Callouts", wheelLabels(stateMachine).first())
+
+        stateMachine.chooseGamerField(Direction.SW)
+        stateMachine.chooseGamerField(Direction.S)
+        assertEquals("\uD83D\uDE02", delegate.textBeforeCursor)
+
+        stateMachine.toggleGamerWheel()
+        stateMachine.chooseGamerField(Direction.N)
+        assertEquals("\uD83D\uDE02", delegate.textBeforeCursor)
+    }
+
+    @Test
+    fun wordsOfAPhraseAreNotLearned() = runTest {
+        val endings = mapOf<String, (KeyboardStateMachine) -> Unit>(
+            "space on the wheel" to { typePhrase(it, Direction.NW, Direction.SE) },
+            "another phrase" to { typePhrase(it, Direction.SE, Direction.NE) },
+            "the A button" to { it.handleControllerButton(ControllerButton.A) },
+            "space on the dials" to { it.toggleGamerWheel(); swipeSpace(it) },
+        )
+        for ((name, end) in endings) for (sendAtOnce in listOf(false, true)) for (answers in listOf(false, true)) {
+            val delegate = RecordingDelegate().apply { answersWordReads = answers }
+            val stateMachine = gamerStateMachine(delegate)
+            stateMachine.setSendAtOnceEnabled(sendAtOnce)
+            typePhrase(stateMachine, Direction.SE, Direction.N)
+            end(stateMachine)
+            assertEquals(emptyList(), learnedWords(delegate), "$name, send at once: $sendAtOnce, answers: $answers")
+        }
+    }
+
+    @Test
+    fun aPhraseEndsTheTypedWordLikeAnEmoji() = runTest {
+        // The second phrase ends with the word that the user typed
+        for (phrase in listOf("Need help", "Say hello")) {
+            val delegate = RecordingDelegate()
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setAutoCapitalizationEnabled(false)
+            stateMachine.setGamerModeEnabled(true)
+            stateMachine.setGamerPhrases(
+                GamerPhrases.change("", KeyboardLanguage.ENGLISH, GamerPhraseGroup.REQUESTS, 0, phrase)
+            )
+            typeHello(stateMachine)
+            stateMachine.toggleGamerWheel()
+            typePhrase(stateMachine, Direction.SE, Direction.N)
+            assertEquals("hello $phrase", delegate.textBeforeCursor)
+            assertEquals(phrase.substringAfter(' '), stateMachine.getCurrentWordBuffer())
+
+            typePhrase(stateMachine, Direction.NW, Direction.SE)
+            stateMachine.toggleGamerWheel()
+            typeA(stateMachine)
+            swipeSpace(stateMachine)
+            assertEquals(listOf("a"), learnedWords(delegate), phrase)
+        }
+    }
+
+    @Test
+    fun aWordTypedOnTheDialsIsStillLearnedAtASpaceOfTheWheel() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setAutoCapitalizationEnabled(false)
+        stateMachine.setGamerModeEnabled(true)
+        typeHello(stateMachine)
+        stateMachine.toggleGamerWheel()
+        typePhrase(stateMachine, Direction.NW, Direction.SE)
+
+        assertEquals("hello ", delegate.textBeforeCursor)
+        assertEquals(listOf("hello"), learnedWords(delegate))
+    }
+
+    @Test
+    fun aPhraseUpdatesAutoCapitalizationBehindTheWheel() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = gamerStateMachine(delegate)
+        typePhrase(stateMachine, Direction.SE, Direction.N)
+        stateMachine.toggleGamerWheel()
+        assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
+
+        stateMachine.toggleGamerWheel()
+        stateMachine.handleControllerButton(ControllerButton.A)
+        stateMachine.toggleGamerWheel()
+        assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode)
+    }
+
+    @Test
+    fun aSpaceOfTheWheelStartsNoDoubleSpacePeriod() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "hi")
+        val stateMachine = gamerStateMachine(delegate)
+        typePhrase(stateMachine, Direction.NW, Direction.SE)
+        stateMachine.toggleGamerWheel()
+        swipeSpace(stateMachine)
+        assertEquals("hi  ", delegate.textBeforeCursor)
+    }
+
+    /** With gamer mode on and the wheel open. */
+    private fun TestScope.gamerStateMachine(delegate: RecordingDelegate): KeyboardStateMachine =
+        KeyboardStateMachine(delegate, this).apply {
+            setGamerModeEnabled(true)
+            toggleGamerWheel()
+        }
+
+    private fun wheelLabels(stateMachine: KeyboardStateMachine): List<String> =
+        stateMachine.getGamerWheel().fields.map { it.label }
+
+    private fun typePhrase(stateMachine: KeyboardStateMachine, group: Direction, phrase: Direction) {
+        flick(stateMachine, group)
+        flick(stateMachine, phrase)
+    }
+
+    private fun flick(stateMachine: KeyboardStateMachine, direction: Direction) {
+        val (x, y) = wheelPosition(direction)
+        stateMachine.handleGamerTouch(x, y, GamerTouch.DOWN_OR_MOVE)
+        stateMachine.handleGamerTouch(x, y, GamerTouch.UP)
+    }
+
+    private fun pushStick(stateMachine: KeyboardStateMachine, direction: Direction, isLeft: Boolean) {
+        val (x, y) = wheelPosition(direction).let { (x, y) -> x / 100f to y / 100f }
+        if (isLeft) stateMachine.handleControllerInput(x, y, 0f, 0f) else stateMachine.handleControllerInput(0f, 0f, x, y)
+    }
+
+    private fun centerSticks(stateMachine: KeyboardStateMachine) = stateMachine.handleControllerInput(0f, 0f, 0f, 0f)
+
+    /** The middle of a field, 100 from the center. */
+    private fun wheelPosition(direction: Direction): Pair<Float, Float> = when (direction) {
+        Direction.N -> -50f to -86.6f
+        Direction.NE -> 50f to -86.6f
+        Direction.SE -> 100f to 0f
+        Direction.S -> 50f to 86.6f
+        Direction.SW -> -50f to 86.6f
+        else -> -100f to 0f
+    }
+
     private fun pressLeft(stateMachine: KeyboardStateMachine, x: Float, y: Float) {
         stateMachine.handleTouch(x, y, isLeft = true, actionDownOrMove = true, actionUp = false)
     }

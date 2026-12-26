@@ -83,6 +83,7 @@ ERICK is built around the idea that accessibility should improve the product for
 - [x] Three layout modes: Logical, Efficiency, and Custom, plus a custom layout creator
 - [x] Emoji keyboard mode with shared Unicode/CLDR category tabs, long-press skin tones, 32-item recents, and a built-in emoticons category
 - [x] Number pad mode with large keys, a second page of symbols, and the same accelerating backspace as the dials
+- [x] Gamer mode with a wheel of ready-made phrases that you can edit: two flicks type a phrase, with one finger or one controller stick
 - [x] Shared keyboard-language profiles and localized app UI for English, Spanish, Portuguese, French, German, Italian, Norwegian Bokmal, Danish, Swedish, and Finnish
 - [x] Offline typing assistance with autocorrect, next-word suggestions, and per-language learned prediction profiles that you can view, edit, export, and import
 - [x] Guided learning flows including Quickstart, Practice Hub lessons, and quote practice

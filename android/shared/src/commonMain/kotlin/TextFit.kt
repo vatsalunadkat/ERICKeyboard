@@ -13,18 +13,33 @@ data class PreviewBarFit(
 
 /**
  * How much a text in the top bar can grow. The bar keeps its height, so a text that does not fit grows less,
- * but it is never smaller than at Default. A platform measures its texts at their Default size, in any unit.
+ * but it is never smaller than at Default, except beside the wheel button: see `minScale`.
+ * A platform measures its texts at their Default size, in any unit.
  */
 object TextFit {
     private const val PREVIEW_STEPS = 50
     private const val QUESTION_STEP = 0.01f
 
+    /**
+     * The `minScale` of [question] while the wheel button takes a part of the bar.
+     * A suggestion then uses 0, because a small word is better than one that is cut off.
+     */
+    const val MIN_NARROW_QUESTION_SCALE = 0.4f
+
     /** A preview with larger text may use half of the space between its characters. */
     private const val MIN_SPACING = 0.5f
 
-    fun scale(targetScale: Float, width: Float, height: Float, maxWidth: Float, maxHeight: Float): Float {
-        if (targetScale <= 1f || width <= 0f || height <= 0f) return 1f
-        return min(targetScale, min(maxWidth / width, maxHeight / height)).coerceAtLeast(1f)
+    /** [minScale] is less than 1 when the text may be smaller than at Default, so that it fits. */
+    fun scale(
+        targetScale: Float,
+        width: Float,
+        height: Float,
+        maxWidth: Float,
+        maxHeight: Float,
+        minScale: Float = 1f,
+    ): Float {
+        if (width <= 0f || height <= 0f || maxWidth <= 0f) return 1f
+        return min(targetScale.coerceAtLeast(1f), min(maxWidth / width, maxHeight / height)).coerceAtLeast(minScale)
     }
 
     /**
@@ -87,7 +102,7 @@ object TextFit {
 
     /**
      * For a text with buttons beside it, all in one size. The text can use one line or two:
-     * [longestLineWidth] is the wider part when it breaks into two lines.
+     * [longestLineWidth] is the wider part when it breaks into two lines. [minScale] is as in [scale].
      */
     fun question(
         textWidth: Float,
@@ -99,9 +114,10 @@ object TextFit {
         maxWidth: Float,
         maxHeight: Float,
         preset: TextSizePreset,
+        minScale: Float = 1f,
     ): Float {
         var scale = preset.previewScale
-        while (scale > 1f) {
+        while (scale > minScale) {
             val buttons = buttonTextWidths.map { max(minButtonWidth, it * scale + buttonPadding) }.sum()
             val room = maxWidth - buttons
             val fitsOneLine = textWidth * scale <= room && lineHeight * scale <= maxHeight
@@ -109,6 +125,6 @@ object TextFit {
             if (fitsOneLine || fitsTwoLines) return scale
             scale -= QUESTION_STEP
         }
-        return 1f
+        return minScale
     }
 }

@@ -6,6 +6,7 @@ struct KeyboardContainerView: View {
     @ObservedObject var viewModel: KeyboardViewModel
     var onTouch: (Float, Float, Bool, Bool, Bool) -> Void
     var onTouchCancelled: (Bool) -> Void
+    var onSettingsOpened: () -> Void
     var onSettingsChanged: () -> Void
     var onSuggestionTapped: (Int) -> Void
     var onSuggestionLongPressed: (Int) -> Void
@@ -20,8 +21,9 @@ struct KeyboardContainerView: View {
     var onNumpadBackspacePressStarted: () -> Void
     var onNumpadBackspacePressEnded: () -> Void
     var onNumpadBackspacePressCancelled: () -> Void
-
-    @State private var showSettings = false
+    var onGamerButtonTapped: () -> Void
+    var onGamerTouch: (Float, Float, GamerTouch) -> Void
+    var onGamerFieldChosen: (Direction) -> Void
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -77,16 +79,30 @@ struct KeyboardContainerView: View {
                     .padding(.top, topInset)
                     .padding(.bottom, bottomInset)
                     .padding(.horizontal, horizontalPadding)
+                } else if viewModel.keyboardMode == .gamer, let wheel = viewModel.gamerWheel {
+                    GamerWheelView(
+                        wheel: wheel,
+                        isDarkMode: viewModel.isDarkMode,
+                        isPureBlack: viewModel.isPureBlack,
+                        fontPreference: viewModel.fontPreference,
+                        onTouch: onGamerTouch,
+                        onFieldChosen: onGamerFieldChosen
+                    )
+                    .frame(width: geometry.size.width - (horizontalPadding * 2), height: availableHeight)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                    .padding(.top, topInset)
+                    .padding(.bottom, bottomInset)
+                    .padding(.horizontal, horizontalPadding)
                 } else {
                     KeyboardDialRow(viewModel: viewModel, keyboardSize: geometry.size, onTouch: onTouch, onTouchCancelled: onTouchCancelled)
                 }
             }
-            .allowsHitTesting(!showSettings)
+            .allowsHitTesting(!viewModel.showSettings)
 
             HStack(spacing: 0) {
                 panelButton(
                     for: .emoji,
-                    title: "😀",
+                    title: Text("😀"),
                     titleSize: 22,
                     openLabel: "emoji_button_open",
                     backLabel: "emoji_button_back_abc",
@@ -95,13 +111,25 @@ struct KeyboardContainerView: View {
 
                 panelButton(
                     for: .numpad,
-                    title: "123",
+                    title: Text("123"),
                     titleSize: 13,
                     openLabel: "Open number pad",
                     backLabel: "Return to keyboard",
                     action: onNumpadButtonTapped
                 )
                 .padding(.leading, 4)
+
+                if viewModel.isGamerModeEnabled {
+                    panelButton(
+                        for: .gamer,
+                        title: Image(systemName: "gamecontroller.fill"),
+                        titleSize: 16,
+                        openLabel: "Open phrase wheel",
+                        backLabel: "Return to keyboard",
+                        action: onGamerButtonTapped
+                    )
+                    .padding(.leading, 4)
+                }
 
                 ZStack {
                     if !viewModel.keyboardMode.isPanel && !viewModel.previewItems.isEmpty {
@@ -121,6 +149,7 @@ struct KeyboardContainerView: View {
                             isPureBlack: viewModel.isPureBlack,
                             languageKey: keyboardLanguage,
                             previewSize: viewModel.previewSize,
+                            isNarrow: viewModel.isGamerModeEnabled,
                             onConfirm: onBlockConfirmed,
                             onCancel: onBlockCancelled
                         )
@@ -132,6 +161,7 @@ struct KeyboardContainerView: View {
                             isPureBlack: viewModel.isPureBlack,
                             languageKey: keyboardLanguage,
                             previewSize: viewModel.previewSize,
+                            isNarrow: viewModel.isGamerModeEnabled,
                             onTap: onSuggestionTapped,
                             onLongPress: onSuggestionLongPressed
                         )
@@ -141,8 +171,9 @@ struct KeyboardContainerView: View {
 
                 Button(action: {
                     withAnimation {
-                        showSettings = true
+                        viewModel.showSettings = true
                     }
+                    onSettingsOpened()
                 }) {
                     Image(systemName: "gear")
                         .font(.system(size: 20))
@@ -170,10 +201,10 @@ struct KeyboardContainerView: View {
                     .transition(.opacity)
             }
 
-            if showSettings {
+            if viewModel.showSettings {
                 SettingsView(onClose: {
                     withAnimation {
-                        showSettings = false
+                        viewModel.showSettings = false
                     }
                 }, onSettingsChanged: {
                     onSettingsChanged()
@@ -201,7 +232,7 @@ struct KeyboardContainerView: View {
     /// The button of a panel in the top bar. It shows `ABC` while its own panel is open.
     private func panelButton(
         for panel: WheelMode,
-        title: String,
+        title: some View,
         titleSize: CGFloat,
         openLabel: String,
         backLabel: String,
@@ -209,7 +240,13 @@ struct KeyboardContainerView: View {
     ) -> some View {
         let isOpen = viewModel.keyboardMode == panel
         return Button(action: action) {
-            Text(isOpen ? "ABC" : title)
+            Group {
+                if isOpen {
+                    Text("ABC")
+                } else {
+                    title
+                }
+            }
                 .font(.system(size: isOpen ? 13 : titleSize, weight: .bold, design: .rounded))
                 .foregroundColor(viewModel.isDarkMode ? .white : Color(hex: "#1E1E1E"))
                 .frame(width: 36, height: 32)
@@ -234,7 +271,7 @@ struct KeyboardContainerView: View {
             return ("#", Color(hex: "#FF9800"))
         case .symbolsShifted:
             return ("#↑", Color(hex: "#FF9800"))
-        case .normal, .emoji, .numpad:
+        case .normal, .emoji, .numpad, .gamer:
             return nil
         }
     }

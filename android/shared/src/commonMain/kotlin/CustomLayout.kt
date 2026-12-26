@@ -191,15 +191,7 @@ class CustomLayoutManager internal constructor(
         const val MAX_NAME_LENGTH = 30
 
         /** Cuts the end of a name that is too long, but never cuts an emoji in half. */
-        fun limitedName(name: String): String {
-            var end = 0
-            while (end < name.length) {
-                val next = wholeCharacterEnd(name, end)
-                if (next > MAX_NAME_LENGTH) break
-                end = next
-            }
-            return name.substring(0, end)
-        }
+        fun limitedName(name: String): String = limitedToWholeCharacters(name, MAX_NAME_LENGTH)
 
         /**
          * Validate a custom layout and return its problems (empty = valid).

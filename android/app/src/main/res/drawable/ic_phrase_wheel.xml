@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- A ring with six fields, cut at the same angles as the wheel -->
+    <path
+        android:pathData="M12,3a9,9 0,1 0,0 18a9,9 0,1 0,0 -18zM12,9v-6M14.6,10.5l5.2,-3M14.6,13.5l5.2,3M12,15v6M9.4,13.5l-5.2,3M9.4,10.5l-5.2,-3"
+        android:strokeWidth="2"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round" />
+</vector>

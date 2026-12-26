@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | In Progress |
 | **Type** | Story |
 | **Priority** | To be set after the research |
 | **Story Points** | To be estimated after the research |
@@ -76,7 +76,7 @@ The result is a proposed layout with its reasons, the options that were dropped,
 
 ## Research Result (2026-12-24)
 
-**State: waiting for the owner's sign-off. No code is written.**
+**State: waiting for the owner's sign-off. The build was made before it, see Implementation Notes.**
 
 The research read the code and public sources. Nothing was tried on a device. "Read" marks a source that was opened. "Summary" marks one seen only as a search result, so check it before you rely on it.
 
@@ -146,17 +146,32 @@ What it costs:
 
 ### Owner's sign-off
 
-- [ ] The proposed layout is accepted, or the changes to it are written here.
+- [ ] The proposed layout is accepted, or the changes to it are written here. Built on Samiksha's word on 2026-12-25, before this sign-off.
 
 ---
 
 ## Acceptance Criteria
 
 - [x] The research result is written into this ticket: the proposed layout, its reasons, and the options dropped.
-- [ ] The owner has signed off the layout before any code is written.
+- [ ] The owner has signed off the layout before any code is written. Built on Samiksha's word on 2026-12-25, before this sign-off.
 - [ ] Gamer mode can be entered and left on Android and on iOS, by touch and with a controller.
-- [ ] The mode's mappings live in the shared module and have shared tests.
-- [ ] The user guide describes the mode.
+- [x] The mode's mappings live in the shared module and have shared tests.
+- [x] The user guide describes the mode.
+
+---
+
+## Implementation Notes
+
+- The wheel is a mode of the shared state machine, `KeyboardMode.GAMER`, a panel like the number pad. `GamerWheel.kt` holds the pages and `GamerPhrases.kt` the phrases. Each platform only draws the wheel.
+- Changes from the proposed layout: the Keys page has Space in the place of Close, because Letters already leaves the wheel. The six fields fill the whole dial area. The top-bar button shows only while Gamer Mode is on, which is a new setting.
+- The phrases can be changed in the app only, because a keyboard cannot type in its own settings. A phrase has at most 24 characters.
+- Controller: Select opens and closes the wheel, B goes back and A presses Enter. A stick chooses when it goes back to the center.
+- The wheel closes when the keyboard goes away, so that a stick types no phrase into a game. While the user does not see the keyboard, the controller does nothing in ERICK, also on the dials. The settings of the iOS keyboard cover it, so they count too.
+- A controller that goes away chooses and types nothing. After a break with a stick out of the center, both sticks must be in the center at the same time before they work again.
+- **Left out:** the practice flow has no lesson for the wheel yet. It follows after ERICK-152, which changes the lessons. The wheel shows its own labels, so the live preview stays empty while it is open.
+- On iPhone, the ERICK app passes the controller on only while iOS keeps it running, and iOS can stop it soon after the user leaves it.
+- **Not checked:** no controller and no game was tried, so the questions under "Open before the build" stay open. No native speaker read the phrases in the other nine languages. The iOS screens have no tests.
+- The boxes above that are still open wait for the sign-off and a check by hand on both platforms.
 
 ---
 

@@ -38,6 +38,9 @@ fun SettingsScreen(
     val autoCapitalization by preferencesManager.autoCapitalization.collectAsState(initial = true)
     val doubleSpacePeriod by preferencesManager.doubleSpacePeriod.collectAsState(initial = true)
     val inputMode by preferencesManager.inputMode.collectAsState(initial = PreferencesManager.INPUT_MODE_INSTANT)
+    val gamerMode by preferencesManager.gamerMode.collectAsState(initial = false)
+    val sendAtOnce by preferencesManager.sendAtOnce.collectAsState(initial = false)
+    val gamerPhrases by preferencesManager.gamerPhrases.collectAsState(initial = "")
     val predictionDomain by preferencesManager.predictionDomain.collectAsState(initial = PreferencesManager.PREDICTION_DOMAIN_GENERAL)
     val sixSectionDial by preferencesManager.sixSectionDial.collectAsState(initial = false)
     val controllerDeadZone by preferencesManager.controllerDeadZone.collectAsState(initial = PreferencesManager.DEFAULT_CONTROLLER_DEAD_ZONE)
@@ -72,6 +75,8 @@ fun SettingsScreen(
             autoCapitalization = autoCapitalization,
             doubleSpacePeriod = doubleSpacePeriod,
             inputMode = inputMode,
+            gamerMode = gamerMode,
+            sendAtOnce = sendAtOnce,
             predictionDomain = predictionDomain,
             sixSectionDial = sixSectionDial,
             controllerDeadZone = controllerDeadZone,
@@ -85,7 +90,8 @@ fun SettingsScreen(
             onEditCustomPalette = { currentScreen = SettingsNav.CustomPaletteEditor },
             onManageBlockedWords = { currentScreen = SettingsNav.BlockedWords },
             onManageLearnedWords = { currentScreen = SettingsNav.LearnedWords },
-            onOpenTextAndDialSize = { currentScreen = SettingsNav.TextAndDialSize }
+            onOpenTextAndDialSize = { currentScreen = SettingsNav.TextAndDialSize },
+            onEditPhrases = { currentScreen = SettingsNav.Phrases }
         )
         is SettingsNav.CustomLayoutList -> CustomLayoutListScreen(
             customLayoutManager = customLayoutManager,
@@ -132,6 +138,17 @@ fun SettingsScreen(
             customLayouts = customLayouts,
             onBack = { currentScreen = SettingsNav.Main }
         )
+        is SettingsNav.Phrases -> GamerPhrasesScreen(
+            storedPhrases = gamerPhrases,
+            language = keyboardLanguage.toKeyboardLanguage(),
+            onChange = { group, index, phrase ->
+                scope.launch {
+                    preferencesManager.changeGamerPhrase(keyboardLanguage.toKeyboardLanguage(), group, index, phrase)
+                }
+            },
+            onReset = { scope.launch { preferencesManager.resetGamerPhrases() } },
+            onBack = { currentScreen = SettingsNav.Main }
+        )
     }
 }
 
@@ -143,10 +160,11 @@ sealed class SettingsNav {
     data object BlockedWords : SettingsNav()
     data object LearnedWords : SettingsNav()
     data object TextAndDialSize : SettingsNav()
+    data object Phrases : SettingsNav()
 }
 
 /** These screens and the layout editor stay open when the phone rotates. Any other screen goes back to the main one. */
-private val screensKeptAtRotation = listOf(SettingsNav.LearnedWords, SettingsNav.TextAndDialSize)
+private val screensKeptAtRotation = listOf(SettingsNav.LearnedWords, SettingsNav.TextAndDialSize, SettingsNav.Phrases)
 
 /** Saves the layout of the editor as text, and any other screen as its index. */
 internal val settingsNavSaver = Saver<SettingsNav, Any>(

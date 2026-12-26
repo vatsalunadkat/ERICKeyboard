@@ -10,6 +10,17 @@ private val MARKS = setOf(CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_
 fun firstWholeCharacter(text: String): String =
     if (text.isEmpty()) "" else text.substring(0, wholeCharacterEnd(text, 0))
 
+/** The start of [text] with at most [maxLength] [Char]s. It leaves out a character that does not fit as a whole. */
+internal fun limitedToWholeCharacters(text: String, maxLength: Int): String {
+    var end = 0
+    while (end < text.length) {
+        val next = wholeCharacterEnd(text, end)
+        if (next > maxLength) break
+        end = next
+    }
+    return text.substring(0, end)
+}
+
 /** Where the character that the user sees at [start] ends. It must be the start of a character. */
 internal fun wholeCharacterEnd(text: String, start: Int): Int {
     var end = start + codePointLength(text, start)

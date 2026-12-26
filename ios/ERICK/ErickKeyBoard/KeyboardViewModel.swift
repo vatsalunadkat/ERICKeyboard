@@ -77,6 +77,11 @@ class KeyboardViewModel: ObservableObject {
     @Published var leftControllerStickNormalized: (x: Float, y: Float) = (0, 0)
     @Published var rightControllerStickNormalized: (x: Float, y: Float) = (0, 0)
     @Published var recentEmojis: [String] = []
+    @Published var isGamerModeEnabled: Bool = false
+    /// What the phrase wheel shows, or nil while it is closed.
+    @Published var gamerWheel: GamerWheelState?
+    /// Whether the settings of the keyboard cover it.
+    @Published var showSettings: Bool = false
     @Published var labelSize: TextSizePreset = .default_
     @Published var previewSize: TextSizePreset = .default_
     @Published var dialSize: DialSizePreset = .default_
