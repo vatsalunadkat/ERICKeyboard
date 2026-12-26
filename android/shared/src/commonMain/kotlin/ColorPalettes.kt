@@ -38,7 +38,7 @@ object ColorPalettes {
         ColorEntry("Yellow", "#F0E442"),
         ColorEntry("Dark Red", "#CC3311"),
         ColorEntry("Teal", "#009988"),
-        ColorEntry("Pink", "#EE7733"),
+        ColorEntry("Dark Orange", "#EE7733"),
         ColorEntry("Black", "#000000")
     )
 
@@ -46,8 +46,8 @@ object ColorPalettes {
         ColorEntry("Blue", "#0077BB"),
         ColorEntry("Cyan", "#33BBEE"),
         ColorEntry("Teal", "#009988"),
-        ColorEntry("Yellow", "#EE7733"),
-        ColorEntry("Orange", "#CC3311"),
+        ColorEntry("Orange", "#EE7733"),
+        ColorEntry("Red", "#CC3311"),
         ColorEntry("Magenta", "#EE3377"),
         ColorEntry("Grey", "#BBBBBB"),
         ColorEntry("Black", "#000000")
@@ -102,14 +102,14 @@ object ColorPalettes {
         ColorEntry("Yellow", "#F0E442"),
         ColorEntry("Dark Red", "#CC3311"),
         ColorEntry("Teal", "#009988"),
-        ColorEntry("Pink", "#EE7733")
+        ColorEntry("Dark Orange", "#EE7733")
     )
 
     private val protanopiaColors6 = listOf(
         ColorEntry("Blue", "#0077BB"),
         ColorEntry("Cyan", "#33BBEE"),
-        ColorEntry("Yellow", "#EE7733"),
-        ColorEntry("Orange", "#CC3311"),
+        ColorEntry("Orange", "#EE7733"),
+        ColorEntry("Red", "#CC3311"),
         ColorEntry("Magenta", "#EE3377"),
         ColorEntry("Grey", "#BBBBBB")
     )

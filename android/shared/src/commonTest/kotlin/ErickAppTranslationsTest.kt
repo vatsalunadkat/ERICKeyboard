@@ -94,7 +94,6 @@ class ErickAppTranslationsTest {
         for (language in KeyboardLanguage.entries.filter { it != KeyboardLanguage.ENGLISH }) for (text in texts) {
             val translation = ErickAppTranslations.text(language, text)
             assertNotEquals(text, translation, "Missing translation for $language")
-            assertTrue(translation.all { it.code < 128 }, "Accent in the $language text: $translation")
         }
     }
 
@@ -109,7 +108,6 @@ class ErickAppTranslationsTest {
         for (language in KeyboardLanguage.entries - KeyboardLanguage.ENGLISH) for (text in texts) {
             val translation = ErickAppTranslations.text(language, text)
             assertNotEquals(text, translation, "Missing translation for $language")
-            assertTrue(translation.all { it.code < 128 }, "Accent in the $language text: $translation")
         }
     }
 
@@ -128,7 +126,79 @@ class ErickAppTranslationsTest {
         for (language in KeyboardLanguage.entries - KeyboardLanguage.ENGLISH) for (text in texts) {
             val translation = ErickAppTranslations.text(language, text)
             assertNotEquals(text, translation, "Missing translation for $language")
-            assertTrue(translation.all { it.code < 128 }, "Accent in the $language text: $translation")
         }
+    }
+
+    /** Common words whose accents were once lost. Without the accent, each one is an error in its language. */
+    private val wordsWithoutAccents = mapOf(
+        KeyboardLanguage.SPANISH to "tambien aqui configuracion leccion direccion tamano numero seccion mayuscula",
+        KeyboardLanguage.PORTUGUESE to "nao voce tambem configuracoes licao direcao secao numero",
+        KeyboardLanguage.FRENCH to "reglages parametres lecon apres meme tres caractere derniere",
+        KeyboardLanguage.GERMAN to "fur uber zuruck konnen worter wahle loschen ubungen grosse",
+        KeyboardLanguage.ITALIAN to "puo piu modalita velocita cosi",
+        KeyboardLanguage.NORWEGIAN_BOKMAL to "pa nar hoyre apne laerte ovelser storre",
+        KeyboardLanguage.DANISH to "pa nar hojre abn laerte ovelser storre vaelg",
+        KeyboardLanguage.SWEDISH to "pa ar for fran hoger oppna installningar nasta fall",
+        KeyboardLanguage.FINNISH to "etta tama myos nayta kayta nappaimisto kehalla",
+    ).mapValues { (_, words) -> words.split(" ").toSet() }
+
+    @Test
+    fun noTextHasACommonWordWithoutItsAccents() {
+        val word = Regex("\\p{L}+")
+        val errors = ErickAppTranslations.allTexts.values.flatMap { it.entries }.flatMap { (language, text) ->
+            word.findAll(text).map { it.value }
+                .filter { it.lowercase() in wordsWithoutAccents.getValue(language) }
+                .map { "$language, $it: $text" }
+        }
+        assertTrue(errors.isEmpty(), "${errors.size} words without accents:\n" + errors.take(20).joinToString("\n"))
+    }
+
+    /** A wrong character set replaces a letter with U+FFFD or with "?": "Ketä" was once "Ket?". */
+    @Test
+    fun noTextHasADamagedLetter() {
+        val errors = ErickAppTranslations.allTexts.flatMap { (english, texts) ->
+            texts.filterValues { text ->
+                '\uFFFD' in text || text.zipWithNext().any { (first, second) ->
+                    (first == '?' && second.isLetter()) || ('?' !in english && first.isLetter() && second == '?')
+                }
+            }.map { (language, text) -> "$language: $text" }
+        }
+        assertTrue(errors.isEmpty(), "Damaged letters:\n" + errors.joinToString("\n"))
+    }
+
+    @Test
+    fun everyEntryHasATextInEveryLanguage() {
+        val languages = KeyboardLanguage.entries - KeyboardLanguage.ENGLISH
+        for ((english, texts) in ErickAppTranslations.allTexts) for (language in languages) {
+            assertTrue(!texts[language].isNullOrBlank(), "Missing translation for $language: $english")
+        }
+    }
+
+    @Test
+    fun theLabelsOfACardKeepThePlaceOfItsTitle() {
+        for (label in listOf("Collapse {title}", "Expand {title}")) {
+            for ((language, text) in ErickAppTranslations.allTexts.getValue(label)) {
+                assertTrue("{title}" in text, "$language: $text")
+            }
+        }
+    }
+
+    @Test
+    fun theStateOfASetupStepIsTranslatedInEveryLanguage() {
+        for (language in KeyboardLanguage.entries - KeyboardLanguage.ENGLISH) for (text in listOf("Completed", "Not completed")) {
+            assertNotEquals(text, ErickAppTranslations.text(language, text), "Missing translation for $language")
+        }
+    }
+
+    /** The names of colors and emoji tabs reach the translations as variables, so a missing one is easy to overlook. */
+    @Test
+    fun colorNamesAndEmojiTabsHaveAnEntry() {
+        val palettes = ColorPaletteType.entries.filter { it != ColorPaletteType.CUSTOM }
+        val colors = palettes.flatMap { ColorPalettes.getPalette(it) + ColorPalettes.getPalette6(it) }.map { it.name }
+        val customColors = CustomPalette.colors(null).indices.map { "Color ${it + 1}" }
+        val emojiTabs = Regex("emoji_tab_[a-z]+").findAll(EmojiCatalogPayload.load()).map { it.value }
+
+        val missing = (colors + customColors + emojiTabs + "emoji_tab_recent").toSet() - ErickAppTranslations.allTexts.keys
+        assertTrue(missing.isEmpty(), "No translations for $missing")
     }
 }

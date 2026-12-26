@@ -72,7 +72,7 @@ class GamerWheelTest {
             }
         }
         assertEquals("Backspace", fields(GamerPage.KEYS)[1].spokenName)
-        assertEquals("Rucktaste", GamerWheel.fields(GamerPage.KEYS, KeyboardLanguage.GERMAN, emptyMap())[1].spokenName)
+        assertEquals("Rücktaste", GamerWheel.fields(GamerPage.KEYS, KeyboardLanguage.GERMAN, emptyMap())[1].spokenName)
     }
 
     @Test
@@ -97,7 +97,6 @@ class GamerWheelTest {
         for (language in KeyboardLanguage.entries - KeyboardLanguage.ENGLISH) for (text in texts) {
             val translation = ErickAppTranslations.text(language, text)
             if (language to text !in sameWord) assertNotEquals(text, translation, "Missing translation for $language")
-            assertTrue(translation.all { it.code < 128 }, "Accent in the $language text: $translation")
         }
     }
 

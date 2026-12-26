@@ -88,7 +88,7 @@ func englishLanguageDisplayName(for keyboardLanguage: String) -> String {
     case "italian":
         return "Italian"
     case "norwegian_bokmal":
-        return "Norwegian Bokmal"
+        return "Norwegian Bokmål"
     case "danish":
         return "Danish"
     case "swedish":
