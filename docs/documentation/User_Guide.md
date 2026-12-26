@@ -3,6 +3,8 @@
 **Version**: 2.2.0  
 **Last Updated**: May 17, 2026
 
+This guide also describes the features of the next version. The part "Unreleased" of the [changelog](https://github.com/vatsalunadkat/ERICKeyboard/blob/main/CHANGELOG.md) shows what is new in it.
+
 ---
 
 ## What Is ERICK?
@@ -502,7 +504,7 @@ Open **Settings → Prediction → Learned Words** to see the words ERICK learne
 - **Add** a word that you want ERICK to suggest. It is one word, without spaces or hyphens.
 - **Delete** a word with the bin beside it on Android, or swipe the word to the left on iOS. ERICK also forgets the word pairs with it. If the word is in the built-in dictionary, ERICK can still suggest it: [block it](#blocking-a-word) to stop that.
 - **Clear All Learned Words** forgets all words and word pairs of the language that you see. ERICK asks first, because you cannot undo it.
-- On iOS, the list stays empty while **Allow Full Access** is off, because the keyboard cannot share its words with the app.
+- On iOS, the list shows only the words that the keyboard learned while **Allow Full Access** was on. Without it, the keyboard cannot share its words with the app.
 
 #### Export and Import
 
@@ -763,10 +765,11 @@ ERICK is designed to work fully offline.
 - No analytics or tracking SDKs
 
 - **ERICK does not send what you type to anybody.** When you [export your learned words](#export-and-import), you make a file yourself and choose where it goes.
-- **On your device, ERICK stores** your settings, your background image, and the words that it learns. It also keeps the words that you block and your recent emojis.
+- **On your device, ERICK stores** the words that it learns, the words that you block, your phrases for gamer mode, and your recent emojis. It also stores your settings, custom layouts, practice progress, and background image.
 - **You can see and delete the learned words** in the settings of the ERICK app: see [Your Learned Words](#your-learned-words).
-- **On Android, the cloud backup** does not contain the learned words, the blocked words, and the recent emojis. A direct transfer to a new phone takes them along, from Android 9 on.
-- **A backup of your iPhone or iPad**, also in iCloud, contains the learned words, the blocked words, and the recent emojis.
+- **On Android, the cloud backup** contains your settings and phrases. It does not contain the learned words, the blocked words, and the recent emojis. A direct transfer to a new phone takes them along, from Android 9 on.
+- **A backup of your iPhone or iPad**, also in iCloud, contains the learned words, the blocked words, the recent emojis, your settings, and your phrases.
+- **Version 2.2.0** has no screen for the learned words. On Android, it also learns what you type in a password field, and the cloud backup contains the learned words and the recent emojis.
 
 If you choose a background image, ERICK keeps a small copy of that one photo on your device, without its location data and outside backups. It cannot see your other photos.
 

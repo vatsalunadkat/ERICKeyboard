@@ -17,7 +17,7 @@ ERICK was designed with disabled users in mind, especially people with motor acc
 
 What ERICK includes:
 - 6-section and 8-section dial modes
-- Quick Type, Steady Type, and one-handed Assisted mode
+- Quick Type, Steady Type, and One-Handed mode
 - Controller support with shared diagnostics
 - Logical and Efficiency layouts
 - Practice lessons, quickstart guidance, and quote practice
@@ -41,7 +41,7 @@ ERICK se diseno pensando en usuarios con discapacidad, especialmente personas co
 
 Incluye:
 - Modos de dial de 6 y 8 secciones
-- Quick Type, Steady Type y modo Assisted para una mano
+- Quick Type, Steady Type y modo One-Handed para una mano
 - Soporte para mando con diagnostico integrado
 - Disenos Logical y Efficiency
 - Lecciones de practica, inicio rapido y practica con frases
@@ -65,7 +65,7 @@ ERICK foi criado pensando em usuarios com deficiencia, especialmente pessoas com
 
 Inclui:
 - Modos de 6 e 8 secoes
-- Quick Type, Steady Type e modo Assisted para uma mao
+- Quick Type, Steady Type e modo One-Handed para uma mao
 - Suporte a controle com diagnostico integrado
 - Layouts Logical e Efficiency
 - Licoes de pratica, guia rapido e pratica com frases
@@ -89,7 +89,7 @@ ERICK a ete concu pour les utilisateurs handicapes, surtout les personnes ayant 
 
 Fonctionnalites :
 - Modes de cadran 6 sections et 8 sections
-- Quick Type, Steady Type et mode Assisted a une main
+- Quick Type, Steady Type et mode One-Handed a une main
 - Prise en charge des manettes avec diagnostic integre
 - Dispositions Logical et Efficiency
 - Lecons de pratique, demarrage rapide et pratique de citations
@@ -113,7 +113,7 @@ ERICK wurde mit Blick auf behinderte Nutzer entwickelt, besonders fur Menschen m
 
 Enthalten:
 - 6-Sektoren- und 8-Sektoren-Modus
-- Quick Type, Steady Type und Assisted fur Einhandnutzung
+- Quick Type, Steady Type und One-Handed fur Einhandnutzung
 - Controller-Unterstutzung mit gemeinsamer Diagnose
 - Logical- und Efficiency-Layouts
 - Ubungslektionen, Schnellstart und Zitattraining
@@ -137,7 +137,7 @@ ERICK e stato progettato pensando agli utenti disabili, soprattutto alle persone
 
 Include:
 - Modalita a 6 e 8 sezioni
-- Quick Type, Steady Type e modalita Assisted per una mano
+- Quick Type, Steady Type e modalita One-Handed per una mano
 - Supporto controller con diagnostica integrata
 - Layout Logical ed Efficiency
 - Lezioni di pratica, guida rapida e pratica con citazioni
@@ -161,7 +161,7 @@ ERICK er laget med funksjonshemmede brukere i tankene, spesielt personer med mot
 
 Innhold:
 - 6-seksjons- og 8-seksjonsmodus
-- Quick Type, Steady Type og enhandsmodus med Assisted
+- Quick Type, Steady Type og enhandsmodusen One-Handed
 - Kontrollerstotte med delt diagnostikk
 - Logical- og Efficiency-oppsett
 - Praksisleksjoner, hurtigstart og sitatovelser
@@ -185,7 +185,7 @@ ERICK er designet med handicappede brugere i tankerne, isaer personer med motori
 
 Det omfatter:
 - 6-sektions- og 8-sektions-tilstand
-- Quick Type, Steady Type og Assisted til en hand
+- Quick Type, Steady Type og One-Handed til en hand
 - Controller-understottelse med delt diagnostik
 - Logical- og Efficiency-layouts
 - Praksislektioner, hurtigstart og citatovelser
@@ -209,7 +209,7 @@ ERICK ar byggt med funktionshindrade anvandare i fokus, sarskilt personer med mo
 
 Det innehaller:
 - 6-sektions- och 8-sektionslage
-- Quick Type, Steady Type och Assisted for en hand
+- Quick Type, Steady Type och One-Handed for en hand
 - Kontrollstod med delad diagnostik
 - Logical- och Efficiency-layouts
 - Ovningslektioner, snabbstart och citatovning
@@ -233,7 +233,7 @@ ERICK on suunniteltu vammaiset kayttajat mielessa, erityisesti ihmisille, joilla
 
 Mukana:
 - 6- ja 8-osaiset tilat
-- Quick Type, Steady Type ja yhden kadan Assisted-tila
+- Quick Type, Steady Type ja yhden kaden One-Handed-tila
 - Ohjaintuki yhteisella diagnostiikalla
 - Logical- ja Efficiency-asettelut
 - Harjoitustunnit, pika-aloitus ja sitaattiharjoitus

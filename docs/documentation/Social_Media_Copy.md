@@ -46,7 +46,7 @@ What makes it different:
 - Calm and clear, with no clutter
 - Colorblind-safe colors and dyslexia-friendly fonts
 - Fully customizable colors, layouts and fonts
-- Your typing stays on your phone
+- ERICK sends nothing that you type
 - Built on accessibility research
 
 The research here is strongest for motor accessibility and lower movement.
@@ -67,7 +67,7 @@ Instead of tapping lots of tiny keys, you type with two big dials. The goal is l
 
 It is made for people with motor needs, pain, fatigue, or one-handed use. The layout is a simple A to Z order, which can help autistic users and anyone who wants something easy to predict. There are colorblind-safe colors and a dyslexia-friendly font too. You can also type with any game controller instead of touch.
 
-It is ad free and free forever, with no hidden costs. Your typing stays on your phone.
+It is ad free and free forever, with no hidden costs. ERICK sends nothing that you type.
 
 On research: the work here is strongest for motor accessibility and lower movement. I am not claiming research proves autistic users type faster than on QWERTY — that still needs direct studies. What I can say is that the layout is clearer and easier to predict, and related chord-keyboard studies show good long-term speed with practice.
 
@@ -88,7 +88,7 @@ Type with two big dials, or with any game controller.
 - Ad free, free forever
 - Calm and clutter-free
 - Colorblind-safe and dyslexia-friendly
-- Your typing stays on your phone
+- ERICK sends nothing that you type
 
 Free on Google Play: https://play.google.com/store/apps/details?id=com.vatoo.erick
 
@@ -102,7 +102,7 @@ You type with two big dials instead of lots of small keys. It feels calmer, clea
 
 ERICK is built for disabled users first — motor needs, pain, fatigue, or one-handed use. It has a simple A to Z layout, colorblind-safe colors, and a dyslexia-friendly font. You can type with touch or with any game controller. You can also make it your own with custom colors, layouts and fonts.
 
-It is ad free and free forever, with no hidden costs. Your typing stays on your phone.
+It is ad free and free forever, with no hidden costs. ERICK sends nothing that you type.
 
 Free on Google Play: https://play.google.com/store/apps/details?id=com.vatoo.erick
 GitHub: https://github.com/vatsalunadkat/ERICKeyboard
@@ -111,4 +111,4 @@ Suggested media: [v0.5.1-alpha_quotes_game.gif](d:/vatoo/GitHub/ERICKeyboard/doc
 
 ## Short Press Blurb
 
-ERICK is a keyboard built for disabled users first. Instead of tiny keys, you type with two big dials, with one hand, or with any game controller. It has a simple A to Z layout, colorblind-safe colors, and a dyslexia-friendly font, and it is fully customizable. ERICK is ad free and free forever, with no hidden costs, and your typing stays on your phone. It is built on accessibility research, which is strongest for motor accessibility and lower movement.
+ERICK is a keyboard built for disabled users first. Instead of tiny keys, you type with two big dials, with one hand, or with any game controller. It has a simple A to Z layout, colorblind-safe colors, and a dyslexia-friendly font, and it is fully customizable. ERICK is ad free and free forever, with no hidden costs, and it sends nothing that you type. It is built on accessibility research, which is strongest for motor accessibility and lower movement.
