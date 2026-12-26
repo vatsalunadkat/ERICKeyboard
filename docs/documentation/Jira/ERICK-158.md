@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | Done |
 | **Type** | Story |
 | **Priority** | Medium |
 | **Story Points** | 5 |
@@ -58,8 +58,8 @@ The ticket should confirm that common apostrophe-led forms remain easy to type a
 
 ## Acceptance Criteria
 
-- [ ] Italian is selectable without overwriting other learned language profiles
-- [ ] Italian logical typing works in both 8-section and 6-section modes
-- [ ] Italian accented vowels are enterable without regressing shipped utility actions
-- [ ] Italian prediction uses Italian dictionary and bigram data
-- [ ] Shared tests cover Italian typing, prediction isolation, and an apostrophe-sensitive case
+- [x] Italian is selectable without overwriting other learned language profiles
+- [x] Italian logical typing works in both 8-section and 6-section modes
+- [x] Italian accented vowels are enterable without regressing shipped utility actions
+- [x] Italian prediction uses Italian dictionary and bigram data
+- [x] Shared tests cover Italian typing, prediction isolation, and an apostrophe-sensitive case

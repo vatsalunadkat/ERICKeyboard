@@ -1,6 +1,6 @@
 package com.vatoo.erick.shared
 
-/** Common words for everyday messages in French. The dials have no œ, so words such as sœur are not here. */
+/** Common words for everyday messages in French. */
 internal val frenchWords = LanguageWords(
     mostCommon = """
         je de est pas le vous la tu que un il et à a ne les ce en on ça une ai pour des moi qui nous mais me
@@ -38,6 +38,7 @@ internal val frenchWords = LanguageWords(
         vrai y t'inquiète grave revoir retard plaisir souci appétit journée soirée d'aide joyeux espère suite
         bonsoir coucou gentil gentille sympa weekend faim soif peur rouge bleu vert jaune rose gris mignon drôle
         dommage heureusement impossible accord
+        sœur cœur
     """,
     extended = """
         manger mange mangé dîner déjeuner eau café lait pain thé rue ville plage école cours travail travailler
@@ -71,11 +72,12 @@ internal val frenchWords = LanguageWords(
         compte arbre fleur oiseau cheval animal animaux boire garçons filles vouloir falloir tenir sembler
         entendre rendre paraître porter devenir entrer tomber gagner essayer laver disons mets met mettons tiens
         tient laisses laissons pensons entends entend regardes regardons rends rend sent attendons vis vit
-        cherches cherchons sortons comprend comprenons devient entrons écrivons appelles tombe tombé commences
-        suit partons bois boit buvons manges mangeons lis lisons dort dormons achètes achetons paie paye joue
-        joues jouons aides aidons oublies apprends apprend gagne gagné perds perd travailles travaillons essaie
+        cherches cherchons sortons comprend devient appelles tombe tombé commences
+        suit partons bois boit manges mangeons lis dort achètes paie paye joue
+        joues jouons aides oublies apprends apprend gagne gagné perds perd travailles travaillons essaie
         essaies voyons prenons parles parlons passes passons demandes donnes donnons restes restons trouves
         trouvons rentres rentrons
+        sœurs œil œuf œufs vœux œuvre
     """,
     nextWords = """
         je: suis veux vais

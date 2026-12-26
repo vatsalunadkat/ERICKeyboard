@@ -61,6 +61,9 @@ class KeyboardStateMachine(
     private var rightTouchDir = Direction.NONE
     private var leftControllerDir = Direction.NONE
     private var rightControllerDir = Direction.NONE
+
+    /** The sides with a finger that was held when the dial mode changed. It counts again after its release. */
+    private val touchesWaitForRelease = mutableSetOf<Boolean>()
     var currentMode = KeyboardMode.NORMAL
         private set(value) {
             if (field != value) {
@@ -149,6 +152,11 @@ class KeyboardStateMachine(
 
         val effectiveIsLeft = getEffectiveSide(isLeft)
 
+        if (effectiveIsLeft in touchesWaitForRelease) {
+            if (actionUp) touchesWaitForRelease -= effectiveIsLeft
+            return
+        }
+
         val distance = hypot(x.toDouble(), y.toDouble()).toFloat()
         val currentDir = if (distance > DEADZONE_RADIUS) {
             processor.getDirectionFromXY(x, y)
@@ -166,14 +174,15 @@ class KeyboardStateMachine(
     /** Ends a touch without typing: for one that the system cancels, or a keyboard that closes. */
     fun cancelTouch(isLeft: Boolean) {
         val effectiveIsLeft = getEffectiveSide(isLeft)
+        touchesWaitForRelease -= effectiveIsLeft
         // On iOS a cancel also follows each normal release: it must not stop a backspace that the other dial holds
         if (getSourceDirection(InputSource.TOUCH, effectiveIsLeft) != Direction.NONE) cancelBackspaceRepeat()
         clearSourceDirection(InputSource.TOUCH, effectiveIsLeft)
     }
 
     /**
-     * Ends both sticks without a choice and without typing: for a controller that goes away, or a keyboard that the
-     * user does not see. When a stick is out of the center now, both do nothing until both are in the center at the
+     * Ends both sticks without a choice and without typing: for a controller that goes away, a keyboard that the
+     * user does not see, or a change of the dial mode. When a stick is out of the center now, both do nothing until both are in the center at the
      * same time: the other stick alone would type a space, delete or press Enter.
      */
     fun cancelSticks() {
@@ -247,12 +256,25 @@ class KeyboardStateMachine(
     }
 
     fun setDialSectionMode(mode: DialSectionMode) {
+        if (mode != processor.dialSectionMode) endInputOfTheOldDial()
         processor.dialSectionMode = mode
         // If switching from 6-section to 8-section while in symbols mode, exit symbols
         if (mode == DialSectionMode.EIGHT_SECTION &&
             (dialMode == KeyboardMode.SYMBOLS || dialMode == KeyboardMode.SYMBOLS_SHIFTED)) {
             dialMode = KeyboardMode.NORMAL
         }
+    }
+
+    /** A locked group and whatever is held belong to the old dial: they end without typing. */
+    private fun endInputOfTheOldDial() {
+        cancelSticks()
+        for (isLeft in listOf(true, false)) {
+            if (getSourceDirection(InputSource.TOUCH, isLeft) == Direction.NONE) continue
+            touchesWaitForRelease += isLeft
+            cancelBackspaceRepeat()
+            clearSourceDirection(InputSource.TOUCH, isLeft)
+        }
+        lockedLeftDir = Direction.NONE
     }
 
     fun toggleEmojiPanel() = togglePanel(KeyboardMode.EMOJI)
@@ -649,7 +671,6 @@ class KeyboardStateMachine(
         if (isPanelOpen() || wheelPointers.isIgnored(pointer)) return
 
         val effectiveIsLeft = getEffectiveSide(isLeft)
-
         when {
             input.isActive -> updateDirectionalState(
                 source = InputSource.CONTROLLER,
@@ -813,6 +834,8 @@ class KeyboardStateMachine(
         rightActiveSource = null
         leftTouchDir = Direction.NONE
         rightTouchDir = Direction.NONE
+        // The release can come while a panel is open, and then ERICK does not see it
+        touchesWaitForRelease.clear()
         leftControllerDir = Direction.NONE
         rightControllerDir = Direction.NONE
         lockedLeftDir = Direction.NONE

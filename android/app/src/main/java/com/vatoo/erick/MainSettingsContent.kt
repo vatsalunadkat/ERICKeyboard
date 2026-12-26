@@ -252,6 +252,15 @@ internal fun MainSettingsContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
+                // A custom layout has only the characters that the user gave it, and it works only with 8 sections
+                if (sixSectionDial || layoutType != PreferencesManager.LAYOUT_CUSTOM) {
+                    Text(
+                        text = t("With 8 sections, the special letters are on the letter dials. With 6 sections, they are in Symbols: swipe up and left with the right dial."),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                }
 
                 languageOptions.forEach { option ->
                     LayoutRadioOption(

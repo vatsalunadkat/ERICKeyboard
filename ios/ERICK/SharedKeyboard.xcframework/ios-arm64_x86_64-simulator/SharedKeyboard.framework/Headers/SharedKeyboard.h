@@ -967,7 +967,7 @@ __attribute__((swift_name("KeyboardLanguageProfiles")))
 - (SharedKeyboardKeyboardLanguageProfile *)profileLanguage:(SharedKeyboardKeyboardLanguage *)language __attribute__((swift_name("profile(language:)")));
 - (BOOL)supportsEfficiencyLayoutLanguage:(SharedKeyboardKeyboardLanguage *)language __attribute__((swift_name("supportsEfficiencyLayout(language:)")));
 - (NSDictionary<SharedKeyboardDirection *, NSDictionary<SharedKeyboardInt *, NSString *> *> *)symbols6NormalOverlayLanguage:(SharedKeyboardKeyboardLanguage *)language __attribute__((swift_name("symbols6NormalOverlay(language:)")));
-- (NSDictionary<SharedKeyboardDirection *, NSDictionary<SharedKeyboardInt *, NSString *> *> *)symbols6ShiftedOverlayLanguage:(SharedKeyboardKeyboardLanguage *)language __attribute__((swift_name("symbols6ShiftedOverlay(language:)")));
+- (NSDictionary<SharedKeyboardDirection *, NSDictionary<SharedKeyboardInt *, NSString *> *> *)symbols6ShiftedOverlayLanguage:(SharedKeyboardKeyboardLanguage *)language normalMap:(NSDictionary<SharedKeyboardDirection *, NSArray<NSString *> *> *)normalMap shiftedMap:(NSDictionary<SharedKeyboardDirection *, NSArray<NSString *> *> *)shiftedMap __attribute__((swift_name("symbols6ShiftedOverlay(language:normalMap:shiftedMap:)")));
 @end
 
 __attribute__((objc_subclassing_restricted))

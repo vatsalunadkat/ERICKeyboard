@@ -589,6 +589,100 @@ class KeyboardStateMachineTest {
     }
 
     @Test
+    fun aChangeOfTheDialModeEndsALock() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setInputMode(InputMode.ASSISTED)
+        pressLeft(stateMachine, x = 0f, y = -100f)
+        releaseLeft(stateMachine)
+
+        stateMachine.setDialSectionMode(DialSectionMode.EIGHT_SECTION)
+        assertEquals(Direction.N, stateMachine.letterDirection, "The same mode keeps the lock")
+
+        stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+        assertEquals(Direction.NONE, stateMachine.letterDirection)
+    }
+
+    @Test
+    fun aStickHeldThroughAChangeOfTheDialModeLocksNothing() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setInputMode(InputMode.ASSISTED)
+        stateMachine.handleControllerInput(0f, -1f, 0f, 0f)
+
+        stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+        // A held stick keeps reporting before it goes to the center
+        stateMachine.handleControllerInput(0f, -1f, 0f, 0f)
+        stateMachine.handleControllerInput(0f, 0f, 0f, 0f)
+
+        assertEquals(Direction.NONE, stateMachine.letterDirection)
+        rightSwipe(stateMachine, x = 100f, y = 0f)
+        assertEquals(listOf(InputAction.SPACE), delegate.inputActions)
+        assertTrue(delegate.committedTexts.isEmpty())
+
+        // From the center, the stick works again
+        stateMachine.handleControllerInput(0.5f, -0.866f, 0f, 0f)
+        stateMachine.handleControllerInput(0f, 0f, 0f, 0f)
+        assertEquals(Direction.NE, stateMachine.letterDirection)
+    }
+
+    @Test
+    fun aFingerHeldThroughAChangeOfTheDialModeLocksNothing() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setInputMode(InputMode.ASSISTED)
+        pressLeft(stateMachine, x = 0f, y = -100f)
+
+        stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+        pressLeft(stateMachine, x = 50f, y = -86.6f)
+        releaseLeft(stateMachine)
+
+        assertEquals(Direction.NONE, stateMachine.letterDirection)
+        rightSwipe(stateMachine, x = 100f, y = 0f)
+        assertEquals(listOf(InputAction.SPACE), delegate.inputActions)
+        assertTrue(delegate.committedTexts.isEmpty())
+
+        // The next touch works again
+        pressLeft(stateMachine, x = 50f, y = -86.6f)
+        releaseLeft(stateMachine)
+        assertEquals(Direction.NE, stateMachine.letterDirection)
+    }
+
+    @Test
+    fun aBackspaceHeldThroughAChangeOfTheDialModeStops() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "a".repeat(50))
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.handleTouch(-100f, 0f, isLeft = false, actionDownOrMove = true, actionUp = false)
+        advanceTimeBy(1000)
+        runCurrent()
+        assertTrue(delegate.textBeforeCursor.length < 50)
+
+        stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+        val textAtChange = delegate.textBeforeCursor
+        advanceTimeBy(1000)
+        runCurrent()
+
+        assertEquals(textAtChange, delegate.textBeforeCursor)
+    }
+
+    @Test
+    fun aFingerThatEndsBehindAPanelDoesNotBlockTheNextSwipe() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setInputMode(InputMode.ASSISTED)
+        pressLeft(stateMachine, x = 0f, y = -100f)
+        stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+
+        // The platform sends no touches while the panel is open
+        stateMachine.toggleEmojiPanel()
+        stateMachine.toggleEmojiPanel()
+
+        pressLeft(stateMachine, x = 50f, y = -86.6f)
+        releaseLeft(stateMachine)
+        assertEquals(Direction.NE, stateMachine.letterDirection)
+    }
+
+    @Test
     fun assistedModeControllerInputLocksLeftDirectionAndFiresChord() = runTest {
         val delegate = RecordingDelegate()
         val stateMachine = KeyboardStateMachine(delegate, this)

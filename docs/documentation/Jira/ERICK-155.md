@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | In Progress |
 | **Type** | Story |
 | **Priority** | Medium |
 | **Story Points** | 8 |
@@ -78,9 +78,9 @@ Validation should cover touch and controller typing in both 8-section and 6-sect
 ## Acceptance Criteria
 
 - [ ] The first supported Portuguese target is explicitly documented
-- [ ] Portuguese is selectable without overwriting English or Spanish learned prediction data
-- [ ] Portuguese logical typing works in both 8-section and 6-section modes
-- [ ] `ã`, `õ`, accented vowels, and `ç` are enterable without regressing the shipped utility mapping
-- [ ] Portuguese prediction uses Portuguese dictionary and bigram data
+- [x] Portuguese is selectable without overwriting English or Spanish learned prediction data
+- [x] Portuguese logical typing works in both 8-section and 6-section modes
+- [x] `ã`, `õ`, accented vowels, and `ç` are enterable without regressing the shipped utility mapping
+- [x] Portuguese prediction uses Portuguese dictionary and bigram data
 - [ ] Help or learning surfaces explain the Portuguese-specific character path clearly enough to discover
-- [ ] Shared tests cover Portuguese profile selection, typing, and prediction isolation
+- [x] Shared tests cover Portuguese profile selection, typing, and prediction isolation

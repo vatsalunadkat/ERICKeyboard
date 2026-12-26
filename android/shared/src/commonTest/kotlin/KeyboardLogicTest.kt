@@ -183,11 +183,11 @@ class KeyboardLogicTest {
 
         assertEquals(
             "ä",
-            logic.getChordResult(Direction.N, Direction.N, KeyboardMode.SYMBOLS)
+            logic.getChordResult(Direction.N, Direction.S, KeyboardMode.SYMBOLS)
         )
         assertEquals(
             "Ä",
-            logic.getChordResult(Direction.N, Direction.N, KeyboardMode.SYMBOLS_SHIFTED)
+            logic.getChordResult(Direction.N, Direction.S, KeyboardMode.SYMBOLS_SHIFTED)
         )
 
         logic.activeLanguage = KeyboardLanguage.ENGLISH

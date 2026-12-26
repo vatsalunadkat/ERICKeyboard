@@ -36,6 +36,7 @@ internal val swedishWords = LanguageWords(
         förlåt ursäkta beklagar grattis lycka hälsningar hälsa kram kramar puss välkommen snäll snälla hallå
         hejdå ses riktigt alls mår jobbet stund tag jobbat varit detsamma fram saknar ring tiden morfar kul
         klockan fika röd blå grön gul svart vit rosa grå söt arg
+        idé
     """,
     extended = """
         äta äter ätit dricka mat frukost lunch middag vatten kaffe te mjölk bröd kött kyckling fisk ris ägg bord
@@ -70,6 +71,7 @@ internal val swedishWords = LanguageWords(
         kallar lever möter mötte faller föll följer skriv läs leker lekte öppnade stänger stängde väntade reser
         reste springer sprang tvättar tvättade vann förlorade sjunger rita ritar gråter skrattar ler dansa
         dansar hoppar bodde jobbade håll lagade åt drack köpte betalade minns hämtade passar vilar tänkte
+        idén idéer kafé armé succé entré
     """,
     nextWords = """
         jag: är har ska

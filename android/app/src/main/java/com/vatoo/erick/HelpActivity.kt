@@ -50,6 +50,8 @@ fun HelpScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val appLanguage = LocalAppLanguageKey.current
     val preferencesManager = androidx.compose.runtime.remember(context) { PreferencesManager(context) }
+    val layoutType by preferencesManager.layoutType.collectAsState(initial = PreferencesManager.LAYOUT_LOGICAL)
+    val sixSectionDial by preferencesManager.sixSectionDial.collectAsState(initial = false)
     val quickstartSteps = androidx.compose.runtime.remember(appLanguage) {
         PracticeLessons.quickstartSteps(appLanguage.toKeyboardLanguage(), LearningPlatform.ANDROID)
     }
@@ -176,6 +178,10 @@ fun HelpScreen(onBack: () -> Unit) {
                 HelpBullet(erickText(appLanguage, "Move the right dial to the character you want."))
                 HelpBullet(erickText(appLanguage, "Let go of the right dial to type the letter."))
                 HelpBullet(erickText(appLanguage, "Watch the preview bar instead of trying to memorize every row."))
+                // A custom layout has only the characters that the user gave it, and it works only with 8 sections
+                if (sixSectionDial || layoutType != PreferencesManager.LAYOUT_CUSTOM) {
+                    HelpBullet(erickText(appLanguage, "With 8 sections, the special letters are on the letter dials. With 6 sections, they are in Symbols: swipe up and left with the right dial."))
+                }
             }
 
             ExpandableHelpCard(

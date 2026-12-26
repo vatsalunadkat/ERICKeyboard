@@ -31,25 +31,32 @@ object KeyboardLanguageProfiles {
         Direction.NW to 7
     )
 
+    /** The places of Symbols for special letters: the four empty ones, then those of ^ ~ ` | \ { } < > _ [ ] */
     private val symbols6ExtraSlots = listOf(
-        Direction.N to 0,
-        Direction.N to 1,
-        Direction.N to 2,
         Direction.N to 3,
-        Direction.N to 4,
-        Direction.N to 5,
-        Direction.NE to 0,
-        Direction.NE to 1,
-        Direction.NE to 2,
-        Direction.NE to 3,
         Direction.NE to 4,
+        Direction.SE to 5,
+        Direction.SW to 1,
+        Direction.SW to 0,
         Direction.NE to 5,
-        Direction.SE to 0,
-        Direction.SE to 1,
+        Direction.NW to 2,
+        Direction.SW to 3,
         Direction.SE to 2,
-        Direction.SE to 3,
-        Direction.SE to 4,
-        Direction.SE to 5
+        Direction.S to 5,
+        Direction.NE to 2,
+        Direction.N to 2,
+        Direction.N to 1,
+        Direction.N to 4,
+        Direction.NW to 4,
+        Direction.S to 1
+    )
+
+    /** Signs of the Shift page of Symbols that stay in each language. */
+    private val keptShiftedSigns = listOf("«", "»", "“", "”", "‘", "’", "…", "–", "—", "€", "£", "°")
+
+    /** Signs of the Shift page of Symbols that a moved sign replaces, in this order. */
+    private val replaceableShiftedSigns = listOf(
+        "∑", "π", "‰", "∞", "µ", "√", "≠", "\u0394", "≤", "≥", "→", "←", "¥", "¢", "·", "×", "÷", "±", "¿", "¡"
     )
 
     private val profiles = mapOf(
@@ -75,8 +82,8 @@ object KeyboardLanguageProfiles {
         KeyboardLanguage.FRENCH to KeyboardLanguageProfile(
             displayName = "French",
             languageCode = "fr",
-            logical8Extras = listOf("à", "â", "é", "è", "ê", "ë", "î", "ï", "ô", "ù", "û", "ü", "ç"),
-            symbols6Extras = listOf("à", "â", "é", "è", "ê", "ë", "î", "ï", "ô", "ù", "û", "ü", "ç"),
+            logical8Extras = listOf("à", "â", "é", "è", "ê", "ë", "î", "ï", "ô", "ù", "û", "ü", "ç", "œ"),
+            symbols6Extras = listOf("à", "â", "é", "è", "ê", "ë", "î", "ï", "ô", "ù", "û", "ü", "ç", "œ"),
             defaultSuggestions = listOf("Bonjour", "Merci", "Je")
         ),
         KeyboardLanguage.GERMAN to KeyboardLanguageProfile(
@@ -96,29 +103,29 @@ object KeyboardLanguageProfiles {
         KeyboardLanguage.NORWEGIAN_BOKMAL to KeyboardLanguageProfile(
             displayName = "Norwegian Bokmal",
             languageCode = "nb",
-            logical8Extras = listOf("æ", "ø", "å"),
-            symbols6Extras = listOf("æ", "ø", "å"),
+            logical8Extras = listOf("æ", "ø", "å", "é"),
+            symbols6Extras = listOf("æ", "ø", "å", "é"),
             defaultSuggestions = listOf("Hei", "Takk", "Jeg")
         ),
         KeyboardLanguage.DANISH to KeyboardLanguageProfile(
             displayName = "Danish",
             languageCode = "da",
-            logical8Extras = listOf("æ", "ø", "å"),
-            symbols6Extras = listOf("æ", "ø", "å"),
+            logical8Extras = listOf("æ", "ø", "å", "é"),
+            symbols6Extras = listOf("æ", "ø", "å", "é"),
             defaultSuggestions = listOf("Hej", "Tak", "Jeg")
         ),
         KeyboardLanguage.SWEDISH to KeyboardLanguageProfile(
             displayName = "Swedish",
             languageCode = "sv",
-            logical8Extras = listOf("å", "ä", "ö"),
-            symbols6Extras = listOf("å", "ä", "ö"),
+            logical8Extras = listOf("å", "ä", "ö", "é"),
+            symbols6Extras = listOf("å", "ä", "ö", "é"),
             defaultSuggestions = listOf("Hej", "Tack", "Jag")
         ),
         KeyboardLanguage.FINNISH to KeyboardLanguageProfile(
             displayName = "Finnish",
             languageCode = "fi",
-            logical8Extras = listOf("ä", "ö"),
-            symbols6Extras = listOf("ä", "ö"),
+            logical8Extras = listOf("ä", "ö", "å"),
+            symbols6Extras = listOf("ä", "ö", "å"),
             defaultSuggestions = listOf("Hei", "Kiitos", "Minä")
         )
     )
@@ -143,8 +150,33 @@ object KeyboardLanguageProfiles {
         return buildOverlay(profile(language).symbols6Extras, symbols6ExtraSlots)
     }
 
-    fun symbols6ShiftedOverlay(language: KeyboardLanguage): Map<Direction, Map<Int, String>> {
-        return buildOverlay(profile(language).symbols6Extras.map(::uppercaseVariant), symbols6ExtraSlots)
+    /**
+     * Capital letters have the places of their small letters. A sign that loses its place, on this page
+     * or on the first one, moves to the place of a rarer sign.
+     */
+    fun symbols6ShiftedOverlay(
+        language: KeyboardLanguage,
+        normalMap: Map<Direction, List<String>>,
+        shiftedMap: Map<Direction, List<String>>
+    ): Map<Direction, Map<Int, String>> {
+        val letters = profile(language).symbols6Extras
+        val capitals = letters.zip(symbols6ExtraSlots)
+            .filter { (letter, _) -> uppercaseVariant(letter) != letter }
+            .associate { (letter, place) -> place to uppercaseVariant(letter) }
+
+        fun Map<Direction, List<String>>.sign(place: Pair<Direction, Int>) = getValue(place.first)[place.second]
+        fun placeOf(sign: String) = shiftedMap.firstNotNullOf { (direction, signs) ->
+            signs.indexOf(sign).takeIf { it >= 0 }?.let { direction to it }
+        }
+
+        val movedSigns = symbols6ExtraSlots.take(letters.size).map { normalMap.sign(it) }.filter { it.isNotEmpty() } +
+            keptShiftedSigns.filter { placeOf(it) in capitals }
+        val freePlaces = replaceableShiftedSigns.map(::placeOf).filterNot { it in capitals }
+        check(movedSigns.size <= freePlaces.size) { "$language: no place for ${movedSigns.drop(freePlaces.size)}" }
+
+        return (capitals + freePlaces.zip(movedSigns)).entries
+            .groupBy { it.key.first }
+            .mapValues { (_, entries) -> entries.associate { it.key.second to it.value } }
     }
 
     private fun buildOverlay(

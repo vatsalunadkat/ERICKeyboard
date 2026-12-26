@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | Done |
 | **Type** | Story |
 | **Priority** | Medium |
 | **Story Points** | 8 |
@@ -16,7 +16,7 @@
 
 ## Objective
 
-Add Finnish support to ERICK with logical-first typing in both dial modes, reliable handling for `ä` and `ö`, and prediction behavior that remains usable with longer inflected forms and compound-heavy vocabulary.
+Add Finnish support to ERICK with logical-first typing in both dial modes, reliable handling for `ä`, `ö`, and `å`, and prediction behavior that remains usable with longer inflected forms and compound-heavy vocabulary.
 
 ---
 
@@ -32,7 +32,7 @@ Add Finnish support to ERICK with logical-first typing in both dial modes, relia
 
 ### 1. Add Shared Finnish Layout Resources
 
-Ship Finnish logical layouts for both 8-section and 6-section modes with a clear path for `ä` and `ö`.
+Ship Finnish logical layouts for both 8-section and 6-section modes with a clear path for `ä`, `ö`, and `å`.
 
 ### 2. Add Finnish Prediction Resources
 
@@ -67,8 +67,8 @@ Where language-aware examples are shown, include Finnish-specific examples so th
 
 ## Acceptance Criteria
 
-- [ ] Finnish is selectable without overwriting learned profiles for other languages
-- [ ] Finnish logical typing works in both 8-section and 6-section modes
-- [ ] `ä` and `ö` are enterable without regressing shipped utility actions
-- [ ] Finnish prediction uses Finnish dictionary and bigram data
-- [ ] Shared tests cover Finnish typing, prediction isolation, and at least one longer-word completion case
+- [x] Finnish is selectable without overwriting learned profiles for other languages
+- [x] Finnish logical typing works in both 8-section and 6-section modes
+- [x] `ä`, `ö`, and `å` are enterable without regressing shipped utility actions
+- [x] Finnish prediction uses Finnish dictionary and bigram data
+- [x] Shared tests cover Finnish typing, prediction isolation, and at least one longer-word completion case

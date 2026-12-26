@@ -575,6 +575,7 @@ Located in `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt`
 - **Domain Packs**: Extra English words for a prediction domain. Other languages do not use them
 - **~700 Word Dictionary**: 4 frequency tiers (ultra-common 1000, common 500, everyday 200, extended 100)
 - **Words of the other languages**: `words/` has one file for each language, with the same 4 tiers and the next words. A word stands there as a suggestion shows it, for example the German "Straße"; matching, blocking and learning use small letters
+- **Special letters**: with 8 sections they are on the letter dials. With 6 sections `KeyboardLanguageProfiles` puts them in Symbols, on the empty places and those of some signs, and moves the signs that lose a place to the Shift page of Symbols. `KeyboardLogic` builds these maps one time for each language. `DialCharactersTest` checks that every language types every printable ASCII sign
 
 **Key Methods**:
 - `getSuggestions(currentWord, limit)`: Completions + corrections for a partial word
@@ -943,7 +944,7 @@ The host apps have a quickstart and a list of practice lessons in a recommended 
 - **A pause**: when the screen of a lesson stops, `LessonSettings.pause` gives a `LessonPause` with the settings that the user and the lesson have at that time, and the screen holds it. When the same screen comes back, `start` treats each setting that is different from the pause as a change by the user, and the lesson does not replace it. On iOS a pause does not count when another lesson was open since then: the lesson then sets all its settings again, and what the user changed comes back at its end.
 - **Android**: a lesson starts in `ON_START` and ends in `ON_STOP` or when its screen closes. The writes run in `ErickApplication.lessonSettingsScope`, which outlives the screen, and each one is one DataStore edit. `ErickApplication` gives leftover settings back when the process starts, also when only the keyboard starts it. Before the first unlock of the phone the store cannot be read, so it waits for `ACTION_USER_UNLOCKED`.
 - **iOS**: a lesson starts and ends with its view and with `scenePhase`. `LessonSettingsStore` stores the user's settings before those of the lesson replace them, and `ERICKApp` gives leftover settings back. iOS shows the next lesson before the last one goes away, so `start` first gives the user's settings back and then begins the next lesson. An open `PracticeLessonView` keeps its lesson, also when the screen below it offers another one. The keyboard reads the settings when it opens, and `SettingsObserver` tells it about a change while it is open.
-- **Tests**: `PracticeLessonsTest.kt` types each drill with `KeyboardStateMachine` on the dials of its lesson, except the question mark in Spanish, Portuguese and French, which the 6-section Symbols do not have there. It also checks that each named swipe does what the texts say, and `LessonSettingsTest.kt` covers the settings.
+- **Tests**: `PracticeLessonsTest.kt` types each drill with `KeyboardStateMachine` on the dials of its lesson, in each language. It also checks that each named swipe does what the texts say, and `LessonSettingsTest.kt` covers the settings.
 
 ## Configuration and Preferences
 

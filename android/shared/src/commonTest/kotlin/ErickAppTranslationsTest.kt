@@ -20,6 +20,14 @@ class ErickAppTranslationsTest {
     }
 
     @Test
+    fun theTextAboutSpecialLettersIsTranslatedInEveryLanguage() {
+        val text = "With 8 sections, the special letters are on the letter dials. With 6 sections, they are in Symbols: swipe up and left with the right dial."
+        for (language in KeyboardLanguage.entries - KeyboardLanguage.ENGLISH) {
+            assertNotEquals(text, ErickAppTranslations.text(language, text), "Missing translation for $language")
+        }
+    }
+
+    @Test
     fun customLayoutReasonIsTranslatedInEveryLanguage() {
         val text = "Custom layouts need 8 sections"
         for (language in KeyboardLanguage.entries - KeyboardLanguage.ENGLISH) {
