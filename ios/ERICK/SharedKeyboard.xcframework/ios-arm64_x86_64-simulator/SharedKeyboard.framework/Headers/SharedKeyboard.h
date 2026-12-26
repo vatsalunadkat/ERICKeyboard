@@ -6,7 +6,7 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSValue.h>
 
-@class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardCursorCheck, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardKeyboardLanguage, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutProblem, SharedKeyboardCustomLayoutProblemCompanion, SharedKeyboardCustomLayoutProblemDoubleCharacters, SharedKeyboardCustomLayoutProblemIncomplete, SharedKeyboardCustomLayoutProblemLongName, SharedKeyboardCustomLayoutProblemNoName, SharedKeyboardCustomLayoutSerializer, SharedKeyboardDialLabelFit, SharedKeyboardLabelPoint, SharedKeyboardDialLabelPlacement, SharedKeyboardDialSegment, SharedKeyboardDialRow, SharedKeyboardDialRowFit, SharedKeyboardDialSizePreset, SharedKeyboardDialSizePresetCompanion, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardGamerAction, SharedKeyboardGamerPage, SharedKeyboardGamerField, SharedKeyboardGamerPhraseGroup, SharedKeyboardGamerPhrases, SharedKeyboardGamerTouch, SharedKeyboardGamerWheelState, SharedKeyboardHapticLevel, SharedKeyboardHapticPulse, SharedKeyboardHapticType, SharedKeyboardHighEmphasis, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardBackground, SharedKeyboardPhotoSize, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKeyboardHeightScale, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardSuggestionAcceptance, SharedKeyboardNumpadKey, SharedKeyboardPredictionDomain, SharedKeyboardLearnedWord, SharedKeyboardLearnedWords, SharedKeyboardLearnedWordsFileRead, SharedKeyboardLearnedWordsFile, SharedKeyboardLearnedWordsFileProblem, SharedKeyboardNumpadAction, SharedKeyboardNumpadLayout, SharedKeyboardPredictionProfileBundle, SharedKeyboardPreviewBarFit, SharedKeyboardSetupWizard, SharedKeyboardSetupWizardAnswers, SharedKeyboardSetupWizardSettings, SharedKeyboardSetupWizardChange, SharedKeyboardSetupWizardOption, SharedKeyboardSetupWizardSetting, SharedKeyboardSetupWizardController, SharedKeyboardSetupWizardQuestion, SharedKeyboardTextSizePreset, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardTextFit, SharedKeyboardTextSizePresetCompanion, SharedKeyboardWordBlocklist, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinIntArray, SharedKeyboardKotlinIntIterator, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
+@class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardCursorCheck, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardKeyboardLanguage, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutProblem, SharedKeyboardCustomLayoutProblemCompanion, SharedKeyboardCustomLayoutProblemDoubleCharacters, SharedKeyboardCustomLayoutProblemIncomplete, SharedKeyboardCustomLayoutProblemLongName, SharedKeyboardCustomLayoutProblemNoName, SharedKeyboardCustomLayoutSerializer, SharedKeyboardDialLabelFit, SharedKeyboardLabelPoint, SharedKeyboardDialLabelPlacement, SharedKeyboardDialSegment, SharedKeyboardDialRow, SharedKeyboardDialRowFit, SharedKeyboardDialSizePreset, SharedKeyboardDialSizePresetCompanion, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardGamerAction, SharedKeyboardGamerPage, SharedKeyboardGamerField, SharedKeyboardGamerPhraseGroup, SharedKeyboardGamerPhrases, SharedKeyboardGamerTouch, SharedKeyboardGamerWheelState, SharedKeyboardHapticLevel, SharedKeyboardHapticPulse, SharedKeyboardHapticType, SharedKeyboardHighEmphasis, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardBackground, SharedKeyboardPhotoSize, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKeyboardHeightScale, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardSuggestionAcceptance, SharedKeyboardNumpadKey, SharedKeyboardPredictionDomain, SharedKeyboardLearnedWord, SharedKeyboardLearnedWords, SharedKeyboardLearnedWordsFileRead, SharedKeyboardLearnedWordsFile, SharedKeyboardLearnedWordsFileProblem, SharedKeyboardLearningPlatform, SharedKeyboardPracticeLessonSetup, SharedKeyboardLessonPause, SharedKeyboardLessonSettings, SharedKeyboardLessonSettingsUpdate, SharedKeyboardNumpadAction, SharedKeyboardNumpadLayout, SharedKeyboardPracticeExercise, SharedKeyboardPracticeLessonSection, SharedKeyboardPracticeLesson, SharedKeyboardPracticeLessons, SharedKeyboardQuickstartStep, SharedKeyboardUtilitySwipe, SharedKeyboardPredictionProfileBundle, SharedKeyboardPreviewBarFit, SharedKeyboardSetupWizard, SharedKeyboardSetupWizardAnswers, SharedKeyboardSetupWizardSettings, SharedKeyboardSetupWizardChange, SharedKeyboardSetupWizardOption, SharedKeyboardSetupWizardSetting, SharedKeyboardSetupWizardController, SharedKeyboardSetupWizardQuestion, SharedKeyboardTextSizePreset, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardTextFit, SharedKeyboardTextSizePresetCompanion, SharedKeyboardWordBlocklist, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinIntArray, SharedKeyboardKotlinIntIterator, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
 
 @protocol SharedKeyboardPlatform, SharedKeyboardKotlinx_coroutines_coreFlow, SharedKeyboardKotlinComparable, SharedKeyboardCustomLayoutStorage, SharedKeyboardKeyboardActionDelegate, SharedKeyboardKotlinx_coroutines_coreCoroutineScope, SharedKeyboardKotlinTimeSource, SharedKeyboardKotlinx_coroutines_coreFlowCollector, SharedKeyboardKotlinIterator, SharedKeyboardKotlinCoroutineContext, SharedKeyboardKotlinTimeMark, SharedKeyboardKotlinCoroutineContextElement, SharedKeyboardKotlinCoroutineContextKey;
 
@@ -1185,6 +1185,58 @@ __attribute__((swift_name("LearnedWordsFileProblem")))
 @end
 
 __attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("LearningPlatform")))
+@interface SharedKeyboardLearningPlatform : SharedKeyboardKotlinEnum<SharedKeyboardLearningPlatform *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) SharedKeyboardLearningPlatform *android __attribute__((swift_name("android")));
+@property (class, readonly) SharedKeyboardLearningPlatform *ios __attribute__((swift_name("ios")));
++ (SharedKeyboardKotlinArray<SharedKeyboardLearningPlatform *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<SharedKeyboardLearningPlatform *> *entries __attribute__((swift_name("entries")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("LessonPause")))
+@interface SharedKeyboardLessonPause : SharedKeyboardBase
+- (instancetype)initWithUsers:(SharedKeyboardPracticeLessonSetup *)users lessons:(SharedKeyboardPracticeLessonSetup *)lessons __attribute__((swift_name("init(users:lessons:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardLessonPause *)doCopyUsers:(SharedKeyboardPracticeLessonSetup *)users lessons:(SharedKeyboardPracticeLessonSetup *)lessons __attribute__((swift_name("doCopy(users:lessons:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) SharedKeyboardPracticeLessonSetup *lessons __attribute__((swift_name("lessons")));
+@property (readonly) SharedKeyboardPracticeLessonSetup *users __attribute__((swift_name("users")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("LessonSettings")))
+@interface SharedKeyboardLessonSettings : SharedKeyboardBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)lessonSettings __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardLessonSettings *shared __attribute__((swift_name("shared")));
+- (SharedKeyboardLessonSettingsUpdate *)applyLessonId:(NSString *)lessonId setup:(SharedKeyboardPracticeLessonSetup *)setup current:(SharedKeyboardPracticeLessonSetup *)current stored:(NSString * _Nullable)stored __attribute__((swift_name("apply(lessonId:setup:current:stored:)")));
+- (BOOL)canKeepLessonId:(NSString *)lessonId stored:(NSString * _Nullable)stored __attribute__((swift_name("canKeep(lessonId:stored:)")));
+- (SharedKeyboardLessonSettingsUpdate * _Nullable)endLessonId:(NSString *)lessonId current:(SharedKeyboardPracticeLessonSetup *)current stored:(NSString * _Nullable)stored __attribute__((swift_name("end(lessonId:current:stored:)")));
+- (SharedKeyboardLessonSettingsUpdate * _Nullable)keepLessonId:(NSString *)lessonId current:(SharedKeyboardPracticeLessonSetup *)current stored:(NSString * _Nullable)stored __attribute__((swift_name("keep(lessonId:current:stored:)")));
+- (SharedKeyboardLessonPause *)pauseLessonId:(NSString *)lessonId setup:(SharedKeyboardPracticeLessonSetup *)setup current:(SharedKeyboardPracticeLessonSetup *)current stored:(NSString * _Nullable)stored __attribute__((swift_name("pause(lessonId:setup:current:stored:)")));
+- (SharedKeyboardLessonSettingsUpdate * _Nullable)restoreCurrent:(SharedKeyboardPracticeLessonSetup *)current stored:(NSString * _Nullable)stored __attribute__((swift_name("restore(current:stored:)")));
+- (SharedKeyboardLessonSettingsUpdate * _Nullable)startLessonId:(NSString *)lessonId setup:(SharedKeyboardPracticeLessonSetup *)setup current:(SharedKeyboardPracticeLessonSetup *)current stored:(NSString * _Nullable)stored pause:(SharedKeyboardLessonPause * _Nullable)pause __attribute__((swift_name("start(lessonId:setup:current:stored:pause:)")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("LessonSettingsUpdate")))
+@interface SharedKeyboardLessonSettingsUpdate : SharedKeyboardBase
+- (instancetype)initWithSettings:(SharedKeyboardPracticeLessonSetup *)settings stored:(NSString * _Nullable)stored __attribute__((swift_name("init(settings:stored:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardLessonSettingsUpdate *)doCopySettings:(SharedKeyboardPracticeLessonSetup *)settings stored:(NSString * _Nullable)stored __attribute__((swift_name("doCopy(settings:stored:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) SharedKeyboardPracticeLessonSetup *settings __attribute__((swift_name("settings")));
+@property (readonly) NSString * _Nullable stored __attribute__((swift_name("stored")));
+@end
+
+__attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("NumpadAction")))
 @interface SharedKeyboardNumpadAction : SharedKeyboardKotlinEnum<SharedKeyboardNumpadAction *>
 + (instancetype)alloc __attribute__((unavailable));
@@ -1234,6 +1286,82 @@ __attribute__((swift_name("PhotoSize")))
 @end
 
 __attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("PracticeExercise")))
+@interface SharedKeyboardPracticeExercise : SharedKeyboardBase
+- (instancetype)initWithId:(NSString *)id title:(NSString *)title coaching:(NSString *)coaching targetText:(NSString *)targetText __attribute__((swift_name("init(id:title:coaching:targetText:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardPracticeExercise *)doCopyId:(NSString *)id title:(NSString *)title coaching:(NSString *)coaching targetText:(NSString *)targetText __attribute__((swift_name("doCopy(id:title:coaching:targetText:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) NSString *coaching __attribute__((swift_name("coaching")));
+@property (readonly) NSString *id __attribute__((swift_name("id")));
+@property (readonly) NSString *targetText __attribute__((swift_name("targetText")));
+@property (readonly) NSString *title __attribute__((swift_name("title")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("PracticeLesson")))
+@interface SharedKeyboardPracticeLesson : SharedKeyboardBase
+- (instancetype)initWithId:(NSString *)id title:(NSString *)title focus:(NSString *)focus instructions:(NSArray<NSString *> *)instructions exercises:(NSArray<SharedKeyboardPracticeExercise *> *)exercises successHint:(NSString *)successHint setup:(SharedKeyboardPracticeLessonSetup * _Nullable)setup setupReason:(NSString *)setupReason settingsNote:(NSString *)settingsNote section:(SharedKeyboardPracticeLessonSection *)section recommendedStep:(SharedKeyboardInt * _Nullable)recommendedStep isFreeform:(BOOL)isFreeform __attribute__((swift_name("init(id:title:focus:instructions:exercises:successHint:setup:setupReason:settingsNote:section:recommendedStep:isFreeform:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardPracticeLesson *)doCopyId:(NSString *)id title:(NSString *)title focus:(NSString *)focus instructions:(NSArray<NSString *> *)instructions exercises:(NSArray<SharedKeyboardPracticeExercise *> *)exercises successHint:(NSString *)successHint setup:(SharedKeyboardPracticeLessonSetup * _Nullable)setup setupReason:(NSString *)setupReason settingsNote:(NSString *)settingsNote section:(SharedKeyboardPracticeLessonSection *)section recommendedStep:(SharedKeyboardInt * _Nullable)recommendedStep isFreeform:(BOOL)isFreeform __attribute__((swift_name("doCopy(id:title:focus:instructions:exercises:successHint:setup:setupReason:settingsNote:section:recommendedStep:isFreeform:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) NSArray<SharedKeyboardPracticeExercise *> *exercises __attribute__((swift_name("exercises")));
+@property (readonly) NSString *focus __attribute__((swift_name("focus")));
+@property (readonly) NSString *id __attribute__((swift_name("id")));
+@property (readonly) NSArray<NSString *> *instructions __attribute__((swift_name("instructions")));
+@property (readonly) BOOL isFreeform __attribute__((swift_name("isFreeform")));
+@property (readonly) SharedKeyboardInt * _Nullable recommendedStep __attribute__((swift_name("recommendedStep")));
+@property (readonly) SharedKeyboardPracticeLessonSection *section __attribute__((swift_name("section")));
+@property (readonly) NSString *settingsNote __attribute__((swift_name("settingsNote")));
+@property (readonly) SharedKeyboardPracticeLessonSetup * _Nullable setup __attribute__((swift_name("setup")));
+@property (readonly) NSString *setupReason __attribute__((swift_name("setupReason")));
+@property (readonly) NSString *successHint __attribute__((swift_name("successHint")));
+@property (readonly) NSString *title __attribute__((swift_name("title")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("PracticeLessonSection")))
+@interface SharedKeyboardPracticeLessonSection : SharedKeyboardKotlinEnum<SharedKeyboardPracticeLessonSection *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) SharedKeyboardPracticeLessonSection *startHere __attribute__((swift_name("startHere")));
+@property (class, readonly) SharedKeyboardPracticeLessonSection *followUp __attribute__((swift_name("followUp")));
+@property (class, readonly) SharedKeyboardPracticeLessonSection *advanced __attribute__((swift_name("advanced")));
++ (SharedKeyboardKotlinArray<SharedKeyboardPracticeLessonSection *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<SharedKeyboardPracticeLessonSection *> *entries __attribute__((swift_name("entries")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("PracticeLessonSetup")))
+@interface SharedKeyboardPracticeLessonSetup : SharedKeyboardBase
+- (instancetype)initWithSixSectionDial:(BOOL)sixSectionDial layoutType:(NSString *)layoutType inputMode:(NSString *)inputMode __attribute__((swift_name("init(sixSectionDial:layoutType:inputMode:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardPracticeLessonSetup *)doCopySixSectionDial:(BOOL)sixSectionDial layoutType:(NSString *)layoutType inputMode:(NSString *)inputMode __attribute__((swift_name("doCopy(sixSectionDial:layoutType:inputMode:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) NSString *inputMode __attribute__((swift_name("inputMode")));
+@property (readonly) NSString *layoutType __attribute__((swift_name("layoutType")));
+@property (readonly) BOOL sixSectionDial __attribute__((swift_name("sixSectionDial")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("PracticeLessons")))
+@interface SharedKeyboardPracticeLessons : SharedKeyboardBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)practiceLessons __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardPracticeLessons *shared __attribute__((swift_name("shared")));
+- (NSSet<NSString *> *)existingIdsStoredIds:(NSSet<NSString *> *)storedIds __attribute__((swift_name("existingIds(storedIds:)")));
+- (NSArray<SharedKeyboardPracticeLesson *> *)lessonsLanguage:(SharedKeyboardKeyboardLanguage *)language platform:(SharedKeyboardLearningPlatform *)platform __attribute__((swift_name("lessons(language:platform:)")));
+- (NSArray<SharedKeyboardQuickstartStep *> *)quickstartStepsLanguage:(SharedKeyboardKeyboardLanguage *)language platform:(SharedKeyboardLearningPlatform *)platform __attribute__((swift_name("quickstartSteps(language:platform:)")));
+- (NSArray<SharedKeyboardUtilitySwipe *> *)sixSectionSwipesLanguage:(SharedKeyboardKeyboardLanguage *)language __attribute__((swift_name("sixSectionSwipes(language:)")));
+@property (readonly) NSString *QUOTE_PRACTICE_ID __attribute__((swift_name("QUOTE_PRACTICE_ID")));
+@end
+
+__attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("PredictionDomain")))
 @interface SharedKeyboardPredictionDomain : SharedKeyboardKotlinEnum<SharedKeyboardPredictionDomain *>
 + (instancetype)alloc __attribute__((unavailable));
@@ -1271,6 +1399,21 @@ __attribute__((swift_name("PreviewBarFit")))
 @property (readonly) float highlightScale __attribute__((swift_name("highlightScale")));
 @property (readonly) float spacingScale __attribute__((swift_name("spacingScale")));
 @property (readonly) float textScale __attribute__((swift_name("textScale")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("QuickstartStep")))
+@interface SharedKeyboardQuickstartStep : SharedKeyboardBase
+- (instancetype)initWithId:(NSString *)id title:(NSString *)title summary:(NSString *)summary details:(NSString *)details tryNext:(NSString *)tryNext __attribute__((swift_name("init(id:title:summary:details:tryNext:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardQuickstartStep *)doCopyId:(NSString *)id title:(NSString *)title summary:(NSString *)summary details:(NSString *)details tryNext:(NSString *)tryNext __attribute__((swift_name("doCopy(id:title:summary:details:tryNext:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) NSString *details __attribute__((swift_name("details")));
+@property (readonly) NSString *id __attribute__((swift_name("id")));
+@property (readonly) NSString *summary __attribute__((swift_name("summary")));
+@property (readonly) NSString *title __attribute__((swift_name("title")));
+@property (readonly) NSString *tryNext __attribute__((swift_name("tryNext")));
 @end
 
 __attribute__((objc_subclassing_restricted))
@@ -1496,6 +1639,18 @@ __attribute__((swift_name("TextSizePreset.Companion")))
 + (instancetype)companion __attribute__((swift_name("init()")));
 @property (class, readonly, getter=shared) SharedKeyboardTextSizePresetCompanion *shared __attribute__((swift_name("shared")));
 - (SharedKeyboardTextSizePreset *)fromKeyKey:(NSString * _Nullable)key __attribute__((swift_name("fromKey(key:)")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("UtilitySwipe")))
+@interface SharedKeyboardUtilitySwipe : SharedKeyboardBase
+- (instancetype)initWithDirection:(NSString *)direction action:(NSString *)action __attribute__((swift_name("init(direction:action:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardUtilitySwipe *)doCopyDirection:(NSString *)direction action:(NSString *)action __attribute__((swift_name("doCopy(direction:action:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) NSString *action __attribute__((swift_name("action")));
+@property (readonly) NSString *direction __attribute__((swift_name("direction")));
 @end
 
 __attribute__((objc_subclassing_restricted))

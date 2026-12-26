@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.vatoo.erick.shared.LearningPlatform
+import com.vatoo.erick.shared.PracticeLessons
 import com.vatoo.erick.ui.theme.ERICKTheme
 import kotlinx.coroutines.launch
 
@@ -48,7 +50,12 @@ fun HelpScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val appLanguage = LocalAppLanguageKey.current
     val preferencesManager = androidx.compose.runtime.remember(context) { PreferencesManager(context) }
-    val quickstartSteps = androidx.compose.runtime.remember(appLanguage) { quickstartStepsForLanguage(appLanguage) }
+    val quickstartSteps = androidx.compose.runtime.remember(appLanguage) {
+        PracticeLessons.quickstartSteps(appLanguage.toKeyboardLanguage(), LearningPlatform.ANDROID)
+    }
+    val sixSectionSwipes = androidx.compose.runtime.remember(appLanguage) {
+        PracticeLessons.sixSectionSwipes(appLanguage.toKeyboardLanguage())
+    }
     val coroutineScope = rememberCoroutineScope()
     var expandedSections by rememberSaveable {
         mutableStateOf(setOf<HelpSectionId>(HelpSectionId.CHORDS, HelpSectionId.UTILITY))
@@ -161,28 +168,23 @@ fun HelpScreen(onBack: () -> Unit) {
 
             ExpandableHelpCard(
                 title = erickText(appLanguage, "Chord Mechanics"),
-                summary = erickText(appLanguage, "Left picks the row. Right picks the letter. Release both to type."),
+                summary = erickText(appLanguage, "Left picks the row. Right picks the letter. Let go of the right dial to type."),
                 expanded = expandedSections.contains(HelpSectionId.CHORDS),
                 onToggle = { toggleSection(HelpSectionId.CHORDS) }
             ) {
                 HelpBullet(erickText(appLanguage, "Move the left dial first to reveal a row."))
                 HelpBullet(erickText(appLanguage, "Move the right dial to the character you want."))
-                HelpBullet(erickText(appLanguage, "Release both dials to commit the chord."))
+                HelpBullet(erickText(appLanguage, "Let go of the right dial to type the letter."))
                 HelpBullet(erickText(appLanguage, "Watch the preview bar instead of trying to memorize every row."))
             }
 
             ExpandableHelpCard(
                 title = erickText(appLanguage, "6-Section Utility Wheel"),
-                summary = erickText(appLanguage, "N Symbols, NE Shift, SE Space, S Period, SW Enter, NW Backspace."),
+                summary = sixSectionSwipes.joinToString { "${it.direction}: ${it.action}" },
                 expanded = expandedSections.contains(HelpSectionId.UTILITY),
                 onToggle = { toggleSection(HelpSectionId.UTILITY) }
             ) {
-                HelpMappingRow("N", erickText(appLanguage, "Symbols"))
-                HelpMappingRow("NE", erickText(appLanguage, "Shift"))
-                HelpMappingRow("SE", erickText(appLanguage, "Space"))
-                HelpMappingRow("S", erickText(appLanguage, "Period"))
-                HelpMappingRow("SW", erickText(appLanguage, "Enter"))
-                HelpMappingRow("NW", erickText(appLanguage, "Backspace"))
+                sixSectionSwipes.forEach { HelpMappingRow(it.direction, it.action) }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     erickText(appLanguage, "In 8-section mode, the right dial exposes the full 8-direction utility wheel."),
@@ -193,13 +195,13 @@ fun HelpScreen(onBack: () -> Unit) {
 
             ExpandableHelpCard(
                 title = erickText(appLanguage, "Input Modes"),
-                summary = erickText(appLanguage, "Instant is fastest. Confirm is cautious. Assisted is the one-handed path."),
+                summary = erickText(appLanguage, "Quick Type is fastest. Steady Type is more deliberate. One-Handed locks the left-side row."),
                 expanded = expandedSections.contains(HelpSectionId.MODES),
                 onToggle = { toggleSection(HelpSectionId.MODES) }
             ) {
-                HelpBullet(erickText(appLanguage, "Instant commits as soon as both dials release."))
-                HelpBullet(erickText(appLanguage, "Confirm lets you preview before committing."))
-                HelpBullet(erickText(appLanguage, "Assisted keeps the left-side row locked so you can finish from the letter side."))
+                HelpBullet("${erickText(appLanguage, "Quick Type")}: ${erickText(appLanguage, "ERICK types the letter when you let go of the right dial. When you let go of the left dial first, ERICK types no letter.")}")
+                HelpBullet("${erickText(appLanguage, "Steady Type")}: ${erickText(appLanguage, "ERICK types one letter when you let go of one of the two dials. Before the next letter, both dials must be in the center.")}")
+                HelpBullet(erickText(appLanguage, "One-Handed locks the row of the left dial when you let go, so you can finish the letter with the right dial."))
             }
 
             ExpandableHelpCard(
@@ -327,7 +329,7 @@ private fun HelpMappingRow(direction: String, action: String) {
             text = direction,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.width(44.dp)
+            modifier = Modifier.width(120.dp)
         )
         Text(text = action, style = MaterialTheme.typography.bodyMedium)
     }

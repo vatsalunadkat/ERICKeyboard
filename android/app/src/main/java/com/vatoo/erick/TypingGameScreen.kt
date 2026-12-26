@@ -1,5 +1,6 @@
 package com.vatoo.erick
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -64,6 +65,8 @@ fun TypingGameScreen(onBack: () -> Unit) {
 
     val currentQuote = quotes[quoteOrder[currentQuoteIndex % quotes.size]]
     val focusRequester = remember { FocusRequester() }
+
+    BackHandler(onBack = onBack)
 
     fun restartSession() {
         currentQuoteIndex = 0

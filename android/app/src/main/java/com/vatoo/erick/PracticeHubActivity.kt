@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,7 +53,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,6 +69,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import com.vatoo.erick.shared.LearningPlatform
+import com.vatoo.erick.shared.LessonPause
+import com.vatoo.erick.shared.LessonSettings
+import com.vatoo.erick.shared.PracticeExercise
+import com.vatoo.erick.shared.PracticeLesson
+import com.vatoo.erick.shared.PracticeLessonSection
+import com.vatoo.erick.shared.PracticeLessonSetup
+import com.vatoo.erick.shared.PracticeLessons
 import com.vatoo.erick.ui.theme.ERICKTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -107,7 +115,9 @@ private fun PracticeHubScreen(
 ) {
     val appLanguage = LocalAppLanguageKey.current
     val keyboardLanguage by preferencesManager.keyboardLanguage.collectAsState(initial = PreferencesManager.LANGUAGE_ENGLISH)
-    val localizedLessons = remember(appLanguage) { practiceLessonsForLanguage(appLanguage) }
+    val localizedLessons = remember(appLanguage) {
+        PracticeLessons.lessons(appLanguage.toKeyboardLanguage(), LearningPlatform.ANDROID)
+    }
     val localizedSectionModels = remember(appLanguage) { practiceSectionModelsForLanguage(appLanguage) }
     var selectedLessonId by rememberSaveable { mutableStateOf<String?>(null) }
     var quotePracticeActive by rememberSaveable { mutableStateOf(false) }
@@ -137,7 +147,7 @@ private fun PracticeHubScreen(
             val lesson = localizedLessons.firstOrNull { it.id == selectedLessonId }
             if (lesson != null) {
                 val lessonIndex = localizedLessons.indexOfFirst { it.id == lesson.id }
-                if (lesson.id == QUOTE_PRACTICE_LESSON_ID && quotePracticeActive) {
+                if (lesson.id == PracticeLessons.QUOTE_PRACTICE_ID && quotePracticeActive) {
                     TypingGameScreen(onBack = { quotePracticeActive = false })
                     return
                 }
@@ -214,7 +224,7 @@ private fun PracticeHubScreen(
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        "${erickText(appLanguage, "Progress")}: ${completedLessons.size} ${erickText(appLanguage, "completed")} / ${attemptedLessons.size} ${erickText(appLanguage, "attempted")}",
+                        "${erickText(appLanguage, "Progress")}: ${PracticeLessons.existingIds(completedLessons).size} ${erickText(appLanguage, "completed")} / ${PracticeLessons.existingIds(attemptedLessons).size} ${erickText(appLanguage, "attempted")}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -229,7 +239,7 @@ private fun PracticeHubScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        erickText(appLanguage, "Start with the short 6-section lessons, then try the 8-section transition. Assisted and controller drills are follow-up paths."),
+                        erickText(appLanguage, "Start with the short 6-section lessons, then try the 8-section transition. One-Handed and Controller Drill are follow-up lessons."),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
@@ -319,6 +329,11 @@ private fun PracticeHubScreen(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
+                                    Text(
+                                        lesson.settingsNote,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
                                 IconButton(onClick = { infoLessonId = lesson.id }) {
                                     Icon(
@@ -381,12 +396,12 @@ private fun PracticeLessonDetailScreen(
     onMarkCompleted: suspend () -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val keyboardStatus = rememberKeyboardStatus(context)
     val lifecycleOwner = LocalLifecycleOwner.current
     val layoutType by preferencesManager.layoutType.collectAsState(initial = PreferencesManager.LAYOUT_LOGICAL)
     val inputMode by preferencesManager.inputMode.collectAsState(initial = PreferencesManager.INPUT_MODE_INSTANT)
     val sixSectionDial by preferencesManager.sixSectionDial.collectAsState(initial = false)
+    val storedLessonSettings by preferencesManager.lessonSettings.collectAsState(initial = null)
 
     var typedText by rememberSaveable(lesson.id) { mutableStateOf("") }
     var hasMarkedCompleted by rememberSaveable(lesson.id) { mutableStateOf(false) }
@@ -395,6 +410,9 @@ private fun PracticeLessonDetailScreen(
     var replayingCompletedLesson by rememberSaveable(lesson.id) { mutableStateOf(false) }
     var recentCompletionLabel by remember(lesson.id) { mutableStateOf<String?>(null) }
     var showInfoDialog by remember { mutableStateOf(false) }
+    var keptSettings by rememberSaveable(lesson.id) { mutableStateOf(false) }
+
+    BackHandler(onBack = onBack)
 
     if (showInfoDialog) {
         PracticeLessonInfoDialog(
@@ -417,9 +435,31 @@ private fun PracticeLessonDetailScreen(
         }
     }
 
+    DisposableEffect(lifecycleOwner, lesson.id) {
+        val setup = lesson.setup ?: return@DisposableEffect onDispose {}
+        val settingsScope = ErickApplication.lessonSettingsScope
+        var pause: LessonPause? = null
+        fun endLesson() {
+            settingsScope.launch { preferencesManager.endLessonSettings(lesson.id, setup) { pause = it } }
+        }
+        // A new observer also gets ON_START when the screen is already visible
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START ->
+                    settingsScope.launch { preferencesManager.startLessonSettings(lesson.id, setup) { pause } }
+                Lifecycle.Event.ON_STOP -> endLesson()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            endLesson()
+        }
+    }
+
     LaunchedEffect(lesson.id, isCompleted, startFromBeginning) {
         onMarkAttempted()
-        applyPracticeLessonSetup(preferencesManager, lesson.setup)
         keyboardStatus.refresh()
         val shouldReplayCompletedLesson = startFromBeginning && isCompleted
         replayingCompletedLesson = shouldReplayCompletedLesson
@@ -547,6 +587,7 @@ private fun PracticeLessonDetailScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    Text(lesson.settingsNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -628,8 +669,8 @@ private fun PracticeLessonDetailScreen(
                                 label = erickText(appLanguage, "Apply Setup"),
                                 emphasized = false,
                                 onClick = {
-                                    scope.launch {
-                                        applyPracticeLessonSetup(preferencesManager, lesson.setup)
+                                    ErickApplication.lessonSettingsScope.launch {
+                                        preferencesManager.applyLessonSettings(lesson.id, lessonSetup)
                                     }
                                 }
                             )
@@ -675,7 +716,29 @@ private fun PracticeLessonDetailScreen(
                             fontWeight = FontWeight.Bold,
                             color = CompletedLessonAccentColor
                         )
+                        val canKeepSettings = LessonSettings.canKeep(lesson.id, storedLessonSettings)
+                        if (keptSettings && !canKeepSettings) {
+                            Text(
+                                erickText(appLanguage, "These are your own settings now."),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = CompletedLessonAccentColor
+                            )
+                        }
                         val completionButtons = buildList {
+                            if (canKeepSettings) {
+                                add(
+                                    PracticeActionButton(
+                                        label = erickText(appLanguage, "Keep these settings"),
+                                        emphasized = false,
+                                        onClick = {
+                                            keptSettings = true
+                                            ErickApplication.lessonSettingsScope.launch {
+                                                preferencesManager.keepLessonSettings(lesson.id)
+                                            }
+                                        }
+                                    )
+                                )
+                            }
                             add(
                                 PracticeActionButton(
                                     label = erickText(appLanguage, "Replay Lesson"),
@@ -751,6 +814,7 @@ private fun PracticeLessonInfoDialog(
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
+                Text(lesson.settingsNote, style = MaterialTheme.typography.bodySmall)
                 lesson.instructions.forEach { instruction ->
                     Text("• $instruction", style = MaterialTheme.typography.bodySmall)
                 }
@@ -909,19 +973,6 @@ private fun rememberKeyboardStatus(context: Context): KeyboardStatusState {
     )
 }
 
-private suspend fun applyPracticeLessonSetup(
-    preferencesManager: PreferencesManager,
-    setup: PracticeLessonSetup?
-) {
-    if (setup == null) {
-        return
-    }
-
-    preferencesManager.setSixSectionDial(setup.sixSectionDial)
-    preferencesManager.setLayoutType(setup.layoutType)
-    preferencesManager.setInputMode(setup.inputMode)
-}
-
 private fun formatLessonSetup(setup: PracticeLessonSetup, languageKey: String): String {
     val dialLabel = if (setup.sixSectionDial) {
         erickText(languageKey, "6-section")
@@ -950,14 +1001,7 @@ private fun compactLessonSummary(lesson: PracticeLesson, languageKey: String): S
     val parts = mutableListOf<String>()
     lesson.recommendedStep?.let { parts.add("${erickText(languageKey, "Step")} $it") }
     parts.add("${lesson.exercises.size} ${erickText(languageKey, "parts")}")
-    val dialLabel = if (setup.sixSectionDial) erickText(languageKey, "6-section") else erickText(languageKey, "8-section")
-    val inputLabel = when (setup.inputMode) {
-        PreferencesManager.INPUT_MODE_CONFIRM -> erickText(languageKey, "Steady Type")
-        PreferencesManager.INPUT_MODE_ASSISTED -> erickText(languageKey, "One-Handed")
-        else -> erickText(languageKey, "Quick Type")
-    }
-    parts.add(dialLabel)
-    parts.add(inputLabel)
+    parts.add(formatLessonSetup(setup, languageKey))
     return parts.joinToString(" • ")
 }
 

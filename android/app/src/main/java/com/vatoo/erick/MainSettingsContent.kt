@@ -279,7 +279,7 @@ internal fun MainSettingsContent(
                     }
                 )
                 Text(
-                    text = t("Use 6 larger segments instead of 8. Larger targets improve accuracy but change the chord layout. Symbols are accessed via N single-swipe."),
+                    text = t("Use 6 larger segments instead of 8. Larger targets improve accuracy but change the chord layout. For Symbols, swipe up-left with the right dial."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
@@ -714,14 +714,14 @@ internal fun MainSettingsContent(
 
                 LayoutRadioOption(
                     title = t("Quick Type"),
-                    subtitle = t("Type at full speed. Characters appear as soon as you release either dial."),
+                    subtitle = t("ERICK types the letter when you let go of the right dial. When you let go of the left dial first, ERICK types no letter."),
                     selected = inputMode == PreferencesManager.INPUT_MODE_INSTANT,
                     enabled = true,
                     onClick = { scope.launch { preferencesManager.setInputMode(PreferencesManager.INPUT_MODE_INSTANT) } }
                 )
                 LayoutRadioOption(
                     title = t("Steady Type"),
-                    subtitle = t("Take your time. Characters appear only after both dials return to center."),
+                    subtitle = t("ERICK types one letter when you let go of one of the two dials. Before the next letter, both dials must be in the center."),
                     selected = inputMode == PreferencesManager.INPUT_MODE_CONFIRM,
                     enabled = true,
                     onClick = { scope.launch { preferencesManager.setInputMode(PreferencesManager.INPUT_MODE_CONFIRM) } }

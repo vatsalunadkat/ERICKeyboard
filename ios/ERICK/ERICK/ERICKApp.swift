@@ -14,6 +14,11 @@ struct ERICKApp: App {
     @AppStorage("keyboard_language", store: UserDefaults(suiteName: "group.com.vatoo.erick") ?? .standard)
     private var keyboardLanguage: String = "english"
 
+    init() {
+        // No lesson is open yet, so stored settings are left over from a lesson that the system stopped
+        LessonSettingsStore.restore()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

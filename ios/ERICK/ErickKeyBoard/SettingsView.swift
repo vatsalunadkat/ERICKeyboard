@@ -193,7 +193,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Toggle(t("6-Section Dial Mode"), isOn: $sixSectionDial)
                             .padding(.horizontal, 12).padding(.vertical, 4)
-                        Text(t("Use 6 larger segments instead of 8. Larger targets improve accuracy but change the chord layout. Symbols are accessed via N single-swipe."))
+                        Text(t("Use 6 larger segments instead of 8. Larger targets improve accuracy but change the chord layout. For Symbols, swipe up-left with the right dial."))
                             .font(.caption)
                             .foregroundColor(.secondary)
                             .padding(.horizontal, 12)
@@ -442,13 +442,13 @@ struct SettingsView: View {
 
                         InputModeRadioOption(
                             title: t("Quick Type"),
-                            description: t("Type at full speed. Characters appear as soon as you release either dial."),
+                            description: t("ERICK types the letter when you let go of the right dial. When you let go of the left dial first, ERICK types no letter."),
                             selected: inputMode == "instant",
                             action: { inputMode = "instant" }
                         )
                         InputModeRadioOption(
                             title: t("Steady Type"),
-                            description: t("Take your time. Characters appear only after both dials return to center."),
+                            description: t("ERICK types one letter when you let go of one of the two dials. Before the next letter, both dials must be in the center."),
                             selected: inputMode == "confirm",
                             action: { inputMode = "confirm" }
                         )

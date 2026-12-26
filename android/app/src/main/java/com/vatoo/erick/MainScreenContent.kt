@@ -63,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.vatoo.erick.shared.LearningPlatform
+import com.vatoo.erick.shared.PracticeLessons
 import kotlinx.coroutines.launch
 
 @Composable
@@ -84,7 +86,9 @@ fun MainScreen(
     val onboardingCompleted by preferencesManager.onboardingCompleted.collectAsState(initial = null)
     val onboardingDismissed by preferencesManager.onboardingDismissed.collectAsState(initial = null)
     val onboardingStep by preferencesManager.onboardingStep.collectAsState(initial = 0)
-    val quickstartSteps = remember(appLanguage) { quickstartStepsForLanguage(appLanguage) }
+    val quickstartSteps = remember(appLanguage) {
+        PracticeLessons.quickstartSteps(appLanguage.toKeyboardLanguage(), LearningPlatform.ANDROID)
+    }
     val quickstartIndex = onboardingStep.coerceIn(0, quickstartSteps.lastIndex)
     val coroutineScope = rememberCoroutineScope()
     var text by remember { mutableStateOf("") }

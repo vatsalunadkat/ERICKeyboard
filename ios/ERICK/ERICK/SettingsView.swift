@@ -57,7 +57,7 @@ struct SettingsView: View {
 
             Section(
                 header: Text(erickText("Dial Mode", languageKey: keyboardLanguage)),
-                footer: Text(erickText("Use 6 larger segments instead of 8. Larger targets improve accuracy but change the chord layout. Symbols are accessed via N single-swipe.", languageKey: keyboardLanguage))
+                footer: Text(erickText("Use 6 larger segments instead of 8. Larger targets improve accuracy but change the chord layout. For Symbols, swipe up-left with the right dial.", languageKey: keyboardLanguage))
             ) {
                 Toggle(erickText("6-Section Dial Mode", languageKey: keyboardLanguage), isOn: $sixSectionDial)
             }
@@ -234,7 +234,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(erickText("Quick Type", languageKey: keyboardLanguage))
                                 .foregroundColor(.primary)
-                            Text(erickText("Type at full speed. Characters appear as soon as you release either dial.", languageKey: keyboardLanguage))
+                            Text(erickText("ERICK types the letter when you let go of the right dial. When you let go of the left dial first, ERICK types no letter.", languageKey: keyboardLanguage))
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
@@ -251,7 +251,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(erickText("Steady Type", languageKey: keyboardLanguage))
                                 .foregroundColor(.primary)
-                            Text(erickText("Take your time. Characters appear only after both dials return to center.", languageKey: keyboardLanguage))
+                            Text(erickText("ERICK types one letter when you let go of one of the two dials. Before the next letter, both dials must be in the center.", languageKey: keyboardLanguage))
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }

@@ -53,15 +53,25 @@ It can also help everyday users who want larger touch targets, controller suppor
 ### Quickstart and Practice
 
 - The host app now treats **Quickstart** and **Practice Lessons** as the main learning path, with optional help shown only when you ask for it.
-- The host app now offers a **Quickstart** that teaches the two-dial model, utility swipes, assisted typing, and controller typing.
+- The host app now offers a **Quickstart** that teaches the two-dial model, utility swipes, the input modes with One-Handed, the text and dial sizes, and controller typing. It also names lessons to try next.
 - The quickstart opens automatically only on the first launch of the host app, then stays out of the way on later launches.
 - After that first launch, use **How to Type** to open **Replay Quickstart**, which appears above the **Practice Lessons** button.
 - The quickstart keeps its action buttons readable on smaller screens and with larger accessibility text sizes.
-- The new **Practice Lessons** hub includes drills for 8-section basics, 6-section basics, utility swipes, one-handed assisted typing, controller typing, and quote practice.
-- Opening a lesson now applies the recommended keyboard preset for that lesson, including dial mode, layout, and input mode.
+- The **Practice Lessons** hub has a recommended order. Each lesson has one goal and a few short drills:
+  1. **First Letters** - two short words, with 6 sections
+  2. **Utility Swipes** - the space and the period
+  3. **Numbers**
+  4. **Symbols**
+  5. **8-Section Transition** - the words of the first lesson, with 8 sections
+- After these, **One-Handed** and **Controller Drill** are follow-up lessons, and **Quote Practice** is the advanced step.
+- Before you start, each lesson shows its dial mode, layout and input mode, and why it uses them. Opening the lesson applies these settings.
+- When you leave a lesson or the app, your own settings come back. When you return to the lesson, its settings come back too. If the system closes the app during a lesson, your settings come back the next time you open ERICK.
+- A setting that you change yourself during a lesson stays as you set it, also when you change it behind the gear and go back to the lesson. **Apply Setup** brings the settings of the lesson back.
+- ERICK cannot see that you want a setting of the lesson for yourself when you change it to another value and then back. Your old value then comes back at the end of the lesson. To keep the settings of the lesson, use **Keep these settings**.
+- When a lesson is complete, **Keep these settings** makes the settings of the lesson your own. The button is not there when your settings are already the same.
+- **Quote Practice** uses your own settings.
 - Practice lessons now keep the default screen compact and move the longer explanation behind the question-mark help action.
-- Each guided lesson now covers the basics in sequence: letters first, then numbers, then punctuation or symbols.
-- Lesson actions now appear only when they are useful, such as when ERICK is not active yet or the lesson preset needs to be reapplied.
+- Lesson actions now appear only when they are useful, such as when ERICK is not active yet or a setting is different from the one of the lesson.
 - Guided lessons include compact **Previous Part** and **Next Part** arrow controls plus **Previous Lesson**. **Next Lesson** appears after the current lesson is complete.
 - Completed lessons are highlighted as complete in the hub and reopen with **Replay Lesson** instead of **Resume Lesson**.
 - On Android, the lesson can open the keyboard picker directly. On iOS, the lesson can focus the practice field and open Settings, but you still use the globe key to switch to ERICK because iOS does not allow apps to change the active keyboard directly.
@@ -71,12 +81,12 @@ It can also help everyday users who want larger touch targets, controller suppor
 
 1. Open **Practice Lessons** from the host app.
 2. Pick the lesson that matches the skill you want to practice.
-3. Check the compact lesson header to see the current part and the preset that was applied.
+3. Check the lesson header to see the current part and the settings that the lesson uses.
 4. Tap the question-mark help action if you want the full lesson explanation or success hint.
-5. Use the contextual lesson actions only if you need to switch back to ERICK, focus the practice field, or reapply the preset.
-6. Complete each drill in order. Guided lessons now move from letters to numbers and then to punctuation or symbols.
+5. Use the contextual lesson actions only if you need to switch back to ERICK, focus the practice field, or go back to the settings of the lesson with **Apply Setup**.
+6. Complete each drill in order.
 7. Use **Previous Part** and **Next Part** within a lesson, or **Previous Lesson** and **Next Lesson** to move across the learning path.
-8. When a lesson is complete, use **Replay Lesson** to run it again or launch **Quote Practice** when the guided drills feel easy enough for freeform typing.
+8. When a lesson is complete, use **Replay Lesson** to run it again, **Keep these settings** to go on typing with its settings, or launch **Quote Practice** when the guided drills feel easy enough for freeform typing.
 
 ## What You See on Screen
 
@@ -96,9 +106,9 @@ When the emoji keyboard, the number pad or the phrase wheel is open, the top row
 
 Typing is based on a simple pattern:
 
-1. **Swipe one dial** in one of 8 directions (N, NE, E, SE, S, SW, W, NW) to choose a character group. In 6-section mode, 6 directions are used (N, NE, SE, S, SW, NW).
+1. **Swipe one dial** in one of 8 directions (N, NE, E, SE, S, SW, W, NW) to choose a character group. In 6-section mode there are 6 directions: up-left, up-right, right, down-right, down-left and left.
 2. **Swipe the other dial** in a direction to choose a specific character inside that group.
-3. **Release both dials** - the character is typed.
+3. **Release the dials** - the character is typed. In Quick Type, let go of the second dial first: see [Input Modes](#input-modes).
 
 This means every letter uses the same two-movement interaction instead of asking you to reach for different-sized keys in different places.
 
@@ -149,7 +159,7 @@ Some actions use only one dial while the other stays at center:
 
 ### Accelerating Backspace
 
-Holding the backspace direction (W in 8-section, NW in 6-section) provides progressively faster deletion:
+Holding the backspace direction (W with 8 sections, left with 6 sections) provides progressively faster deletion:
 
 | Hold Duration | Behavior |
 |---|---|
@@ -351,7 +361,7 @@ The standard mode with **8 directions** (N, NE, E, SE, S, SW, W, NW), each spann
 
 ### 6-Section
 
-An optional mode with **6 directions** (N, NE, SE, S, SW, NW — no E or W), each spanning **60°**. The wider segments can be easier to target, especially for users with reduced dexterity.
+An optional mode with **6 directions** (up-left, up-right, right, down-right, down-left and left; not straight up or down), each spanning **60°**. The wider segments can be easier to target, especially for users with reduced dexterity.
 
 **Key differences in 6-section mode:**
 
@@ -360,28 +370,28 @@ An optional mode with **6 directions** (N, NE, SE, S, SW, NW — no E or W), eac
 | Directions | 8 (45° each) | 6 (60° each) |
 | Chord positions | 64 | 36 |
 | Normal mode characters | 26 letters + 10 digits + symbols | 26 letters + 10 digits |
-| Symbols mode | Not available | N single-swipe toggles Symbols |
+| Symbols mode | Not available | Up-left single-swipe toggles Symbols |
 | Custom layouts | Available | Not available: ERICK types the Logical layout until you go back to 8 sections |
 | Left dial rings | 3 inner rings | 2 inner rings |
-| Shift toggle | SW single-swipe | NE single-swipe |
-| Enter | S single-swipe | SW single-swipe |
-| Backspace | W single-swipe | NW single-swipe |
-| Space | E single-swipe | SE single-swipe |
-| Period | SE single-swipe | S single-swipe |
+| Shift toggle | SW single-swipe | Up-right single-swipe |
+| Enter | S single-swipe | Down-left single-swipe |
+| Backspace | W single-swipe | Left single-swipe |
+| Space | E single-swipe | Right single-swipe |
+| Period | SE single-swipe | Down-right single-swipe |
 | Caps Lock | NW single-swipe | Not available (use Symbols instead) |
 
 **6-Section Single-Direction Actions:**
 
 | Direction | Function |
 |---|---|
-| **N** | Toggle SYMBOLS mode |
-| **NE** | Toggle SHIFT |
-| **SE** | SPACE |
-| **S** | Type `.` (period) |
-| **SW** | ENTER |
-| **NW** | BACKSPACE |
+| **Up-left** | Toggle SYMBOLS mode |
+| **Up-right** | Toggle SHIFT |
+| **Right** | SPACE |
+| **Down-right** | Type `.` (period) |
+| **Down-left** | ENTER |
+| **Left** | BACKSPACE |
 
-**Symbols Mode** (6-section only): When enabled, the dials show punctuation, brackets, math operators, and other special characters instead of letters. Swipe N again to return to normal typing. Shift works within Symbols mode to access Unicode currency, math, and arrow characters.
+**Symbols Mode** (6-section only): When enabled, the dials show punctuation, brackets, math operators, and other special characters instead of letters. Swipe up-left again to return to normal typing. Shift works within Symbols mode to access Unicode currency, math, and arrow characters.
 
 ---
 
@@ -395,11 +405,11 @@ It also includes **Double-Space for Period**, which is on by default. Swipe Spac
 
 ### Quick Type (Default)
 
-The fastest mode. A character is typed as soon as **either dial is released** after forming a chord. Recommended for most users.
+The fastest mode. The character is typed when you **let go of the right dial**, while you still hold the left one. If you let go of the left dial first, no letter is typed. With **Left-Handed Mode**, the dials change places. Recommended for most users.
 
 ### Steady Type
 
-A more deliberate mode. Both dials must **return to center** before the chord fires. This gives you time to verify your selection before committing, reducing accidental inputs. Useful for:
+A more deliberate mode. ERICK types one letter when you **let go of one of the two dials**, and it does not matter which one. Before the next letter, both dials must be **in the center**, so a dial that you still hold cannot type a second letter. Useful for:
 
 - users who are still learning the chord system
 - situations where accuracy matters more than speed
@@ -411,9 +421,9 @@ Designed for single-hand typing:
 1. Swipe the left dial to a direction - it **locks** in that direction when you release.
 2. Swipe the right dial - the chord is formed using the locked left direction plus the right direction.
 3. Characters are typed each time you release the right dial.
-4. To change the locked direction, swipe the left dial again.
+4. After each letter the lock is gone. Swipe the left dial again for the next letter.
 
-This allows typing with a single thumb by locking the left direction and repeatedly swiping the right dial.
+This allows typing with a single thumb, because you never need both dials at the same time.
 
 ---
 
@@ -757,7 +767,7 @@ If you choose a background image, ERICK keeps a small copy of that one photo on 
 
 ### Backspace deletes too much
 
-- Accelerating backspace kicks in after holding for 300 ms. For single-character deletion, perform a quick swipe-and-release in the W direction.
+- Accelerating backspace kicks in after holding for 300 ms. For single-character deletion, swipe to the left and let go quickly.
 - The `⌫` buttons of the emoji keyboard and the number pad use the same hold timing.
 
 ### One-Handed mode feels unusual

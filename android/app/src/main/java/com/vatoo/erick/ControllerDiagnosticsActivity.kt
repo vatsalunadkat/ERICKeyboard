@@ -388,7 +388,7 @@ private fun ControllerDiagnosticsScreen(
                         "${t("Effective sides")}: ${effectiveSidesLabel(leftHandedMode, appLanguage)}",
                         style = MaterialTheme.typography.bodyMedium
                     )
-                    Text("${t("Assisted lock")}: ${localizedDirection(lockedLeftDirection, appLanguage)}", style = MaterialTheme.typography.bodyMedium)
+                    Text("${t("One-Handed lock")}: ${localizedDirection(lockedLeftDirection, appLanguage)}", style = MaterialTheme.typography.bodyMedium)
                 }
             }
 

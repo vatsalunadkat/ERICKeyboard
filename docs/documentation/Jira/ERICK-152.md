@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | In Progress |
 | **Type** | Story |
 | **Priority** | High |
 | **Story Points** | 8 |
@@ -110,10 +110,10 @@ If local progress counters are helpful, they can be added only if they remain li
 
 ## Acceptance Criteria
 
-- [ ] The practice hub exposes a clear recommended lesson order instead of a flat undifferentiated list
-- [ ] The recommended route matches the guidance shown in quickstart and help instead of contradicting it
-- [ ] Current broad drills are split into shorter progressive lessons with one main objective each
-- [ ] Each lesson clearly states the dial mode, layout, and input mode it applies
-- [ ] Assisted and controller users still have dedicated follow-up paths instead of being forced through a touch-only route
-- [ ] `Quote Practice` remains available as the advanced freeform mode
-- [ ] Android learning surfaces are updated first and any iOS mirrored learning copy stays aligned
+- [x] The practice hub exposes a clear recommended lesson order instead of a flat undifferentiated list
+- [x] The recommended route matches the guidance shown in quickstart and help instead of contradicting it
+- [x] Current broad drills are split into shorter progressive lessons with one main objective each
+- [x] Each lesson clearly states the dial mode, layout, and input mode it applies
+- [x] Assisted and controller users still have dedicated follow-up paths instead of being forced through a touch-only route
+- [x] `Quote Practice` remains available as the advanced freeform mode
+- [x] Android learning surfaces are updated first and any iOS mirrored learning copy stays aligned

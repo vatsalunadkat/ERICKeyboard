@@ -1,4 +1,5 @@
 import SwiftUI
+import SharedKeyboard
 
 struct QuickstartView: View {
     @Environment(\.erickLanguageKey) private var keyboardLanguage
@@ -7,15 +8,15 @@ struct QuickstartView: View {
     let onSkip: () -> Void
     @State private var showDetails = false
 
-    private var quickstartSteps: [QuickstartStepData] {
-        erickQuickstartSteps(for: keyboardLanguage)
+    private var quickstartSteps: [QuickstartStep] {
+        PracticeLessons.shared.quickstartSteps(language: sharedKeyboardLanguage(for: keyboardLanguage), platform: .ios)
     }
 
     private var boundedStep: Int {
         min(max(currentStep, 0), quickstartSteps.count - 1)
     }
 
-    private var step: QuickstartStepData {
+    private var step: QuickstartStep {
         quickstartSteps[boundedStep]
     }
 
@@ -130,10 +131,11 @@ struct PracticeHubView: View {
     @AppStorage(LearningProgressStore.attemptedLessonsKey) private var attemptedLessonsRaw = ""
     @AppStorage(LearningProgressStore.completedLessonsKey) private var completedLessonsRaw = ""
     @AppStorage("keyboard_language", store: erickAppGroupDefaults) private var keyboardLanguage = "english"
-    @State private var infoLesson: PracticeLessonData?
+    @State private var infoLesson: PracticeLesson?
+    @State private var openedRecommendedLesson: PracticeLesson?
 
-    private var lessons: [PracticeLessonData] {
-        erickPracticeLessons(for: keyboardLanguage)
+    private var lessons: [PracticeLesson] {
+        PracticeLessons.shared.lessons(language: sharedKeyboardLanguage(for: keyboardLanguage), platform: .ios)
     }
 
     private var attemptedLessons: Set<String> {
@@ -144,7 +146,7 @@ struct PracticeHubView: View {
         LearningProgressStore.decodeSet(completedLessonsRaw)
     }
 
-    private var nextRecommendedLesson: PracticeLessonData? {
+    private var nextRecommendedLesson: PracticeLesson? {
         lessons.first { lesson in
             lesson.recommendedStep != nil && !completedLessons.contains(lesson.id)
         }
@@ -159,7 +161,7 @@ struct PracticeHubView: View {
                         .fontWeight(.bold)
                     Text(erickText("ERICK applies the lesson setup for you so you can focus on one drill at a time.", languageKey: keyboardLanguage))
                         .foregroundColor(.secondary)
-                    Text("\(erickText("Progress", languageKey: keyboardLanguage)): \(completedLessons.count) \(erickText("completed", languageKey: keyboardLanguage)) / \(attemptedLessons.count) \(erickText("attempted", languageKey: keyboardLanguage))")
+                    Text("\(erickText("Progress", languageKey: keyboardLanguage)): \(PracticeLessons.shared.existingIds(storedIds: completedLessons).count) \(erickText("completed", languageKey: keyboardLanguage)) / \(PracticeLessons.shared.existingIds(storedIds: attemptedLessons).count) \(erickText("attempted", languageKey: keyboardLanguage))")
                         .font(.footnote)
                         .foregroundColor(.secondary)
                 }
@@ -172,17 +174,15 @@ struct PracticeHubView: View {
                     Text(erickText("Recommended route", languageKey: keyboardLanguage))
                         .font(.headline)
                         .fontWeight(.bold)
-                    Text(erickText("Start with the short 6-section lessons, then try the 8-section transition. Assisted and controller drills are follow-up paths.", languageKey: keyboardLanguage))
+                    Text(erickText("Start with the short 6-section lessons, then try the 8-section transition. One-Handed and Controller Drill are follow-up lessons.", languageKey: keyboardLanguage))
                         .font(.subheadline)
                     if let nextRecommendedLesson {
-                        Text("\(erickText("Next recommended lesson", languageKey: keyboardLanguage)): \(erickText("Step", languageKey: keyboardLanguage)) \(nextRecommendedLesson.recommendedStep ?? 0) - \(nextRecommendedLesson.title)")
+                        Text("\(erickText("Next recommended lesson", languageKey: keyboardLanguage)): \(erickText("Step", languageKey: keyboardLanguage)) \(nextRecommendedLesson.recommendedStep?.intValue ?? 0) - \(nextRecommendedLesson.title)")
                             .font(.caption)
                             .foregroundColor(.secondary)
-                        NavigationLink {
-                            PracticeLessonView(
-                                lesson: nextRecommendedLesson,
-                                startFromBeginning: false
-                            )
+                        // Not a link: it would go away with this branch when the user completes the last lesson of the route
+                        Button {
+                            openedRecommendedLesson = nextRecommendedLesson
                         } label: {
                             Text(erickText("Open Recommended Lesson", languageKey: keyboardLanguage))
                                 .font(.headline)
@@ -250,6 +250,9 @@ struct PracticeHubView: View {
                                                     .font(.caption)
                                                     .foregroundColor(.secondary)
                                             }
+                                            Text(lesson.settingsNote)
+                                                .font(.caption)
+                                                .foregroundColor(.secondary)
                                         }
                                         Spacer()
                                         Button {
@@ -297,6 +300,9 @@ struct PracticeHubView: View {
         }
         .navigationTitle(erickText("Practice Lessons", languageKey: keyboardLanguage))
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $openedRecommendedLesson) { lesson in
+            PracticeLessonView(lesson: lesson, startFromBeginning: false)
+        }
         .sheet(item: $infoLesson) { lesson in
             LessonHelpSheet(
                 lesson: lesson,
@@ -329,7 +335,7 @@ struct PracticeHubView: View {
         return Color(uiColor: .secondarySystemBackground)
     }
 
-    private func primaryActionLabel(for lesson: PracticeLessonData, isNextRecommended: Bool, languageKey: String) -> String {
+    private func primaryActionLabel(for lesson: PracticeLesson, isNextRecommended: Bool, languageKey: String) -> String {
         let lessonId = lesson.id
         if completedLessons.contains(lessonId) {
             return erickText("Replay Lesson", languageKey: languageKey)
@@ -347,8 +353,30 @@ struct PracticeHubView: View {
     }
 }
 
+/// Keeps its lesson for as long as it is open. The screen that opened it can offer another lesson in the meantime,
+/// because the user completed this one, and SwiftUI then makes this view again with that lesson.
 struct PracticeLessonView: View {
-    let lesson: PracticeLessonData
+    @Environment(\.erickLanguageKey) private var keyboardLanguage
+    @State private var lesson: PracticeLesson
+    @State private var startFromBeginning: Bool
+
+    init(lesson: PracticeLesson, startFromBeginning: Bool) {
+        _lesson = State(initialValue: lesson)
+        _startFromBeginning = State(initialValue: startFromBeginning)
+    }
+
+    var body: some View {
+        // The user can change the language behind the gear, so the texts come from the list and not from the kept lesson
+        let lessons = PracticeLessons.shared.lessons(language: sharedKeyboardLanguage(for: keyboardLanguage), platform: .ios)
+        PracticeLessonContent(
+            lesson: lessons.first { $0.id == lesson.id } ?? lesson,
+            startFromBeginning: startFromBeginning
+        )
+    }
+}
+
+private struct PracticeLessonContent: View {
+    let lesson: PracticeLesson
     let startFromBeginning: Bool
 
     @Environment(\.erickLanguageKey) private var keyboardLanguage
@@ -359,6 +387,7 @@ struct PracticeLessonView: View {
     @AppStorage("layout_type", store: erickAppGroupDefaults) private var layoutType = "logical"
     @AppStorage("input_mode", store: erickAppGroupDefaults) private var inputMode = "instant"
     @AppStorage("six_section_dial", store: erickAppGroupDefaults) private var sixSectionDial = false
+    @AppStorage(LessonSettingsStore.storedKey, store: erickAppGroupDefaults) private var storedLessonSettings: String?
 
     @State private var typedText = ""
     @State private var currentExerciseIndex = 0
@@ -367,6 +396,11 @@ struct PracticeLessonView: View {
     @State private var replayingCompletedLesson = false
     @State private var isKeyboardActuallyEnabled = false
     @State private var showHelpSheet = false
+    @State private var keptSettings = false
+    /// The lesson stays in memory under a screen that it opened, and gets the scene changes there too.
+    @State private var isOnScreen = false
+    @State private var isPaused = false
+    @State private var pause: LessonPause?
     @FocusState private var practiceFieldFocused: Bool
 
     private var isCompleted: Bool {
@@ -384,7 +418,7 @@ struct PracticeLessonView: View {
         hasEnabledKeyboard || isKeyboardActuallyEnabled
     }
 
-    private var currentExercise: PracticeExerciseData? {
+    private var currentExercise: PracticeExercise? {
         guard lesson.exercises.indices.contains(currentExerciseIndex) else { return nil }
         return lesson.exercises[currentExerciseIndex]
     }
@@ -394,17 +428,17 @@ struct PracticeLessonView: View {
         return setup.sixSectionDial == sixSectionDial && setup.layoutType == layoutType && setup.inputMode == inputMode
     }
 
-    private var localizedLessons: [PracticeLessonData] {
-        erickPracticeLessons(for: keyboardLanguage)
+    private var localizedLessons: [PracticeLesson] {
+        PracticeLessons.shared.lessons(language: sharedKeyboardLanguage(for: keyboardLanguage), platform: .ios)
     }
 
-    private var previousLesson: PracticeLessonData? {
+    private var previousLesson: PracticeLesson? {
         let currentIndex = localizedLessons.firstIndex { $0.id == lesson.id } ?? 0
         guard currentIndex > 0 else { return nil }
         return localizedLessons[currentIndex - 1]
     }
 
-    private var nextLesson: PracticeLessonData? {
+    private var nextLesson: PracticeLesson? {
         let currentIndex = localizedLessons.firstIndex { $0.id == lesson.id } ?? 0
         guard currentIndex < localizedLessons.count - 1 else { return nil }
         return localizedLessons[currentIndex + 1]
@@ -432,7 +466,8 @@ struct PracticeLessonView: View {
         if !lessonIsFinished && !setupMatchesLesson {
             actions.append(
                 LessonAction(id: "apply-setup", title: erickText("Apply Setup", languageKey: keyboardLanguage), prominent: false) {
-                    applyLessonSetup()
+                    LessonSettingsStore.apply(lesson)
+                    keptSettings = false
                 }
             )
         }
@@ -464,6 +499,9 @@ struct PracticeLessonView: View {
                             .font(.footnote)
                             .foregroundColor(.secondary)
                     }
+                    Text(lesson.settingsNote)
+                        .font(.footnote)
+                        .foregroundColor(.secondary)
                 }
                 .padding()
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -474,7 +512,7 @@ struct PracticeLessonView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(erickText("Advanced Freeform Mode", languageKey: keyboardLanguage))
                             .font(.headline)
-                        Text(erickText("Launch the quote practice screen when you want a longer freeform session with the current lesson preset.", languageKey: keyboardLanguage))
+                        Text(erickText("Launch longer freeform quote practice when you are ready.", languageKey: keyboardLanguage))
                             .foregroundColor(.secondary)
 
                         NavigationLink {
@@ -557,6 +595,19 @@ struct PracticeLessonView: View {
                         Text(erickText("Lesson complete", languageKey: keyboardLanguage))
                             .font(.headline)
                             .foregroundColor(.green)
+                        if LessonSettings.shared.canKeep(lessonId: lesson.id, stored: storedLessonSettings) {
+                            Button {
+                                LessonSettingsStore.keep(lesson)
+                                keptSettings = true
+                            } label: {
+                                lessonActionLabel(erickText("Keep these settings", languageKey: keyboardLanguage), fillWidth: true)
+                            }
+                            .buttonStyle(.bordered)
+                        } else if keptSettings {
+                            Text(erickText("These are your own settings now.", languageKey: keyboardLanguage))
+                                .font(.subheadline)
+                                .foregroundColor(.green)
+                        }
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: 12) {
                                 Button(action: resetLessonProgress) {
@@ -649,10 +700,22 @@ struct PracticeLessonView: View {
         }
         .onAppear {
             markAttempted()
-            applyLessonSetup()
+            isOnScreen = true
+            startLessonSettings()
             checkKeyboardStatus()
             if startFromBeginning {
                 resetLessonProgress()
+            }
+        }
+        .onDisappear {
+            isOnScreen = false
+            endLessonSettings()
+        }
+        // The user starts to swipe back and stays: iOS shows the lesson below for a moment, and its end gives the
+        // user's settings back while this lesson is still on the screen.
+        .onChange(of: storedLessonSettings) { stored in
+            if stored == nil && isOnScreen && !isPaused && !keptSettings {
+                startLessonSettings()
             }
         }
         .onChange(of: typedText) { newValue in
@@ -683,7 +746,25 @@ struct PracticeLessonView: View {
             if newPhase == .active {
                 checkKeyboardStatus()
             }
+            guard isOnScreen else { return }
+            if newPhase == .active && isPaused {
+                startLessonSettings()
+            } else if newPhase == .background {
+                endLessonSettings()
+            }
         }
+    }
+
+    private func startLessonSettings() {
+        LessonSettingsStore.start(lesson, pause: pause)
+        isPaused = false
+    }
+
+    /// Only the first end counts: at a second one, the settings are the user's already.
+    private func endLessonSettings() {
+        guard !isPaused else { return }
+        pause = LessonSettingsStore.end(lesson)
+        isPaused = true
     }
 
     private func markAttempted() {
@@ -701,13 +782,6 @@ struct PracticeLessonView: View {
         completed.insert(lesson.id)
         completedLessonsRaw = LearningProgressStore.encodeSet(completed)
         replayingCompletedLesson = false
-    }
-
-    private func applyLessonSetup() {
-        guard let setup = lesson.setup else { return }
-        sixSectionDial = setup.sixSectionDial
-        layoutType = setup.layoutType
-        inputMode = setup.inputMode
     }
 
     private func resetLessonProgress() {
@@ -737,7 +811,7 @@ struct PracticeLessonView: View {
 
 }
 
-private func formatLessonSetup(_ setup: PracticeLessonSetupData, languageKey: String) -> String {
+private func formatLessonSetup(_ setup: PracticeLessonSetup, languageKey: String) -> String {
     let dialLabel = setup.sixSectionDial ? erickText("6-section", languageKey: languageKey) : erickText("8-section", languageKey: languageKey)
     let layoutLabel: String
     switch setup.layoutType {
@@ -764,7 +838,7 @@ private func formatLessonSetup(_ setup: PracticeLessonSetupData, languageKey: St
 
 private struct LessonHelpSheet: View {
     @Environment(\.erickLanguageKey) private var keyboardLanguage
-    let lesson: PracticeLessonData
+    let lesson: PracticeLesson
     let setupSummary: String?
 
     var body: some View {
@@ -782,6 +856,8 @@ private struct LessonHelpSheet: View {
                         Text("\(erickText("Why this setup", languageKey: keyboardLanguage)): \(lesson.setupReason)")
                             .font(.subheadline)
                     }
+                    Text(lesson.settingsNote)
+                        .font(.subheadline)
                     ForEach(Array(lesson.instructions.enumerated()), id: \.offset) { _, instruction in
                         Text("• \(instruction)")
                             .font(.subheadline)
@@ -917,7 +993,7 @@ private struct LessonActionButton: View {
     }
 }
 
-private func compactLessonSummary(_ lesson: PracticeLessonData, languageKey: String) -> String {
+private func compactLessonSummary(_ lesson: PracticeLesson, languageKey: String) -> String {
     if lesson.isFreeform {
         return erickText("Freeform quote practice", languageKey: languageKey)
     }
@@ -931,23 +1007,11 @@ private func compactLessonSummary(_ lesson: PracticeLessonData, languageKey: Str
         parts.append("\(erickText("Step", languageKey: languageKey)) \(recommendedStep)")
     }
     parts.append("\(lesson.exercises.count) \(erickText("parts", languageKey: languageKey))")
-    let dialLabel = setup.sixSectionDial ? erickText("6-section", languageKey: languageKey) : erickText("8-section", languageKey: languageKey)
-    let inputLabel: String
-    switch setup.inputMode {
-    case "confirm":
-        inputLabel = erickText("Steady Type", languageKey: languageKey)
-    case "assisted":
-        inputLabel = erickText("One-Handed", languageKey: languageKey)
-    default:
-        inputLabel = erickText("Quick Type", languageKey: languageKey)
-    }
-
-    parts.append(dialLabel)
-    parts.append(inputLabel)
+    parts.append(formatLessonSetup(setup, languageKey: languageKey))
     return parts.joined(separator: " • ")
 }
 
-private func lessonHeaderLabel(lesson: PracticeLessonData, currentExerciseIndex: Int, languageKey: String) -> String {
+private func lessonHeaderLabel(lesson: PracticeLesson, currentExerciseIndex: Int, languageKey: String) -> String {
     if lesson.isFreeform {
         return erickText("Advanced practice", languageKey: languageKey)
     }
@@ -958,12 +1022,12 @@ private func lessonHeaderLabel(lesson: PracticeLessonData, currentExerciseIndex:
 }
 
 private struct PracticeSectionModel: Identifiable {
-    let id: PracticeLessonSectionData
-    let section: PracticeLessonSectionData
+    let id: PracticeLessonSection
+    let section: PracticeLessonSection
     let title: String
     let summary: String
 
-    init(section: PracticeLessonSectionData, title: String, summary: String) {
+    init(section: PracticeLessonSection, title: String, summary: String) {
         self.id = section
         self.section = section
         self.title = title
@@ -1018,7 +1082,7 @@ private func keyboardLanguageSelfDisplayName(_ keyboardLanguage: String) -> Stri
 
 private func nextIncompleteExerciseIndex(
     currentIndex: Int,
-    exercises: [PracticeExerciseData],
+    exercises: [PracticeExercise],
     completedExerciseIds: Set<String>
 ) -> Int {
     if currentIndex < exercises.count - 1 {
