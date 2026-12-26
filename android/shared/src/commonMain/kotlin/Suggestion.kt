@@ -35,6 +35,30 @@ internal fun suggestionFor(typed: String, text: String): Suggestion {
     }
 }
 
+/**
+ * Gives [word] the capitals of the letters that the user [typed]: "Hel" and "hello" make "Hello", and "HEL" makes
+ * "HELLO". A capital of the word stays, such as the one of a German noun.
+ */
+internal fun withCapitalsOf(typed: String, word: String): String {
+    // An opening quote can stand before the typed letters
+    val letters = typed.dropWhile { !it.isLetter() }
+    val lettersOnly = letters.filter(Char::isLetter)
+    if (lettersOnly.length > 1 && lettersOnly.all(Char::isUpperCase)) return word.map(::capital).joinToString("")
+
+    val result = word.toCharArray()
+    val start = word.indexOfFirst(Char::isLetter).coerceAtLeast(0)
+    for (i in 0 until minOf(letters.length, word.length - start)) {
+        val letter = word[start + i]
+        // Behind a mistake, the letters do not belong together. The first letter is always the start of the word.
+        if (i > 0 && baseLetter(letters[i]) != baseLetter(letter)) break
+        if (letters[i].isUpperCase()) result[start + i] = capital(letter)
+    }
+    return result.concatToString()
+}
+
+/** Kotlin turns "ß" into "SS", which is another word when it comes back. The dials also type "ẞ". */
+private fun capital(letter: Char): Char = if (letter == 'ß') 'ẞ' else letter.uppercaseChar()
+
 /** The small letter without its accent. */
 private fun baseLetter(letter: Char): Char = letter.lowercaseChar().let { baseLetters[it] ?: it }
 

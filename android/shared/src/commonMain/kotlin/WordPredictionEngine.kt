@@ -106,6 +106,10 @@ class WordPredictionEngine {
 
     private fun isInWordList(lower: String): Boolean = findNode(lower)?.isInWordList == true
 
+    /** ERICK also learns a typo, so a word that is not in the word list counts only after some uses. A tap is two. */
+    private fun isKnownWord(lower: String): Boolean =
+        isInWordList(lower) || (learned.wordCounts[lower] ?: 0) >= USES_OF_A_KNOWN_WORD
+
     private fun findNode(lower: String): TrieNode? {
         var node = root
         for (ch in lower) {
@@ -200,24 +204,39 @@ class WordPredictionEngine {
     fun getCorrections(word: String, limit: Int = 3, maxDistance: Int = 2, previousWord: String = ""): List<String> {
         if (word.isBlank()) return emptyList()
         val lower = word.lowercase().trim()
+        return rankedCorrections(lower, maxDistance).take(limit).map { displayForm(it, previousWord) }
+    }
 
+    /** All corrections of [lower] that are [possible] in their place. A word that is not must not change the order. */
+    private fun rankedCorrections(
+        lower: String,
+        maxDistance: Int,
+        possible: (String) -> Boolean = { true }
+    ): List<String> {
         // If the word is already correct, no corrections needed. A blocked word may be a learned typo.
-        if (contains(lower) && !isBlocked(lower)) return emptyList()
+        if (isKnownWord(lower) && !isBlocked(lower)) return emptyList()
 
         val candidates = mutableListOf<CorrectionCandidate>()
         collectCorrectionCandidates(root, StringBuilder(), lower, IntArray(lower.length + 1) { it }, null, maxDistance, candidates)
 
-        return candidates
-            .sortedWith(
-                compareBy<CorrectionCandidate> { it.distance }
-                    .thenByDescending { scoreWordCandidate(it.word, it.frequency, exactMatch = false) }
-                    .thenBy { it.word.length }
-                    .thenBy { it.word }
-            )
+        val ranked = candidates.filter { it.word != lower && possible(it.word) }.sortedWith(
+            compareBy<CorrectionCandidate> { it.distance }
+                .thenByDescending { scoreWordCandidate(it.word, it.frequency, exactMatch = false) }
+                .thenBy { it.word.length }
+                .thenBy { it.word }
+        )
+        return ranked.groupBy { it.distance }.values
+            .flatMap(::withOneLearnedWordInFront)
             .map { it.word }
-            .filter { it != lower }
-            .take(limit)
-            .map { displayForm(it, previousWord) }
+    }
+
+    /**
+     * A learned word has a high score, but it can be a typo itself. So the best real word comes first, and only one
+     * learned word comes before the other real words: "the" keeps its place, and so does a name that the user added.
+     */
+    private fun withOneLearnedWordInFront(ranked: List<CorrectionCandidate>): List<CorrectionCandidate> {
+        val (realWords, learnedWords) = ranked.partition { isKnownWord(it.word) }
+        return realWords.take(1) + learnedWords.take(1) + realWords.drop(1) + learnedWords.drop(1)
     }
 
     private class CorrectionCandidate(val word: String, val frequency: Int, val distance: Int)
@@ -290,7 +309,7 @@ class WordPredictionEngine {
             val completionSet = completions.toSet()
             val elision = elisionBefore(lower)
             val correctionsAfterElision = if (elision.isEmpty() || contains(lower)) emptyList()
-            else joinToElision(lower, getCorrections(lower.removePrefix(elision), limit = Int.MAX_VALUE, maxDistance = 1))
+            else joinToElision(lower, rankedCorrections(lower.removePrefix(elision), maxDistance = 1, ::canFollowElision).map(::displayForm))
             val corrections = (getCorrections(lower, limit, maxDistance = 1, previousWord) + correctionsAfterElision)
                 .distinct()
                 .filter { it !in completionSet && it != lower }
@@ -372,6 +391,8 @@ class WordPredictionEngine {
     // ── Built-in dictionary ──
 
     companion object {
+        private const val USES_OF_A_KNOWN_WORD = 3
+
         // An "h" is silent in these words. French also has "l'y" and "d'y".
         private const val STARTS_AFTER_ELISION = "aàâäeéèêëiîïíoôöóuùûühyœæ"
 

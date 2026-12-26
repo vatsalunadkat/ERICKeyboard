@@ -63,6 +63,44 @@ class WordCorrectionsTest {
         assertEquals(listOf("l'en", "l'es"), french.getSuggestions("l'ej").take(2))
     }
 
+    @Test
+    fun aTypoKeepsItsCorrectionUntilItIsTypedThreeTimes() {
+        val engine = engineWith("the")
+        for (timesTyped in 1..4) {
+            val expected = if (timesTyped <= 3) listOf("the") else emptyList()
+            assertEquals(expected, engine.getCorrections("teh"), "time $timesTyped")
+            engine.learnWord("teh", userAdded = true)
+        }
+        assertEquals(emptyList(), engine.getCorrections("the"), "a word of the list")
+    }
+
+    @Test
+    fun aRealWordComesBeforeALearnedTypo() {
+        val engine = engineWith("the")
+        listOf("thr", "ths", "tho").forEach { engine.learnWord(it, userAdded = true) }
+
+        assertEquals("the", engine.getCorrections("thw").first())
+        repeat(2) { engine.learnWord("thr", userAdded = true) }
+        assertEquals(listOf("thr", "tho", "the"), engine.getCorrections("thw"), "a word that the user uses often")
+    }
+
+    @Test
+    fun aLearnedNameKeepsItsPlaceBehindTheFirstRealWord() {
+        val engine = engineWith("name", "same", "game")
+        engine.addUserWord("jane")
+
+        assertEquals(listOf("game", "jane", "name"), engine.getCorrections("jame", limit = 3))
+    }
+
+    @Test
+    fun aRealWordComesBeforeALearnedTypoAlsoBehindAnElision() {
+        val french = WordPredictionEngine.createWithDefaultDictionary(KeyboardLanguage.FRENCH)
+        french.learnWord("omne", userAdded = true)
+
+        // "comme" is more frequent than "homme", but it cannot follow "l'"
+        assertEquals(listOf("l'homme", "l'omne"), french.getSuggestions("l'omme").take(2))
+    }
+
     private fun assertCorrected(word: String, places: IntRange, change: String.(Int) -> String) {
         val engine = engineWith(word)
         for (place in places) {

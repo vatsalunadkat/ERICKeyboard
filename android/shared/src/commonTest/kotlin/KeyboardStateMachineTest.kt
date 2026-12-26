@@ -540,6 +540,35 @@ class KeyboardStateMachineTest {
         assertEquals("Morgen", stateMachine.currentSuggestions.first())
     }
 
+    @Test
+    fun aTapKeepsTheCapitalThatTheUserTyped() = runTest {
+        for ((typed, textAfterTap) in listOf("Hel" to "Hello ", "HEL" to "HELLO ", "Teh" to "The ")) {
+            val delegate = RecordingDelegate(textBeforeCursor = typed)
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.refreshCurrentWord()
+
+            assertTrue(textAfterTap.trim() in stateMachine.currentSuggestions, "\"$typed\"")
+            delegate.tapSuggestion(stateMachine, textAfterTap.trim())
+
+            assertEquals(textAfterTap, delegate.textBeforeCursor)
+            val learnedWord = textAfterTap.trim().lowercase()
+            assertTrue("[words]\n$learnedWord\t2\t0\n" in delegate.storedProfile(KeyboardLanguage.ENGLISH))
+        }
+    }
+
+    @Test
+    fun aWordInCapitalsIsLearnedAsTheSameWord() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "STRA")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.GERMAN)
+        stateMachine.refreshCurrentWord()
+
+        delegate.tapSuggestion(stateMachine, stateMachine.currentSuggestions.first())
+
+        assertEquals("STRAẞE ", delegate.textBeforeCursor)
+        assertEquals("[words]\nstraße\t2\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.GERMAN))
+    }
+
     /** Types [word] with the chords of the logical layout. */
     private fun typeWord(stateMachine: KeyboardStateMachine, word: String) {
         val logic = KeyboardLogic()

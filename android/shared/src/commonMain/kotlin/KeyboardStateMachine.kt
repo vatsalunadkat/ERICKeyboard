@@ -1213,7 +1213,7 @@ class KeyboardStateMachine(
             // Currently typing a word — show completions/corrections
             isNextWordMode = false
             val words = predictor.getSuggestions(prefix, limit = 3, previousWord = lastCompletedWord)
-            showSuggestions(words.map { suggestionFor(typed = prefix, text = it) })
+            showSuggestions(words.map { suggestionFor(typed = prefix, text = withCapitalsOf(prefix, it)) })
         } else {
             // Buffer is empty — show next-word predictions, common words or defaults
             isNextWordMode = true
