@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.vatoo.erick.shared.CustomLayout
 import com.vatoo.erick.shared.CustomLayoutManager
+import com.vatoo.erick.shared.CustomLayoutProblem
 import com.vatoo.erick.shared.KeyboardHeightScale
 import kotlinx.coroutines.launch
 
@@ -93,17 +94,23 @@ fun SettingsScreen(
             onEditLayout = { layout -> currentScreen = SettingsNav.CustomLayoutEditor(layout) },
             onBack = { currentScreen = SettingsNav.Main }
         )
-        is SettingsNav.CustomLayoutEditor -> CustomLayoutEditorScreen(
-            layout = nav.layout,
-            colorblindMode = colorblindMode,
-            colorPalette = colorPalette,
-            onSave = { updated ->
-                customLayoutManager.save(updated)
-                customLayouts = customLayoutManager.getAll()
-                currentScreen = SettingsNav.CustomLayoutList
-            },
-            onBack = { currentScreen = SettingsNav.CustomLayoutList }
-        )
+        is SettingsNav.CustomLayoutEditor -> {
+            var problems by remember { mutableStateOf(emptyList<CustomLayoutProblem>()) }
+            CustomLayoutEditorScreen(
+                layout = nav.layout,
+                colorblindMode = colorblindMode,
+                colorPalette = colorPalette,
+                onSave = { updated ->
+                    problems = customLayoutManager.save(updated)
+                    if (problems.isEmpty()) {
+                        customLayouts = customLayoutManager.getAll()
+                        currentScreen = SettingsNav.CustomLayoutList
+                    }
+                },
+                onBack = { currentScreen = SettingsNav.CustomLayoutList }
+            )
+            LayoutNotSavedDialog(problems, onDismiss = { problems = emptyList() })
+        }
         is SettingsNav.CustomPaletteEditor -> CustomPaletteEditorScreen(
             initialColors = customPaletteColors,
             onSave = { colorsStr ->
@@ -138,10 +145,17 @@ sealed class SettingsNav {
     data object TextAndDialSize : SettingsNav()
 }
 
-/** These screens stay open when the phone rotates. Any other screen goes back to the main one. */
+/** These screens and the layout editor stay open when the phone rotates. Any other screen goes back to the main one. */
 private val screensKeptAtRotation = listOf(SettingsNav.LearnedWords, SettingsNav.TextAndDialSize)
 
-private val settingsNavSaver = Saver<SettingsNav, Int>(
-    save = { screensKeptAtRotation.indexOf(it) },
-    restore = { screensKeptAtRotation.getOrNull(it) ?: SettingsNav.Main }
+/** Saves the layout of the editor as text, and any other screen as its index. */
+internal val settingsNavSaver = Saver<SettingsNav, Any>(
+    save = {
+        if (it is SettingsNav.CustomLayoutEditor) with(customLayoutSaver) { save(it.layout) }
+        else screensKeptAtRotation.indexOf(it)
+    },
+    restore = {
+        if (it is String) customLayoutSaver.restore(it)?.let(SettingsNav::CustomLayoutEditor)
+        else screensKeptAtRotation.getOrNull(it as Int) ?: SettingsNav.Main
+    }
 )

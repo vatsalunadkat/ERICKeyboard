@@ -38,7 +38,6 @@ struct SettingsView: View {
     var onClose: (() -> Void)? = nil
     var onSettingsChanged: (() -> Void)? = nil
 
-    @State private var showCustomLayoutList = false
     @State private var showCustomPaletteEditor = false
     @State private var showBlockedWords = false
     @State private var showSetupWizard = false
@@ -66,8 +65,6 @@ struct SettingsView: View {
                     customColors: $customPaletteColors,
                     onBack: { showCustomPaletteEditor = false }
                 )
-            } else if showCustomLayoutList {
-                CustomLayoutListView(onBack: { showCustomLayoutList = false })
             } else if showBlockedWords {
                 BlockedWordsView(
                     onBack: { showBlockedWords = false },
@@ -242,14 +239,12 @@ struct SettingsView: View {
 
                         Divider().padding(.vertical, 4)
 
-                        Button(action: { showCustomLayoutList = true }) {
-                            HStack {
-                                Image(systemName: "pencil.circle")
-                                Text(t("Manage Custom Layouts"))
-                            }
+                        // A keyboard cannot type into its own text fields, so the layout editor is in the app only
+                        Text(t("Create and edit layouts in the ERICK app."))
+                            .font(.caption)
+                            .foregroundColor(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 12).padding(.vertical, 8)
-                        }
                     }
                 }
 

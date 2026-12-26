@@ -101,7 +101,7 @@
 - Android controller diagnostics live in `ControllerDiagnosticsActivity.kt` and must reuse shared `ControllerInputProcessor.kt`.
 - `android/app/src/main/java/com/vatoo/erick/JoystickView.kt` owns dial state and orchestration, but drawing helpers live in `JoystickDrawingUtils.kt`, `JoystickCharacterRenderer.kt`, `JoystickSectionRenderer.kt`, and `JoystickRightDialRenderer.kt`.
 - `ios/ERICK/ErickKeyBoard/KeyboardViewController.swift` still owns controller and delegate integration, while visual state and container UI live in `KeyboardViewModel.swift` and `KeyboardContainerView.swift`.
-- `ios/ERICK/ErickKeyBoard/SettingsView.swift` is slimmer after ERICK-141; palette and custom-layout editing now live in `CustomPaletteEditorView.swift` and `CustomLayoutViews.swift`.
+- `ios/ERICK/ErickKeyBoard/SettingsView.swift` is slimmer after ERICK-141; palette editing now lives in `CustomPaletteEditorView.swift`. The custom layout editor is in the host app only.
 
 ## Feature Map
 

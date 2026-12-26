@@ -94,9 +94,10 @@ class CustomLayoutManager internal constructor(
 
     fun getById(id: String): CustomLayout? = layouts[id]
 
-    fun save(layout: CustomLayout): List<String> {
-        val errors = validateLayout(layout)
-        if (errors.isNotEmpty()) return errors
+    /** Stores the layout, or returns why not. After a problem, the stored layouts are as they were. */
+    fun save(layout: CustomLayout): List<CustomLayoutProblem> {
+        val problems = validateLayout(layout)
+        if (problems.isNotEmpty()) return problems
         change { layouts[layout.id] = layout }
         return emptyList()
     }
@@ -107,15 +108,21 @@ class CustomLayoutManager internal constructor(
 
     fun rename(id: String, newName: String): Boolean {
         val trimmed = newName.trim()
-        if (trimmed.isEmpty() || trimmed.length > 30) return false
+        if (trimmed.isEmpty() || trimmed.length > MAX_NAME_LENGTH) return false
         change { layouts[id]?.let { layouts[id] = it.copy(name = trimmed) } }
         return id in layouts
     }
 
     /**
      * Clone a built-in layout (Logical or Efficiency) into a new CustomLayout.
+     * Without a name, it gets a general one in [language].
      */
-    fun duplicateFromBuiltIn(sourceLayout: LayoutType, customName: String, sectionCount: Int = 8): CustomLayout {
+    fun duplicateFromBuiltIn(
+        sourceLayout: LayoutType,
+        customName: String,
+        sectionCount: Int = 8,
+        language: KeyboardLanguage = KeyboardLanguage.ENGLISH
+    ): CustomLayout {
         val logic = KeyboardLogic()
         val directions = if (sectionCount == 6) {
             logic.dialSectionMode = DialSectionMode.SIX_SECTION
@@ -156,7 +163,7 @@ class CustomLayoutManager internal constructor(
 
         return CustomLayout(
             id = newId(),
-            name = customName.trim().ifEmpty { "Custom Layout" },
+            name = customName.trim().ifEmpty { ErickAppTranslations.text(language, "Custom Layout") },
             normalChordMap = normalChord,
             shiftedChordMap = shiftedChord,
             singleSwipeNormalMap = singleNormal,
@@ -168,79 +175,61 @@ class CustomLayoutManager internal constructor(
     /**
      * Create a new custom layout pre-populated with the Logical (A–Z) layout.
      */
-    fun createBlank(name: String, sectionCount: Int = 8): CustomLayout {
-        return duplicateFromBuiltIn(LayoutType.LOGICAL, name, sectionCount)
+    fun createBlank(
+        name: String,
+        sectionCount: Int = 8,
+        language: KeyboardLanguage = KeyboardLanguage.ENGLISH
+    ): CustomLayout {
+        return duplicateFromBuiltIn(LayoutType.LOGICAL, name, sectionCount, language)
     }
 
-    /** Random, because the iOS app and its keyboard create layouts in separate processes. [save] replaces a layout with the same id. */
+    /** Random, because a restart or a second settings screen would start a counter again. [save] replaces a layout with the same id. */
     private fun newId(): String =
         generateSequence { "custom_${random.nextLong().toULong().toString(36)}" }.first { it !in layouts }
 
     companion object {
+        const val MAX_NAME_LENGTH = 30
+
+        /** Cuts the end of a name that is too long, but never cuts an emoji in half. */
+        fun limitedName(name: String): String {
+            var end = 0
+            while (end < name.length) {
+                val next = wholeCharacterEnd(name, end)
+                if (next > MAX_NAME_LENGTH) break
+                end = next
+            }
+            return name.substring(0, end)
+        }
+
         /**
-         * Validate a custom layout and return a list of error messages (empty = valid).
+         * Validate a custom layout and return its problems (empty = valid).
          */
-        fun validateLayout(layout: CustomLayout): List<String> {
-            val errors = mutableListOf<String>()
+        fun validateLayout(layout: CustomLayout): List<CustomLayoutProblem> {
+            val problems = mutableListOf<CustomLayoutProblem>()
             val sc = layout.sectionCount
             val directions = if (sc == 6) KeyboardLogic.directions6 else KeyboardLogic.directions8
 
-            if (layout.name.isBlank()) {
-                errors.add("Layout name cannot be empty")
-            }
-            if (layout.name.length > 30) {
-                errors.add("Layout name must be 30 characters or fewer")
+            if (layout.name.isBlank()) problems.add(CustomLayoutProblem.NoName)
+            if (layout.name.length > MAX_NAME_LENGTH) problems.add(CustomLayoutProblem.LongName)
+
+            // Each mode needs every direction, with exactly the right number of entries
+            if (directions.any { layout.normalChordMap[it]?.size != sc || layout.shiftedChordMap[it]?.size != sc }) {
+                problems.add(CustomLayoutProblem.Incomplete)
             }
 
-            // Check chord maps have all required directions
-            for (dir in directions) {
-                if (dir !in layout.normalChordMap) {
-                    errors.add("Normal chord map missing direction: $dir")
-                }
-                if (dir !in layout.shiftedChordMap) {
-                    errors.add("Shifted chord map missing direction: $dir")
-                }
+            val normal = doubleCharacters(layout.normalChordMap)
+            val shifted = doubleCharacters(layout.shiftedChordMap)
+            if (normal.isNotEmpty() || shifted.isNotEmpty()) {
+                problems.add(CustomLayoutProblem.DoubleCharacters(normal, shifted))
             }
 
-            // Check each direction has exactly the right number of entries
-            for (dir in directions) {
-                val normalList = layout.normalChordMap[dir]
-                if (normalList != null && normalList.size != sc) {
-                    errors.add("Normal chord map for $dir must have exactly $sc entries (has ${normalList.size})")
-                }
-                val shiftedList = layout.shiftedChordMap[dir]
-                if (shiftedList != null && shiftedList.size != sc) {
-                    errors.add("Shifted chord map for $dir must have exactly $sc entries (has ${shiftedList.size})")
-                }
-            }
+            return problems
+        }
 
-            // Check for duplicate non-empty characters in normal map
-            val allNormalChars = mutableSetOf<String>()
-            for ((_, chars) in layout.normalChordMap) {
-                for (c in chars) {
-                    if (c.isNotEmpty()) {
-                        if (c in allNormalChars) {
-                            errors.add("Duplicate character in normal mode: '$c'")
-                        }
-                        allNormalChars.add(c)
-                    }
-                }
-            }
-
-            // Check for duplicate non-empty characters in shifted map
-            val allShiftedChars = mutableSetOf<String>()
-            for ((_, chars) in layout.shiftedChordMap) {
-                for (c in chars) {
-                    if (c.isNotEmpty()) {
-                        if (c in allShiftedChars) {
-                            errors.add("Duplicate character in shifted mode: '$c'")
-                        }
-                        allShiftedChars.add(c)
-                    }
-                }
-            }
-
-            return errors
+        /** Sorted by direction, because a map from iOS has no fixed order. */
+        private fun doubleCharacters(chordMap: Map<Direction, List<String>>): List<String> {
+            val characters = chordMap.entries.sortedBy { it.key }.flatMap { it.value }.filter { it.isNotEmpty() }
+            return characters.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.toList()
         }
     }
 }

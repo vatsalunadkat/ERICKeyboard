@@ -1159,7 +1159,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `ios/ERICK/ErickKeyBoard/BackgroundImageSection.swift`, `ios/ERICK/ERICK/BackgroundImageSection.swift` - The background image settings of the keyboard and the host app
 - `ios/ERICK/ErickKeyBoard/SaveOnReleaseSlider.swift`, `ios/ERICK/ERICK/SaveOnReleaseSlider.swift` - A slider that saves when the user lets go, one copy per target
 - `ios/ERICK/ERICK/BackgroundPhotoImporter.swift` - Makes the stored copies of the photo (host app only)
-- `ios/ERICK/ErickKeyBoard/SettingsView.swift` - Extension settings (CollapsibleSettingsSection, custom layout editor)
+- `ios/ERICK/ErickKeyBoard/SettingsView.swift` - Extension settings (CollapsibleSettingsSection). The custom layout editor is in the host app only
 - `ios/ERICK/ErickKeyBoard/SetupWizardView.swift` - The setup wizard, one file for the extension and the host app
 - `ios/ERICK/ErickKeyBoard/HapticSettingsView.swift` - Rows with the vibration strength for each action type
 - `ios/ERICK/ErickKeyBoard/HapticPlayer.swift` - Plays a haptic pattern on the phone

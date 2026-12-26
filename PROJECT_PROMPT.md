@@ -75,8 +75,8 @@ All core logic lives in `android/shared/src/commonMain/kotlin/` and compiles to:
 |------|------|
 | `KeyboardViewController.swift` (~900 lines) | `UIInputViewController`: hosts SwiftUI via `UIHostingController`, integrates `KeyboardStateMachine`, handles touch + controller input (direct `GCController` + App Group bridge polling), implements `KeyboardActionDelegate` |
 | `JoystickView.swift` (~600 lines) | SwiftUI: left wheel (8 sectors × 3 rings showing characters) + right wheel (8 color-coded sectors with action icons), drag gesture, spring-back animation, custom palette/font support |
-| `SettingsView.swift` | In-keyboard settings overlay: collapsible card sections matching Android design, layout/theme/font/palette toggles, custom layout editor |
-| `IOSCustomLayoutStorage.swift` | Extension-side custom layout CRUD via App Group |
+| `SettingsView.swift` | In-keyboard settings overlay: collapsible card sections matching Android design, layout/theme/font/palette toggles |
+| `IOSCustomLayoutStorage.swift` | Reads the custom layouts for the extension via App Group |
 
 **iOS requirements**: Xcode 15+, iOS 15+, macOS
 
