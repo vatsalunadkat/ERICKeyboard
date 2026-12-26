@@ -6,7 +6,7 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSValue.h>
 
-@class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardCursorCheck, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardKeyboardLanguage, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutProblem, SharedKeyboardCustomLayoutProblemCompanion, SharedKeyboardCustomLayoutProblemDoubleCharacters, SharedKeyboardCustomLayoutProblemIncomplete, SharedKeyboardCustomLayoutProblemLongName, SharedKeyboardCustomLayoutProblemNoName, SharedKeyboardCustomLayoutSerializer, SharedKeyboardDialLabelFit, SharedKeyboardLabelPoint, SharedKeyboardDialLabelPlacement, SharedKeyboardDialSegment, SharedKeyboardDialRow, SharedKeyboardDialRowFit, SharedKeyboardDialSizePreset, SharedKeyboardDialSizePresetCompanion, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardHapticLevel, SharedKeyboardHapticPulse, SharedKeyboardHapticType, SharedKeyboardHighEmphasis, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardBackground, SharedKeyboardPhotoSize, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKeyboardHeightScale, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardSuggestionAcceptance, SharedKeyboardNumpadKey, SharedKeyboardPredictionDomain, SharedKeyboardLearnedWord, SharedKeyboardLearnedWords, SharedKeyboardLearnedWordsFileRead, SharedKeyboardLearnedWordsFile, SharedKeyboardLearnedWordsFileProblem, SharedKeyboardNumpadAction, SharedKeyboardNumpadLayout, SharedKeyboardPredictionProfileBundle, SharedKeyboardPreviewBarFit, SharedKeyboardSetupWizard, SharedKeyboardSetupWizardAnswers, SharedKeyboardSetupWizardSettings, SharedKeyboardSetupWizardChange, SharedKeyboardSetupWizardOption, SharedKeyboardSetupWizardSetting, SharedKeyboardSetupWizardController, SharedKeyboardSetupWizardQuestion, SharedKeyboardTextSizePreset, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardTextFit, SharedKeyboardTextSizePresetCompanion, SharedKeyboardWordBlocklist, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinIntArray, SharedKeyboardKotlinIntIterator, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
+@class SharedKeyboardColorEntry, SharedKeyboardKotlinEnumCompanion, SharedKeyboardKotlinEnum<E>, SharedKeyboardColorPaletteType, SharedKeyboardKotlinArray<T>, SharedKeyboardColorPalettes, SharedKeyboardDirection, SharedKeyboardControllerButton, SharedKeyboardControllerConfusionAnalyzer, SharedKeyboardControllerConfusionDrillSample, SharedKeyboardControllerStickSnapshot, SharedKeyboardDialSectionMode, SharedKeyboardControllerPassiveSignal, SharedKeyboardControllerConfusionType, SharedKeyboardControllerInputProcessor, SharedKeyboardControllerState, SharedKeyboardCursorCheck, SharedKeyboardSingleSwipeBinding, SharedKeyboardCustomLayout, SharedKeyboardCustomLayoutManagerCompanion, SharedKeyboardKeyboardLanguage, SharedKeyboardLayoutType, SharedKeyboardCustomLayoutProblem, SharedKeyboardCustomLayoutProblemCompanion, SharedKeyboardCustomLayoutProblemDoubleCharacters, SharedKeyboardCustomLayoutProblemIncomplete, SharedKeyboardCustomLayoutProblemLongName, SharedKeyboardCustomLayoutProblemNoName, SharedKeyboardCustomLayoutSerializer, SharedKeyboardDialLabelFit, SharedKeyboardLabelPoint, SharedKeyboardDialLabelPlacement, SharedKeyboardDialSegment, SharedKeyboardDialRow, SharedKeyboardDialRowFit, SharedKeyboardDialSizePreset, SharedKeyboardDialSizePresetCompanion, SharedKeyboardEmojiCatalogPayload, SharedKeyboardErickAppTranslations, SharedKeyboardGamerAction, SharedKeyboardGamerPage, SharedKeyboardGamerField, SharedKeyboardGamerPhraseGroup, SharedKeyboardGamerPhrases, SharedKeyboardGamerTouch, SharedKeyboardGamerWheelState, SharedKeyboardHapticLevel, SharedKeyboardHapticPulse, SharedKeyboardHapticType, SharedKeyboardHighEmphasis, SharedKeyboardInputAction, SharedKeyboardInputMode, SharedKeyboardKeyboardMode, SharedKeyboardKeyboardBackground, SharedKeyboardPhotoSize, SharedKeyboardKeyboardFactory, SharedKeyboardKeyboardStateMachine, SharedKeyboardKeyboardHeightScale, SharedKeyboardKeyboardLanguageProfile, SharedKeyboardKeyboardLanguageProfiles, SharedKeyboardKeyboardLogicCompanion, SharedKeyboardKotlinPair<__covariant A, __covariant B>, SharedKeyboardSuggestionAcceptance, SharedKeyboardNumpadKey, SharedKeyboardPredictionDomain, SharedKeyboardLearnedWord, SharedKeyboardLearnedWords, SharedKeyboardLearnedWordsFileRead, SharedKeyboardLearnedWordsFile, SharedKeyboardLearnedWordsFileProblem, SharedKeyboardNumpadAction, SharedKeyboardNumpadLayout, SharedKeyboardPredictionProfileBundle, SharedKeyboardPreviewBarFit, SharedKeyboardSetupWizard, SharedKeyboardSetupWizardAnswers, SharedKeyboardSetupWizardSettings, SharedKeyboardSetupWizardChange, SharedKeyboardSetupWizardOption, SharedKeyboardSetupWizardSetting, SharedKeyboardSetupWizardController, SharedKeyboardSetupWizardQuestion, SharedKeyboardTextSizePreset, SharedKeyboardSingleSwipeBindingCompanion, SharedKeyboardSingleSwipeBindingAction, SharedKeyboardSingleSwipeBindingCharacter, SharedKeyboardTextFit, SharedKeyboardTextSizePresetCompanion, SharedKeyboardWordBlocklist, SharedKeyboardWordPredictionEngineCompanion, SharedKeyboardWordPredictionEngine, SharedKeyboardKotlinIntArray, SharedKeyboardKotlinIntIterator, SharedKeyboardKotlinThrowable, SharedKeyboardKotlinException, SharedKeyboardKotlinRuntimeException, SharedKeyboardKotlinIllegalStateException;
 
 @protocol SharedKeyboardPlatform, SharedKeyboardKotlinx_coroutines_coreFlow, SharedKeyboardKotlinComparable, SharedKeyboardCustomLayoutStorage, SharedKeyboardKeyboardActionDelegate, SharedKeyboardKotlinx_coroutines_coreCoroutineScope, SharedKeyboardKotlinTimeSource, SharedKeyboardKotlinx_coroutines_coreFlowCollector, SharedKeyboardKotlinIterator, SharedKeyboardKotlinCoroutineContext, SharedKeyboardKotlinTimeMark, SharedKeyboardKotlinCoroutineContextElement, SharedKeyboardKotlinCoroutineContextKey;
 
@@ -642,6 +642,113 @@ __attribute__((swift_name("ErickAppTranslations")))
 @end
 
 __attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("GamerAction")))
+@interface SharedKeyboardGamerAction : SharedKeyboardKotlinEnum<SharedKeyboardGamerAction *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) SharedKeyboardGamerAction *openPage __attribute__((swift_name("openPage")));
+@property (class, readonly) SharedKeyboardGamerAction *typePhrase __attribute__((swift_name("typePhrase")));
+@property (class, readonly) SharedKeyboardGamerAction *enter __attribute__((swift_name("enter")));
+@property (class, readonly) SharedKeyboardGamerAction *backspace __attribute__((swift_name("backspace")));
+@property (class, readonly) SharedKeyboardGamerAction *space __attribute__((swift_name("space")));
+@property (class, readonly) SharedKeyboardGamerAction *letters __attribute__((swift_name("letters")));
+@property (class, readonly) SharedKeyboardGamerAction *numbers __attribute__((swift_name("numbers")));
++ (SharedKeyboardKotlinArray<SharedKeyboardGamerAction *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<SharedKeyboardGamerAction *> *entries __attribute__((swift_name("entries")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("GamerField")))
+@interface SharedKeyboardGamerField : SharedKeyboardBase
+- (instancetype)initWithDirection:(SharedKeyboardDirection *)direction centerDegrees:(int32_t)centerDegrees label:(NSString *)label spokenName:(NSString *)spokenName action:(SharedKeyboardGamerAction *)action opens:(SharedKeyboardGamerPage * _Nullable)opens __attribute__((swift_name("init(direction:centerDegrees:label:spokenName:action:opens:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardGamerField *)doCopyDirection:(SharedKeyboardDirection *)direction centerDegrees:(int32_t)centerDegrees label:(NSString *)label spokenName:(NSString *)spokenName action:(SharedKeyboardGamerAction *)action opens:(SharedKeyboardGamerPage * _Nullable)opens __attribute__((swift_name("doCopy(direction:centerDegrees:label:spokenName:action:opens:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) SharedKeyboardGamerAction *action __attribute__((swift_name("action")));
+@property (readonly) int32_t centerDegrees __attribute__((swift_name("centerDegrees")));
+@property (readonly) SharedKeyboardDirection *direction __attribute__((swift_name("direction")));
+@property (readonly) NSString *label __attribute__((swift_name("label")));
+@property (readonly) SharedKeyboardGamerPage * _Nullable opens __attribute__((swift_name("opens")));
+@property (readonly) NSString *spokenName __attribute__((swift_name("spokenName")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("GamerPage")))
+@interface SharedKeyboardGamerPage : SharedKeyboardKotlinEnum<SharedKeyboardGamerPage *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) SharedKeyboardGamerPage *start __attribute__((swift_name("start")));
+@property (class, readonly) SharedKeyboardGamerPage *callouts __attribute__((swift_name("callouts")));
+@property (class, readonly) SharedKeyboardGamerPage *counts __attribute__((swift_name("counts")));
+@property (class, readonly) SharedKeyboardGamerPage *requests __attribute__((swift_name("requests")));
+@property (class, readonly) SharedKeyboardGamerPage *reactions __attribute__((swift_name("reactions")));
+@property (class, readonly) SharedKeyboardGamerPage *social __attribute__((swift_name("social")));
+@property (class, readonly) SharedKeyboardGamerPage *keys __attribute__((swift_name("keys")));
++ (SharedKeyboardKotlinArray<SharedKeyboardGamerPage *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<SharedKeyboardGamerPage *> *entries __attribute__((swift_name("entries")));
+@property (readonly) SharedKeyboardGamerPhraseGroup * _Nullable group __attribute__((swift_name("group")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("GamerPhraseGroup")))
+@interface SharedKeyboardGamerPhraseGroup : SharedKeyboardKotlinEnum<SharedKeyboardGamerPhraseGroup *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) SharedKeyboardGamerPhraseGroup *callouts __attribute__((swift_name("callouts")));
+@property (class, readonly) SharedKeyboardGamerPhraseGroup *counts __attribute__((swift_name("counts")));
+@property (class, readonly) SharedKeyboardGamerPhraseGroup *requests __attribute__((swift_name("requests")));
+@property (class, readonly) SharedKeyboardGamerPhraseGroup *reactions __attribute__((swift_name("reactions")));
+@property (class, readonly) SharedKeyboardGamerPhraseGroup *social __attribute__((swift_name("social")));
++ (SharedKeyboardKotlinArray<SharedKeyboardGamerPhraseGroup *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<SharedKeyboardGamerPhraseGroup *> *entries __attribute__((swift_name("entries")));
+@property (readonly) NSString *title __attribute__((swift_name("title")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("GamerPhrases")))
+@interface SharedKeyboardGamerPhrases : SharedKeyboardBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)gamerPhrases __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) SharedKeyboardGamerPhrases *shared __attribute__((swift_name("shared")));
+- (NSString *)changeStored:(NSString *)stored language:(SharedKeyboardKeyboardLanguage *)language group:(SharedKeyboardGamerPhraseGroup *)group index:(int32_t)index text:(NSString *)text __attribute__((swift_name("change(stored:language:group:index:text:)")));
+- (NSArray<NSString *> *)defaultsLanguage:(SharedKeyboardKeyboardLanguage *)language group:(SharedKeyboardGamerPhraseGroup *)group __attribute__((swift_name("defaults(language:group:)")));
+- (NSString *)limitLengthText:(NSString *)text __attribute__((swift_name("limitLength(text:)")));
+- (NSArray<NSString *> *)phrasesStored:(NSString *)stored language:(SharedKeyboardKeyboardLanguage *)language group:(SharedKeyboardGamerPhraseGroup *)group __attribute__((swift_name("phrases(stored:language:group:)")));
+@property (readonly) int32_t MAX_LENGTH __attribute__((swift_name("MAX_LENGTH")));
+@property (readonly) int32_t PHRASES_PER_GROUP __attribute__((swift_name("PHRASES_PER_GROUP")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("GamerTouch")))
+@interface SharedKeyboardGamerTouch : SharedKeyboardKotlinEnum<SharedKeyboardGamerTouch *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) SharedKeyboardGamerTouch *downOrMove __attribute__((swift_name("downOrMove")));
+@property (class, readonly) SharedKeyboardGamerTouch *up __attribute__((swift_name("up")));
+@property (class, readonly) SharedKeyboardGamerTouch *cancel __attribute__((swift_name("cancel")));
++ (SharedKeyboardKotlinArray<SharedKeyboardGamerTouch *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<SharedKeyboardGamerTouch *> *entries __attribute__((swift_name("entries")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("GamerWheelState")))
+@interface SharedKeyboardGamerWheelState : SharedKeyboardBase
+- (instancetype)initWithFields:(NSArray<SharedKeyboardGamerField *> *)fields highlighted:(SharedKeyboardDirection *)highlighted __attribute__((swift_name("init(fields:highlighted:)"))) __attribute__((objc_designated_initializer));
+- (SharedKeyboardGamerWheelState *)doCopyFields:(NSArray<SharedKeyboardGamerField *> *)fields highlighted:(SharedKeyboardDirection *)highlighted __attribute__((swift_name("doCopy(fields:highlighted:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) NSArray<SharedKeyboardGamerField *> *fields __attribute__((swift_name("fields")));
+@property (readonly) SharedKeyboardDirection *highlighted __attribute__((swift_name("highlighted")));
+@end
+
+__attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("HapticLevel")))
 @interface SharedKeyboardHapticLevel : SharedKeyboardKotlinEnum<SharedKeyboardHapticLevel *>
 + (instancetype)alloc __attribute__((unavailable));
@@ -906,6 +1013,7 @@ __attribute__((swift_name("KeyboardMode")))
 @property (class, readonly) SharedKeyboardKeyboardMode *symbolsShifted __attribute__((swift_name("symbolsShifted")));
 @property (class, readonly) SharedKeyboardKeyboardMode *emoji __attribute__((swift_name("emoji")));
 @property (class, readonly) SharedKeyboardKeyboardMode *numpad __attribute__((swift_name("numpad")));
+@property (class, readonly) SharedKeyboardKeyboardMode *gamer __attribute__((swift_name("gamer")));
 + (SharedKeyboardKotlinArray<SharedKeyboardKeyboardMode *> *)values __attribute__((swift_name("values()")));
 @property (class, readonly) NSArray<SharedKeyboardKeyboardMode *> *entries __attribute__((swift_name("entries")));
 @end
@@ -917,7 +1025,10 @@ __attribute__((swift_name("KeyboardStateMachine")))
 - (SharedKeyboardSuggestionAcceptance *)acceptSuggestionSuggestion:(NSString *)suggestion textBeforeCursor:(NSString *)textBeforeCursor textAfterCursor:(NSString *)textAfterCursor __attribute__((swift_name("acceptSuggestion(suggestion:textBeforeCursor:textAfterCursor:)")));
 - (BOOL)areBothDialsAtHome __attribute__((swift_name("areBothDialsAtHome()")));
 - (void)cancelNumpadBackspace __attribute__((swift_name("cancelNumpadBackspace()")));
+- (void)cancelSticks __attribute__((swift_name("cancelSticks()")));
 - (void)cancelTouchIsLeft:(BOOL)isLeft __attribute__((swift_name("cancelTouch(isLeft:)")));
+- (void)chooseGamerFieldDirection:(SharedKeyboardDirection *)direction __attribute__((swift_name("chooseGamerField(direction:)")));
+- (void)closeGamerWheel __attribute__((swift_name("closeGamerWheel()")));
 - (void)commitNumpadKeyKey:(SharedKeyboardNumpadKey *)key __attribute__((swift_name("commitNumpadKey(key:)")));
 - (SharedKeyboardKeyboardStateMachine *)createKeyboardStateMachineForIOSDelegate:(id<SharedKeyboardKeyboardActionDelegate>)delegate __attribute__((swift_name("createKeyboardStateMachineForIOS(delegate:)")));
 - (void)forgetCurrentWord __attribute__((swift_name("forgetCurrentWord()")));
@@ -927,11 +1038,13 @@ __attribute__((swift_name("KeyboardStateMachine")))
 - (NSString *)getCurrentWordBuffer __attribute__((swift_name("getCurrentWordBuffer()")));
 - (SharedKeyboardDialSectionMode *)getDialSectionMode __attribute__((swift_name("getDialSectionMode()")));
 - (NSArray<SharedKeyboardDirection *> *)getDirections __attribute__((swift_name("getDirections()")));
+- (SharedKeyboardGamerWheelState *)getGamerWheel __attribute__((swift_name("getGamerWheel()")));
 - (SharedKeyboardKeyboardLanguage *)getKeyboardLanguage __attribute__((swift_name("getKeyboardLanguage()")));
 - (NSArray<SharedKeyboardDirection *> *)getPreviewDirections __attribute__((swift_name("getPreviewDirections()")));
 - (NSString *)getPreviewText __attribute__((swift_name("getPreviewText()")));
-- (void)handleControllerButtonButton:(SharedKeyboardControllerButton *)button __attribute__((swift_name("handleControllerButton(button:)")));
-- (void)handleControllerInputLeftX:(float)leftX leftY:(float)leftY rightX:(float)rightX rightY:(float)rightY __attribute__((swift_name("handleControllerInput(leftX:leftY:rightX:rightY:)")));
+- (BOOL)handleControllerButtonButton:(SharedKeyboardControllerButton *)button __attribute__((swift_name("handleControllerButton(button:)")));
+- (void)handleControllerInputLeftX:(float)leftX leftY:(float)leftY rightX:(float)rightX rightY:(float)rightY isListening:(BOOL)isListening __attribute__((swift_name("handleControllerInput(leftX:leftY:rightX:rightY:isListening:)")));
+- (void)handleGamerTouchX:(float)x y:(float)y touch:(SharedKeyboardGamerTouch *)touch __attribute__((swift_name("handleGamerTouch(x:y:touch:)")));
 - (void)handleTouchX:(float)x y:(float)y isLeft:(BOOL)isLeft actionDownOrMove:(BOOL)actionDownOrMove actionUp:(BOOL)actionUp __attribute__((swift_name("handleTouch(x:y:isLeft:actionDownOrMove:actionUp:)")));
 - (BOOL)isPanelOpen __attribute__((swift_name("isPanelOpen()")));
 - (BOOL)isSymbolsMode __attribute__((swift_name("isSymbolsMode()")));
@@ -948,14 +1061,18 @@ __attribute__((swift_name("KeyboardStateMachine")))
 - (void)setDialSectionModeMode:(SharedKeyboardDialSectionMode *)mode __attribute__((swift_name("setDialSectionMode(mode:)")));
 - (void)setDoubleSpacePeriodEnabledEnabled:(BOOL)enabled __attribute__((swift_name("setDoubleSpacePeriodEnabled(enabled:)")));
 - (void)setFieldAllowsLearningAllowsLearning:(BOOL)allowsLearning __attribute__((swift_name("setFieldAllowsLearning(allowsLearning:)")));
+- (void)setGamerModeEnabledEnabled:(BOOL)enabled __attribute__((swift_name("setGamerModeEnabled(enabled:)")));
+- (void)setGamerPhrasesStored:(NSString *)stored __attribute__((swift_name("setGamerPhrases(stored:)")));
 - (void)setInputModeMode:(SharedKeyboardInputMode *)mode __attribute__((swift_name("setInputMode(mode:)")));
 - (void)setKeyboardLanguageLanguage:(SharedKeyboardKeyboardLanguage *)language __attribute__((swift_name("setKeyboardLanguage(language:)")));
 - (void)setLayoutTypeLayout:(SharedKeyboardLayoutType *)layout __attribute__((swift_name("setLayoutType(layout:)")));
 - (void)setLeftHandedModeEnabled:(BOOL)enabled __attribute__((swift_name("setLeftHandedMode(enabled:)")));
 - (void)setPredictionDomainDomain:(SharedKeyboardPredictionDomain *)domain __attribute__((swift_name("setPredictionDomain(domain:)")));
 - (void)setPrivateFieldIsPrivate:(BOOL)isPrivate __attribute__((swift_name("setPrivateField(isPrivate:)")));
+- (void)setSendAtOnceEnabledEnabled:(BOOL)enabled __attribute__((swift_name("setSendAtOnceEnabled(enabled:)")));
 - (void)startNewField __attribute__((swift_name("startNewField()")));
 - (void)toggleEmojiPanel __attribute__((swift_name("toggleEmojiPanel()")));
+- (void)toggleGamerWheel __attribute__((swift_name("toggleGamerWheel()")));
 - (void)toggleNumpad __attribute__((swift_name("toggleNumpad()")));
 @property (readonly) SharedKeyboardDirection *actionDirection __attribute__((swift_name("actionDirection")));
 @property (readonly) SharedKeyboardDirection *activeCharacterDirection __attribute__((swift_name("activeCharacterDirection")));
@@ -1349,8 +1466,9 @@ __attribute__((swift_name("TextFit")))
 @property (class, readonly, getter=shared) SharedKeyboardTextFit *shared __attribute__((swift_name("shared")));
 - (float)inkOffsetWanted:(float)wanted inkTop:(float)inkTop inkBottom:(float)inkBottom maxHeight:(float)maxHeight __attribute__((swift_name("inkOffset(wanted:inkTop:inkBottom:maxHeight:)")));
 - (SharedKeyboardPreviewBarFit *)previewBarTextWidths:(NSArray<SharedKeyboardFloat *> *)textWidths highlightIndex:(int32_t)highlightIndex textHeight:(float)textHeight highlightHeight:(float)highlightHeight cellWidth:(float)cellWidth spacing:(float)spacing maxWidth:(float)maxWidth maxHeight:(float)maxHeight preset:(SharedKeyboardTextSizePreset *)preset highEmphasis:(BOOL)highEmphasis __attribute__((swift_name("previewBar(textWidths:highlightIndex:textHeight:highlightHeight:cellWidth:spacing:maxWidth:maxHeight:preset:highEmphasis:)")));
-- (float)questionTextWidth:(float)textWidth longestLineWidth:(float)longestLineWidth lineHeight:(float)lineHeight buttonTextWidths:(NSArray<SharedKeyboardFloat *> *)buttonTextWidths buttonPadding:(float)buttonPadding minButtonWidth:(float)minButtonWidth maxWidth:(float)maxWidth maxHeight:(float)maxHeight preset:(SharedKeyboardTextSizePreset *)preset __attribute__((swift_name("question(textWidth:longestLineWidth:lineHeight:buttonTextWidths:buttonPadding:minButtonWidth:maxWidth:maxHeight:preset:)")));
-- (float)scaleTargetScale:(float)targetScale width:(float)width height:(float)height maxWidth:(float)maxWidth maxHeight:(float)maxHeight __attribute__((swift_name("scale(targetScale:width:height:maxWidth:maxHeight:)")));
+- (float)questionTextWidth:(float)textWidth longestLineWidth:(float)longestLineWidth lineHeight:(float)lineHeight buttonTextWidths:(NSArray<SharedKeyboardFloat *> *)buttonTextWidths buttonPadding:(float)buttonPadding minButtonWidth:(float)minButtonWidth maxWidth:(float)maxWidth maxHeight:(float)maxHeight preset:(SharedKeyboardTextSizePreset *)preset minScale:(float)minScale __attribute__((swift_name("question(textWidth:longestLineWidth:lineHeight:buttonTextWidths:buttonPadding:minButtonWidth:maxWidth:maxHeight:preset:minScale:)")));
+- (float)scaleTargetScale:(float)targetScale width:(float)width height:(float)height maxWidth:(float)maxWidth maxHeight:(float)maxHeight minScale:(float)minScale __attribute__((swift_name("scale(targetScale:width:height:maxWidth:maxHeight:minScale:)")));
+@property (readonly) float MIN_NARROW_QUESTION_SCALE __attribute__((swift_name("MIN_NARROW_QUESTION_SCALE")));
 @end
 
 __attribute__((objc_subclassing_restricted))
