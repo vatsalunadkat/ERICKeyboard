@@ -193,8 +193,8 @@ class WordPredictionEngine {
     // ── Autocorrect / spelling correction ──
 
     /**
-     * Returns up to [limit] spelling corrections for [word] using
-     * Levenshtein edit distance (max distance = [maxDistance]).
+     * Returns up to [limit] spelling corrections for [word] with at most [maxDistance] mistakes: a letter that is
+     * missing, extra or wrong, or two letters next to each other that are swapped (edit distance).
      * Only returns corrections that are different from the input word.
      */
     fun getCorrections(word: String, limit: Int = 3, maxDistance: Int = 2, previousWord: String = ""): List<String> {
@@ -205,7 +205,7 @@ class WordPredictionEngine {
         if (contains(lower) && !isBlocked(lower)) return emptyList()
 
         val candidates = mutableListOf<CorrectionCandidate>()
-        collectCorrectionCandidates(root, StringBuilder(), lower, IntArray(lower.length + 1) { it }, maxDistance, candidates)
+        collectCorrectionCandidates(root, StringBuilder(), lower, IntArray(lower.length + 1) { it }, null, maxDistance, candidates)
 
         return candidates
             .sortedWith(
@@ -223,14 +223,17 @@ class WordPredictionEngine {
     private class CorrectionCandidate(val word: String, val frequency: Int, val distance: Int)
 
     /**
-     * [distances] is the last row of the Levenshtein table: the distance from [current] to each start of [target].
-     * No longer word can have a smaller distance than the smallest value of the row, so the search can stop there.
+     * [distances] is the last row of the edit distance table: the distance from [current] to each start of [target].
+     * [earlier] is the row before it, without the last letter of [current].
+     * A longer word has at least the smallest distance of the last row, so the search can stop where that is too many.
+     * A swap does not change this: it adds one to the row before, and no row is more than one above the row before it.
      */
     private fun collectCorrectionCandidates(
         node: TrieNode,
         current: StringBuilder,
         target: String,
         distances: IntArray,
+        earlier: IntArray?,
         maxDistance: Int,
         results: MutableList<CorrectionCandidate>
     ) {
@@ -240,10 +243,20 @@ class WordPredictionEngine {
 
         if (distances.min() > maxDistance) return
 
+        val lastLetter = current.lastOrNull()
         for ((ch, child) in node.children) {
             current.append(ch)
-            collectCorrectionCandidates(child, current, target, nextDistances(distances, ch, target), maxDistance, results)
+            val next = nextDistances(distances, ch, target)
+            if (earlier != null) allowSwap(next, earlier, lastLetter, ch, target)
+            collectCorrectionCandidates(child, current, target, next, distances, maxDistance, results)
             current.deleteAt(current.length - 1)
+        }
+    }
+
+    /** Where [target] has [lastLetter] and [letter] in the other order, both together are one mistake. */
+    private fun allowSwap(next: IntArray, earlier: IntArray, lastLetter: Char?, letter: Char, target: String) {
+        for (i in 1..target.lastIndex) {
+            if (target[i - 1] == letter && target[i] == lastLetter) next[i + 1] = minOf(next[i + 1], earlier[i - 1] + 1)
         }
     }
 
@@ -277,7 +290,7 @@ class WordPredictionEngine {
             val completionSet = completions.toSet()
             val elision = elisionBefore(lower)
             val correctionsAfterElision = if (elision.isEmpty() || contains(lower)) emptyList()
-            else joinToElision(lower, getCorrections(lower.removePrefix(elision), limit, maxDistance = 1))
+            else joinToElision(lower, getCorrections(lower.removePrefix(elision), limit = Int.MAX_VALUE, maxDistance = 1))
             val corrections = (getCorrections(lower, limit, maxDistance = 1, previousWord) + correctionsAfterElision)
                 .distinct()
                 .filter { it !in completionSet && it != lower }

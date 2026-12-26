@@ -22,8 +22,29 @@ class WordCorrectionsTest {
     }
 
     @Test
+    fun twoSwappedLettersAreCorrectedAtEachPlace() {
+        assertCorrected("bonjour", places = 0..5) { place ->
+            replaceRange(place, place + 2, substring(place, place + 2).reversed())
+        }
+    }
+
+    @Test
+    fun twoSwappedLettersAreOneMistake() {
+        fun suggestions(the: Int, tea: Int) = WordPredictionEngine().apply {
+            insert("the", frequency = the)
+            insert("tea", frequency = tea)
+        }.getSuggestions("teh")
+
+        assertEquals(listOf("the", "tea"), suggestions(the = 1000, tea = 10))
+        assertEquals(listOf("tea", "the"), suggestions(the = 10, tea = 1000), "the more frequent word comes first")
+    }
+
+    @Test
     fun aWordWithTwoMistakesIsNotOffered() {
         assertEquals(emptyList(), engineWith("bonjour").getSuggestions("bnjur"))
+        assertEquals(emptyList(), engineWith("bonjour").getSuggestions("obnjuor"), "two swaps")
+        assertEquals(emptyList(), engineWith("bonjour").getSuggestions("bnjoour"), "a letter that moved two places")
+        assertEquals(emptyList(), engineWith("bonjour").getSuggestions("obnour"), "a swap and a missing letter")
     }
 
     @Test
@@ -32,6 +53,14 @@ class WordCorrectionsTest {
         engine.insert("held", frequency = 1000)
 
         assertEquals(listOf("hello", "held"), engine.getCorrections("hellx"))
+    }
+
+    @Test
+    fun aWordThatCannotFollowAnElisionTakesNoPlace() {
+        val french = WordPredictionEngine.createWithDefaultDictionary(KeyboardLanguage.FRENCH)
+
+        // "je" and "et" are more frequent, but only "en" and "es" can follow "l'"
+        assertEquals(listOf("l'en", "l'es"), french.getSuggestions("l'ej").take(2))
     }
 
     private fun assertCorrected(word: String, places: IntRange, change: String.(Int) -> String) {
