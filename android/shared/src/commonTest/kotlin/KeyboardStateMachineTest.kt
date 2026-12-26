@@ -1747,7 +1747,7 @@ class KeyboardStateMachineTest {
             listOf(
                 Suggestion("water", SuggestionType.COMPLETION, typedLength = 3),
                 Suggestion("at", SuggestionType.CORRECTION),
-                Suggestion("way", SuggestionType.CORRECTION)
+                Suggestion("what", SuggestionType.CORRECTION)
             ),
             delegate.typedSuggestions
         )
