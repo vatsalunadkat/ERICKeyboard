@@ -62,7 +62,7 @@ ERICK is a cross-platform keyboard system for Android and iOS that replaces rows
 │  └──────────────────────────────────────────────────┘   │
 │  ┌─────────────────────────────────────────────────┐    │
 │  │  ColorPalettes                                  │    │
-│  │  - 7 colorblind-safe palettes + custom editor   │    │
+│  │  - Standard, 4 colorblind-safe, Pastel, custom  │    │
 │  │  - Direction-to-color mapping                   │    │
 │  └─────────────────────────────────────────────────┘    │
 └─────────────────────────────────────────────────────────┘
@@ -99,7 +99,7 @@ graph TB
         S2[KeyboardLogic]
         S3[WordPredictionEngine]
         S4[KeyboardContracts - Interfaces & Enums]
-        S5[ColorPalettes - 7 Palettes + Custom]
+        S5[ColorPalettes - 7 Palettes incl. Custom]
         S6[CustomLayout + CustomLayoutSerializer]
         S7[KeyboardFactory - iOS Init Helper]
         S8[KeyboardLanguageProfiles + PredictionProfileBundle]
@@ -151,7 +151,7 @@ flowchart TD
     Decision -->|Android settings, setup wizard, custom layout, palette| AndroidSettings[SetupWizard.kt\nMainSettingsContent.kt\nSetupWizardDialog.kt\nSettingsScreen.kt\nCustomLayoutListScreen.kt\nCustomLayoutEditorScreen.kt\nCustomPaletteEditorScreen.kt]
     Decision -->|Android host quickstart, help, practice, diagnostics| AndroidHost[MainActivity.kt\nMainScreenContent.kt\nPracticeHubActivity.kt\nHelpActivity.kt\nControllerDiagnosticsActivity.kt]
     Decision -->|iOS keyboard extension behavior or settings| IosExtension[KeyboardViewController.swift\nKeyboardContainerView.swift\nEmojiPanelView.swift\nSettingsView.swift\nSetupWizardView.swift]
-    Decision -->|iOS host quickstart, practice, help, settings| IosHost[ContentView.swift\nLearningHubViews.swift\nHelpView.swift\nSettingsView.swift\nSetupWizardView.swift]
+    Decision -->|iOS host quickstart, practice, help, settings| IosHost[ContentView.swift\nLearningHubViews.swift\nHelpView.swift\nSettingsView.swift\nCustomPaletteEditorView.swift\nSetupWizardView.swift]
     Decision -->|User-facing docs or architecture drift| Docs[APP_CONTEXT.md\nREADME.md\nUser_Guide.md\nJira tickets]
 ```
 
@@ -661,9 +661,9 @@ Located in `android/app/src/main/java/com/vatoo/erick/`
 - **Theme**: System Default, Light, Dark, AMOLED Black (radio buttons). The AMOLED Black surface colors are in `AmoledColors.kt` and, on iOS, `AmoledColors.swift`; the app's own screens treat it as dark
 - **Background Image**: a photo behind the keyboard, with overlay opacity, overlay style, and blur (see [Background Image](#background-image-erick-170))
 - **Font**: System, Verdana, Georgia, OpenDyslexic
-- **Custom Colors**: Pastel palette, Create Your Own (full color editor with HSV/hex/RGB)
+- **Custom Colors**: Pastel palette, Create Your Own (full color editor with HSV/hex/RGB). `CustomPalette` reads and writes the stored colors on both platforms. On iOS, the editor is in the host app only
 - **Accessibility**:
-  - Colorblind mode with 7 palettes (Default, Okabe-Ito, Deuteranopia, Protanopia, Tritanopia, Pastel, Custom)
+  - Colorblind mode with 4 palettes (Okabe-Ito, Deuteranopia, Protanopia, Tritanopia). It replaces Pastel or a custom palette, and choosing one of those turns it off
   - Left-handed mode (mirrors joystick layout)
 - **Input Mode**: Quick Type, Steady Type, One-Handed
 - **Feedback**: Haptic vibration with a strength for each of six action types, typing sounds
@@ -1163,7 +1163,8 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/shared/src/commonMain/kotlin/LearnedWords.kt` - What the Learned Words screen does with the stored text
 - `android/shared/src/commonMain/kotlin/LearnedWordsFile.kt` - The JSON file of the export and the import
 - `android/shared/src/commonMain/kotlin/JsonText.kt` - JSON helpers for the learned words file and the custom layouts
-- `android/shared/src/commonMain/kotlin/ColorPalettes.kt` - 7 accessibility color palettes incl. custom (ColorPaletteType, ColorEntry)
+- `android/shared/src/commonMain/kotlin/ColorPalettes.kt` - 7 color palettes: the standard one, 4 for colorblind mode, Pastel, and custom (ColorPaletteType, ColorEntry)
+- `android/shared/src/commonMain/kotlin/CustomPalette.kt` - The stored text of the custom palette, the names of its slots with 8 and 6 sections, and the rules for a hex text and for R, G and B
 - `android/shared/src/commonMain/kotlin/CustomLayout.kt` - Custom layout data model, manager, storage interface
 - `android/shared/src/commonMain/kotlin/CustomLayoutSerializer.kt` - JSON serialization for custom layouts
 - `android/shared/src/commonMain/resources/emoji_data.json` - Vendored Unicode/CLDR-derived emoji plus emoticons dataset
@@ -1226,7 +1227,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `ios/ERICK/ErickKeyBoard/BackgroundImageSection.swift`, `ios/ERICK/ERICK/BackgroundImageSection.swift` - The background image settings of the keyboard and the host app
 - `ios/ERICK/ErickKeyBoard/SaveOnReleaseSlider.swift`, `ios/ERICK/ERICK/SaveOnReleaseSlider.swift` - A slider that saves when the user lets go, one copy per target
 - `ios/ERICK/ERICK/BackgroundPhotoImporter.swift` - Makes the stored copies of the photo (host app only)
-- `ios/ERICK/ErickKeyBoard/SettingsView.swift` - Extension settings (CollapsibleSettingsSection). The custom layout editor is in the host app only
+- `ios/ERICK/ErickKeyBoard/SettingsView.swift` - Extension settings (CollapsibleSettingsSection). The editors for custom layouts and for the custom palette are in the host app only
 - `ios/ERICK/ErickKeyBoard/SetupWizardView.swift` - The setup wizard, one file for the extension and the host app
 - `ios/ERICK/ErickKeyBoard/HapticSettingsView.swift` - Rows with the vibration strength for each action type
 - `ios/ERICK/ErickKeyBoard/SettingsObserver.swift` - Tells the open keyboard that a stored setting changed
@@ -1234,6 +1235,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `ios/ERICK/ErickKeyBoard/IOSCustomLayoutStorage.swift` - App Group-based custom layout persistence
 - `ios/ERICK/ERICK/ContentView.swift` - Host app onboarding (StepCard, ControllerStatusCard)
 - `ios/ERICK/ERICK/SettingsView.swift` - Host app settings
+- `ios/ERICK/ERICK/CustomPaletteEditorView.swift` - The editor for the custom palette of the host app
 - `ios/ERICK/ERICK/LearnedWordsView.swift` - The learned words in the host app settings, with export and import
 - `ios/ERICK/ERICK/LearnedWordsStore.swift` - The stored text of the learned words in the App Group, and the files of the export and the import
 - `ios/ERICK/ERICK/LearningContent.swift` - The stored progress and the stored lesson settings

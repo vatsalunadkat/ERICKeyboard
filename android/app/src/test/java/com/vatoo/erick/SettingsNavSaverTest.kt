@@ -37,6 +37,7 @@ class SettingsNavSaverTest {
     fun theOtherScreensDoAsBefore() {
         assertEquals(SettingsNav.LearnedWords, afterRotation(SettingsNav.LearnedWords))
         assertEquals(SettingsNav.TextAndDialSize, afterRotation(SettingsNav.TextAndDialSize))
+        assertEquals(SettingsNav.CustomPaletteEditor, afterRotation(SettingsNav.CustomPaletteEditor))
         assertEquals(SettingsNav.Main, afterRotation(SettingsNav.Main))
         assertEquals(SettingsNav.Main, afterRotation(SettingsNav.CustomLayoutList))
     }

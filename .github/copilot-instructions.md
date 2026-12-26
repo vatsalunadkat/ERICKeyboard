@@ -62,7 +62,7 @@
   - `ControllerInputProcessor.kt` - controller stick normalization and direction resolution
   - `WordPredictionEngine.kt` - prediction ranking, dictionaries, and learning
   - `KeyboardLanguageProfiles.kt`, `PredictionProfileBundle.kt`, and `ErickAppTranslations.kt` - language profiles, profile bundling, and shared translations
-  - `CustomLayout.kt`, `CustomLayoutSerializer.kt`, and `ColorPalettes.kt` - custom layouts and color palettes
+  - `CustomLayout.kt`, `CustomLayoutSerializer.kt`, `ColorPalettes.kt`, and `CustomPalette.kt` - custom layouts and color palettes
 - Android UI, host-app, and IME behavior lives in `android/app/src/main/java/com/vatoo/erick/`.
   - `MyInputMethodService.kt` - the IME service and the `KeyboardActionDelegate` bridge
   - `JoystickView.kt` - dial state and orchestration
@@ -101,7 +101,7 @@
 - Android controller diagnostics live in `ControllerDiagnosticsActivity.kt` and must reuse shared `ControllerInputProcessor.kt`.
 - `android/app/src/main/java/com/vatoo/erick/JoystickView.kt` owns dial state and orchestration, but drawing helpers live in `JoystickDrawingUtils.kt`, `JoystickCharacterRenderer.kt`, `JoystickSectionRenderer.kt`, and `JoystickRightDialRenderer.kt`.
 - `ios/ERICK/ErickKeyBoard/KeyboardViewController.swift` still owns controller and delegate integration, while visual state and container UI live in `KeyboardViewModel.swift` and `KeyboardContainerView.swift`.
-- `ios/ERICK/ErickKeyBoard/SettingsView.swift` is slimmer after ERICK-141; palette editing now lives in `CustomPaletteEditorView.swift`. The custom layout editor is in the host app only.
+- `ios/ERICK/ErickKeyBoard/SettingsView.swift` is slimmer after ERICK-141. The custom palette editor (`CustomPaletteEditorView.swift`) and the custom layout editor are in the host app only: a keyboard cannot type into its own text fields.
 
 ## Feature Map
 

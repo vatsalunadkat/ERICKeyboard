@@ -997,6 +997,8 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         seenBridgePresses = [:]
         observeLessonSettings()
         applyLayoutPreference()
+        // The app can have changed the colors of the custom palette
+        viewModel.paletteRefreshToken += 1
         stateMachine.refreshPredictionProfile()
         updateKeyboardHeight()
         viewModel.recentEmojis = recentEmojisStore.load()

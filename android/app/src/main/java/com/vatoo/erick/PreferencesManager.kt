@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.vatoo.erick.shared.ControllerInputProcessor
 import com.vatoo.erick.shared.CustomLayoutStorage
+import com.vatoo.erick.shared.CustomPalette
 import com.vatoo.erick.shared.DialSizePreset
 import com.vatoo.erick.shared.GamerPhraseGroup
 import com.vatoo.erick.shared.GamerPhrases
@@ -119,7 +120,7 @@ class PreferencesManager(private val context: Context) {
         const val LANGUAGE_SWEDISH = "swedish"
         const val LANGUAGE_FINNISH = "finnish"
 
-        const val DEFAULT_CUSTOM_COLORS = "#E60012,#F39800,#FFF100,#009944,#0068B7,#1D2088,#920783,#000000"
+        const val DEFAULT_CUSTOM_COLORS = CustomPalette.DEFAULT_COLORS
 
         const val INPUT_MODE_INSTANT = "instant"
         const val INPUT_MODE_CONFIRM = "confirm"
