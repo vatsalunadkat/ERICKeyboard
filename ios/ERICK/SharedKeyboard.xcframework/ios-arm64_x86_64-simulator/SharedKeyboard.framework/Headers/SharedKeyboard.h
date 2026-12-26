@@ -1804,6 +1804,7 @@ __attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("WholeCharacterKt")))
 @interface SharedKeyboardWholeCharacterKt : SharedKeyboardBase
 + (NSString *)firstWholeCharacterText:(NSString *)text __attribute__((swift_name("firstWholeCharacter(text:)")));
++ (NSString *)replacedCharacterOld:(NSString *)old typed:(NSString *)typed __attribute__((swift_name("replacedCharacter(old:typed:)")));
 @end
 
 __attribute__((swift_name("Kotlinx_coroutines_coreFlow")))
