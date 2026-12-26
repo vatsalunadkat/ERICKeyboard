@@ -115,15 +115,17 @@ class CustomLayoutManager internal constructor(
 
     /**
      * Clone a built-in layout (Logical or Efficiency) into a new CustomLayout.
+     * Logical has the special letters of [language]. Efficiency is only for English, so its copy is always the English one.
      * Without a name, it gets a general one in [language].
      */
     fun duplicateFromBuiltIn(
         sourceLayout: LayoutType,
         customName: String,
         sectionCount: Int = 8,
-        language: KeyboardLanguage = KeyboardLanguage.ENGLISH
+        language: KeyboardLanguage
     ): CustomLayout {
         val logic = KeyboardLogic()
+        if (sourceLayout == LayoutType.LOGICAL) logic.activeLanguage = language
         val directions = if (sectionCount == 6) {
             logic.dialSectionMode = DialSectionMode.SIX_SECTION
             KeyboardLogic.directions6
@@ -178,7 +180,7 @@ class CustomLayoutManager internal constructor(
     fun createBlank(
         name: String,
         sectionCount: Int = 8,
-        language: KeyboardLanguage = KeyboardLanguage.ENGLISH
+        language: KeyboardLanguage
     ): CustomLayout {
         return duplicateFromBuiltIn(LayoutType.LOGICAL, name, sectionCount, language)
     }

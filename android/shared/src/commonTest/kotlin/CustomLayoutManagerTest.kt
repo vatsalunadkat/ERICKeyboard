@@ -22,7 +22,7 @@ class CustomLayoutManagerTest {
 
         CustomLayoutManager(storage).run {
             loadAll()
-            save(createBlank("New"))
+            save(createBlank("New", language = KeyboardLanguage.ENGLISH))
         }
 
         val names = CustomLayoutManager(storage).run {
@@ -35,12 +35,12 @@ class CustomLayoutManagerTest {
     @Test
     fun newLayoutNeverTakesAnIdThatIsInUse() {
         val storage = MemoryStorage()
-        CustomLayoutManager(storage, Random(1)).run { save(createBlank("Mine")) }
+        CustomLayoutManager(storage, Random(1)).run { save(createBlank("Mine", language = KeyboardLanguage.ENGLISH)) }
 
         // The same random numbers again.
         CustomLayoutManager(storage, Random(1)).run {
             loadAll()
-            save(createBlank("New"))
+            save(createBlank("New", language = KeyboardLanguage.ENGLISH))
             assertEquals(listOf("Mine", "New"), getAll().map { it.name })
         }
     }
@@ -49,7 +49,7 @@ class CustomLayoutManagerTest {
     fun editKeepsTheIdAndReplacesTheLayout() {
         val storage = MemoryStorage()
         val manager = CustomLayoutManager(storage)
-        val layout = manager.createBlank("Mine")
+        val layout = manager.createBlank("Mine", language = KeyboardLanguage.ENGLISH)
         manager.save(layout)
 
         manager.save(layout.copy(name = "Changed"))
@@ -67,8 +67,8 @@ class CustomLayoutManagerTest {
             getAll().map { it.name }
         }
 
-        val a = first.createBlank("A").also { first.save(it) }
-        val b = second.createBlank("B").also { second.save(it) }
+        val a = first.createBlank("A", language = KeyboardLanguage.ENGLISH).also { first.save(it) }
+        val b = second.createBlank("B", language = KeyboardLanguage.ENGLISH).also { second.save(it) }
         assertEquals(listOf("A", "B"), stored())
 
         first.rename(a.id, "A2")
@@ -78,7 +78,7 @@ class CustomLayoutManagerTest {
         assertEquals(listOf("A2"), stored())
     }
 
-    private val validLayout = CustomLayoutManager(MemoryStorage()).createBlank("Mine")
+    private val validLayout = CustomLayoutManager(MemoryStorage()).createBlank("Mine", language = KeyboardLanguage.ENGLISH)
 
     private fun Map<Direction, List<String>>.with(direction: Direction, place: Int, character: String) =
         this + (direction to getValue(direction).toMutableList().also { it[place] = character })
@@ -93,8 +93,46 @@ class CustomLayoutManagerTest {
     fun builtInLayoutsAreValid() {
         val manager = CustomLayoutManager(MemoryStorage())
         for (source in listOf(LayoutType.LOGICAL, LayoutType.EFFICIENCY)) for (sections in listOf(6, 8)) {
-            assertEquals(emptyList(), CustomLayoutManager.validateLayout(manager.duplicateFromBuiltIn(source, "Mine", sections)))
+            assertEquals(emptyList(), CustomLayoutManager.validateLayout(manager.duplicateFromBuiltIn(source, "Mine", sections, KeyboardLanguage.ENGLISH)))
         }
+    }
+
+    @Test
+    fun copyOfLogicalHasTheLettersOfTheLanguage() {
+        val manager = CustomLayoutManager(MemoryStorage())
+        for (language in KeyboardLanguage.entries) for (sections in listOf(6, 8)) {
+            val typed = KeyboardLogic().apply {
+                activeLanguage = language
+                dialSectionMode = if (sections == 6) DialSectionMode.SIX_SECTION else DialSectionMode.EIGHT_SECTION
+            }
+            val copies = listOf(
+                manager.duplicateFromBuiltIn(LayoutType.LOGICAL, "Mine", sections, language),
+                manager.createBlank("Mine", sections, language)
+            )
+            for (copy in copies) {
+                for ((direction, letters) in copy.normalChordMap) {
+                    assertEquals(typed.getCharactersForDirection(direction, KeyboardMode.NORMAL, LayoutType.LOGICAL), letters, "$language, $sections, $direction")
+                }
+                for ((direction, letters) in copy.shiftedChordMap) {
+                    assertEquals(typed.getCharactersForDirection(direction, KeyboardMode.SHIFTED, LayoutType.LOGICAL), letters, "$language, $sections, $direction")
+                }
+                assertEquals(emptyList(), CustomLayoutManager.validateLayout(copy), "$language, $sections")
+            }
+        }
+        val german = manager.createBlank("Mine", language = KeyboardLanguage.GERMAN)
+        assertEquals(setOf("ä", "ö", "ü", "ß"), german.normalChordMap.values.flatten().filter { it in "äöüß" && it.isNotEmpty() }.toSet())
+    }
+
+    /** ERICK has Efficiency only for English, so a copy of it is the English layout in each language. */
+    @Test
+    fun copyOfEfficiencyIsTheSameInEachLanguage() {
+        val manager = CustomLayoutManager(MemoryStorage())
+        val english = manager.duplicateFromBuiltIn(LayoutType.EFFICIENCY, "Mine", language = KeyboardLanguage.ENGLISH)
+        val german = manager.duplicateFromBuiltIn(LayoutType.EFFICIENCY, "Mine", language = KeyboardLanguage.GERMAN)
+
+        assertEquals(english.normalChordMap, german.normalChordMap)
+        assertEquals(english.shiftedChordMap, german.shiftedChordMap)
+        assertNotEquals(manager.createBlank("Mine", language = KeyboardLanguage.ENGLISH).normalChordMap, german.normalChordMap)
     }
 
     @Test
@@ -131,7 +169,7 @@ class CustomLayoutManagerTest {
     fun aLayoutWithoutANameGetsATranslatedOne() {
         val manager = CustomLayoutManager(MemoryStorage())
 
-        assertEquals("Custom Layout", manager.createBlank(" ").name)
+        assertEquals("Custom Layout", manager.createBlank(" ", language = KeyboardLanguage.ENGLISH).name)
         assertEquals("Benutzerdefiniertes Layout", manager.createBlank("", language = KeyboardLanguage.GERMAN).name)
         assertEquals("Mine", manager.createBlank(" Mine ", language = KeyboardLanguage.GERMAN).name)
         for (language in KeyboardLanguage.entries) {

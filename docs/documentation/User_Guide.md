@@ -549,6 +549,8 @@ The order of the fields does not matter, and ERICK ignores fields that it does n
 2. Choose one of:
    - **Create Blank** - starts with the Logical layout as a template.
    - **Duplicate from Built-In** - clone either Logical or Efficiency as a starting point.
+
+   A copy of Logical has the special letters of the language that you type in, for example `ä`, `ö`, `ü` and `ß` in German. The layout keeps these letters when you change the language later.
 3. **Name your layout** (1–30 characters).
 
 ### Editing a Layout
