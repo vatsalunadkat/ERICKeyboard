@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What Android 11 and lower leave out of a backup. The photo behind the keyboard stays on the device. -->
+<!--
+    What Android 8.1 and lower leave out of a backup. The photo behind the keyboard stays on the device.
+    These versions have one rule for the cloud and for a direct transfer to a new phone, so the learned words,
+    the blocked words and the recent emojis are in neither. Android 9 to 11 use the file in xml-v28.
+-->
 <full-backup-content>
     <exclude domain="file" path="keyboard_background" />
+    <exclude domain="sharedpref" path="prediction_profile.xml" />
+    <exclude domain="file" path="datastore/typed_content.preferences_pb" />
 </full-backup-content>

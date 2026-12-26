@@ -17,6 +17,8 @@ class WordPredictionEngine {
     private var learned = LearnedProfile()
     // Default suggestions when no context is available
     private var defaultSuggestions = listOf("I", "The", "Hello")
+    // The most common words first
+    private var commonWords = emptyList<String>()
     private var activeDomain: PredictionDomain = PredictionDomain.GENERAL
     private var isEnglish = true
     // The words of the domain packs are English
@@ -274,10 +276,16 @@ class WordPredictionEngine {
     }
 
     /**
-     * Returns up to [limit] next-word predictions based on the previous word.
+     * Returns the default suggestions at the start of a sentence, and in any other place up to [limit] next-word
+     * predictions based on the previous word, or common words when none is known.
      */
-    fun getNextWordSuggestions(previousWord: String, limit: Int = 3): List<String> {
-        if (previousWord.isBlank()) return getDefaultSuggestions(limit)
+    fun getNextWordSuggestions(
+        previousWord: String,
+        limit: Int = 3,
+        isSentenceStart: Boolean = previousWord.isBlank()
+    ): List<String> {
+        if (isSentenceStart) return getDefaultSuggestions(limit)
+
         val lower = previousWord.lowercase().trim()
         val combined = mutableMapOf<String, Int>()
         bigrams[lower]?.forEach { (word, frequency) ->
@@ -290,7 +298,7 @@ class WordPredictionEngine {
             combined[word] = (combined[word] ?: 0) + frequency
         }
         combined.keys.removeAll(::isBlocked)
-        if (combined.isEmpty()) return getDefaultSuggestions(limit)
+        if (combined.isEmpty()) return getCommonWords(lower, limit)
         return combined.entries
             .sortedByDescending { it.value }
             .take(limit)
@@ -307,6 +315,11 @@ class WordPredictionEngine {
             .filterNot(::isBlocked)
             .take(limit)
     }
+
+    private fun getCommonWords(previousWord: String, limit: Int): List<String> =
+        commonWords
+            .filter { it != previousWord && !isBlocked(it) && (!isElision(previousWord) || canFollowElision(it)) }
+            .take(limit)
 
     internal fun hasLearned(word: String): Boolean = word in learned.wordCounts
 
@@ -637,12 +650,14 @@ class WordPredictionEngine {
 
             // Default suggestions for start of input
             engine.defaultSuggestions = listOf("I", "The", "Hello")
+            engine.commonWords = tier1
         }
 
         private fun loadLanguageResources(engine: WordPredictionEngine, words: LanguageWords) {
             engine.elisions = words.elisions()
             engine.elisionsOfWholeWords = words.elisionsOfWholeWords()
             engine.notAfterElision = words.notAfterElision()
+            engine.commonWords = words.mostCommon()
             words.frequencies().forEach { (word, frequency) ->
                 engine.insert(word, frequency)
             }

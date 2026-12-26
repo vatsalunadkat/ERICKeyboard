@@ -381,7 +381,7 @@ class DialLabelsTest {
         override fun replaceTextBeforeCursor(charsToDelete: Int, text: String) {}
         override fun onModeChanged(mode: KeyboardMode) {}
         override fun onHapticFeedback(type: HapticType) {}
-        override fun onSuggestionsUpdated(suggestions: List<String>) {}
+        override fun onSuggestionsUpdated(suggestions: List<Suggestion>) {}
         override fun getCurrentWordPrefix(): String = ""
         override fun loadPredictionProfile(): String = ""
         override fun savePredictionProfile(serializedProfile: String) {}

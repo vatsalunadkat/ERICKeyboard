@@ -125,9 +125,9 @@ private struct KeyboardPreview: View {
         return Self.defaultKeyboardHeight * CGFloat(min(scale, KeyboardHeightScale.shared.DEFAULT))
     }
 
-    private var suggestions: [String] {
+    private var suggestions: [Suggestion] {
         let words = KeyboardLanguageProfiles.shared.profile(language: sharedKeyboardLanguage(for: languageKey)).defaultSuggestions
-        return words.isEmpty ? ["I", "The", "Hello"] : words
+        return (words.isEmpty ? ["I", "The", "Hello"] : words).map { Suggestion(text: $0, type: .nextWord, typedLength: 0) }
     }
 
     var body: some View {

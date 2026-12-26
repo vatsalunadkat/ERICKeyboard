@@ -5,6 +5,7 @@ import com.vatoo.erick.shared.InputAction
 import com.vatoo.erick.shared.KeyboardActionDelegate
 import com.vatoo.erick.shared.KeyboardMode
 import com.vatoo.erick.shared.KeyboardStateMachine
+import com.vatoo.erick.shared.Suggestion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -25,7 +26,7 @@ class HiddenWheelTest {
             override fun replaceTextBeforeCursor(charsToDelete: Int, text: String) = Unit
             override fun onModeChanged(mode: KeyboardMode) = Unit
             override fun onHapticFeedback(type: HapticType) = Unit
-            override fun onSuggestionsUpdated(suggestions: List<String>) = Unit
+            override fun onSuggestionsUpdated(suggestions: List<Suggestion>) = Unit
             override fun getCurrentWordPrefix(): String = ""
             override fun loadPredictionProfile(): String = ""
             override fun savePredictionProfile(serializedProfile: String) = Unit

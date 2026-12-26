@@ -161,7 +161,6 @@ struct KeyboardContainerView: View {
                             isPureBlack: viewModel.isPureBlack,
                             languageKey: keyboardLanguage,
                             previewSize: viewModel.previewSize,
-                            isNarrow: viewModel.isGamerModeEnabled,
                             onTap: onSuggestionTapped,
                             onLongPress: onSuggestionLongPressed
                         )

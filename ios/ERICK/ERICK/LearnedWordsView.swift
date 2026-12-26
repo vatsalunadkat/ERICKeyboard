@@ -24,6 +24,10 @@ struct LearnedWordsView: View {
         "english", "spanish", "portuguese", "french", "german", "italian", "norwegian_bokmal", "danish", "swedish", "finnish"
     ]
 
+    private static let aboutTexts = [
+        "ERICK learns the words you type and suggests them.", PrivacyTexts.shared.NOT_SENT, PrivacyTexts.shared.IOS_BACKUP
+    ]
+
     private struct ExportedFile: Identifiable {
         let url: URL
         var id: URL { url }
@@ -96,7 +100,7 @@ struct LearnedWordsView: View {
 
     var body: some View {
         List {
-            Section(footer: Text(t("ERICK learns the words you type and suggests them. They stay on your device."))) {
+            Section(footer: Text(Self.aboutTexts.map(t).joined(separator: " "))) {
                 Picker(t("Language"), selection: Binding(get: { languageKey }, set: { chosenLanguageKey = $0 })) {
                     ForEach(Self.languageKeys, id: \.self) { key in
                         Text(bilingualSettingsLanguageDisplayName(for: key)).tag(key)

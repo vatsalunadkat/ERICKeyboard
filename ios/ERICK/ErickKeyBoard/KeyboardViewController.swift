@@ -627,7 +627,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         AudioServicesPlaySystemSound(1104)
     }
 
-    func onSuggestionsUpdated(suggestions: [String]) {
+    func onSuggestionsUpdated(suggestions: [Suggestion]) {
         DispatchQueue.main.async { [weak self] in
             // The question is about a suggestion on the bar; new suggestions make it out of date
             if case .confirm = self?.viewModel.blockPrompt, suggestions != self?.viewModel.suggestions {
@@ -675,13 +675,14 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         guard waitingSuggestion == nil else { return acceptWaitingSuggestion() }
         let suggestions = viewModel.suggestions
         guard index < suggestions.count else { return }
+        let suggestion = suggestions[index].text
         let word = stateMachine.getCurrentWordBuffer()
         let deletesWord = !word.isEmpty && textBeforeCursor.hasSuffix(word)
         // A move of the cursor would end the selection
         if deletesWord && self.textDocumentProxy.selectedText?.isEmpty != false {
-            acceptAfterCursorCheck(suggestions[index])
+            acceptAfterCursorCheck(suggestion)
         } else {
-            acceptSuggestion(suggestions[index], before: textBeforeCursor, after: textAfterCursor)
+            acceptSuggestion(suggestion, before: textBeforeCursor, after: textAfterCursor)
         }
     }
 
@@ -785,7 +786,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     /// Asks before it blocks, so that a long-press by accident changes nothing.
     private func askToBlockSuggestion(_ index: Int) {
         guard index < viewModel.suggestions.count else { return }
-        showBlockPrompt(.confirm(word: viewModel.suggestions[index]))
+        showBlockPrompt(.confirm(word: viewModel.suggestions[index].text))
     }
 
     private func showBlockPrompt(_ prompt: BlockPrompt) {
@@ -1197,7 +1198,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         }
     }
 
-    private func suggestionContextLabel(for suggestions: [String]) -> String {
+    private func suggestionContextLabel(for suggestions: [Suggestion]) -> String {
         return ""
     }
 

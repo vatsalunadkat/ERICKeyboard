@@ -197,7 +197,7 @@ classDiagram
     class WordPredictionEngine {
         +createWithDefaultDictionary(language: KeyboardLanguage): WordPredictionEngine
         +getSuggestions(currentWord, limit): List~String~
-        +getNextWordSuggestions(prevWord, limit): List~String~
+        +getNextWordSuggestions(prevWord, limit, isSentenceStart): List~String~
         +getDefaultSuggestions(limit): List~String~
         +setBlockedWords(words: Set~String~)
         +learnWord(word, count, userAdded)
@@ -569,9 +569,10 @@ Located in `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt`
 
 **Features**:
 - **Word Completions**: All words with the prefix, sorted by frequency (e.g., "ca" → "can", "call", "case")
-- **Spelling Corrections**: Levenshtein edit distance with trie pruning (max distance 2)
+- **Spelling Corrections**: Levenshtein edit distance with trie pruning (max distance 1 for the suggestions)
 - **Bigram Next-Word Predictions**: ~70 common word pairs (e.g., "my" → "name", "name" → "is")
-- **Default Suggestions**: Common sentence starters ("I", "The", "Hello") when no context is available
+- **Default Suggestions**: Common sentence starters ("I", "The", "Hello") at the start of a sentence
+- **Common Words**: The most frequent words of the language, for a place inside a sentence where no next word is known
 - **Domain Packs**: Extra English words for a prediction domain. Other languages do not use them
 - **~700 Word Dictionary**: 4 frequency tiers (ultra-common 1000, common 500, everyday 200, extended 100)
 - **Words of the other languages**: `words/` has one file for each language, with the same 4 tiers and the next words. A word stands there as a suggestion shows it, for example the German "Straße"; matching, blocking and learning use small letters
@@ -579,7 +580,7 @@ Located in `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt`
 
 **Key Methods**:
 - `getSuggestions(currentWord, limit)`: Completions + corrections for a partial word
-- `getNextWordSuggestions(previousWord, limit)`: Bigram-based next-word predictions
+- `getNextWordSuggestions(previousWord, limit, isSentenceStart)`: Bigram-based next-word predictions, or else the default suggestions or common words
 - `getDefaultSuggestions(limit)`: Fallback suggestions for start of input
 - `setBlockedWords(words)`: Words that no suggestion shows (see [Word Blocklist](#word-blocklist-erick-164))
 - `acceptSuggestion(suggestion)`: Returns (charsToDelete, wordToInsert) for proper replacement
@@ -681,6 +682,14 @@ Located in `android/app/src/main/java/com/vatoo/erick/`
 **Stored Preferences**:
 - `PreferencesManager.kt` stores the settings in the Preferences DataStore named `settings`. Its keys and defaults are the table under "DataStore Schema" in [Configuration and Preferences](#configuration-and-preferences).
 - `LayoutPreferences.kt` is a second Preferences DataStore, `keyboard_settings`, with the single key `keyboard_layout` (`LOGICAL` or `EFFICIENCY`, default `LOGICAL`). `SettingsViewModel.kt` reads it, and `SettingsActivity.kt` passes it to `SettingsScreen.kt`.
+
+- `TypedContentStore.kt` is a third one, `typed_content`, with `blocked_words` and `recent_emojis`. `PreferencesManager.kt` reads and writes it. Its migration takes both keys out of `settings`, where they were before.
+
+**Backup**:
+- The cloud backup leaves out `typed_content` and the learned words (SharedPreferences file `prediction_profile`), and a direct transfer to a new phone takes them. The rules name the files: `res/xml/data_extraction_rules.xml` for Android 12 and higher, `res/xml-v28/backup_rules.xml` for Android 9 to 11, and `res/xml/backup_rules.xml` for lower versions, which cannot tell the two apart and leave the files out of both.
+- `res/xml-v28/backup_rules.xml` lists what goes into a backup, so a new file with settings needs a line there.
+- iOS keeps the learned words, the blocked words, and the recent emojis in the App Group settings, and a backup of the iPhone, also in iCloud, contains them.
+- `PrivacyTexts.kt` in the shared module has the sentences that both apps and the iOS keyboard show about this. Change it when the storage or the backup rules change.
 
 **Technical Approach**:
 - Uses Preferences DataStore (key-value)
@@ -856,6 +865,17 @@ With the `haptic_feedback` switch on, each action gives the vibration of its typ
 - **Settings**: `HapticSettings.kt` on Android and `HapticSettingsView.swift` in the iOS keyboard extension. The iOS host app has no feedback settings.
 - **Tests**: `HapticFeedbackTest.kt` for the patterns, defaults and stored keys, and `KeyboardStateMachineTest.kt` for the reports.
 
+### Suggestion Types (ERICK-154)
+
+The suggestion bar shows what a tap does: a completion has its new letters in bold, a correction has a line under it, and a next word has no mark.
+
+- **The type**: `KeyboardStateMachine` gives the platform a list of `Suggestion(text, type, typedLength)` in `onSuggestionsUpdated`. `suggestionFor` in `Suggestion.kt` compares the word with the typed letters. A longer word that starts with them, apart from accents and capitals, is a completion, and any other is a correction, also when only an accent changes. A word that changes only capitals is a completion without new letters, so it has no mark. `typedLength` counts the letters that stay regular, with an elision such as "l'". `WordPredictionEngine` still works with texts only.
+- **Drawing**: `SuggestionText.kt` on Android uses spans, and `KeyboardSuggestionBar` on iOS joins two `Text` views. The bar always uses the system font. `TextFit.scale` gets the width with the bold letters and a `minScale` of 0, so a word always fits in its cell. On iOS, `minimumScaleFactor` does the rest, because the system font sets small letters further apart.
+- **Screen readers**: they say the type and the word. `SuggestionType.textKey` finds the text in `ErickAppTranslations`.
+- **Space before a word**: `acceptSuggestion` puts no space behind an opening sign (`OPENING_SIGNS`, the same list as for the start of a sentence). A quote opens at the start of the text and behind white space, an opening sign, a dash, "/", ":", "=" or an elision such as "l'". In other places it closes, and the word gets a space. Speech that breaks off with a dash ("But I—") gets none. In French, a space goes behind "«".
+- **Sentence starters and common words**: `KeyboardStateMachine.isAtSentenceStart` uses the rule of auto-capitalization, and looks past an opening sign such as "¿" or a quote. There the bar shows the starters, before any known next word. In another place it shows common words when no next word is known. An apostrophe alone counts as a quote, not as a word. When the platform gives no text before the cursor, this counts as the start of a sentence.
+- **Tests**: `SuggestionTest.kt`, `TextFitTest.kt`, `LanguageSuggestionsTest.kt`, and `KeyboardStateMachineTest.kt`.
+
 ### Word Blocklist (ERICK-164)
 
 The user can block a word, and no suggestion shows it again: not as a completion, a correction, a next word, or a default suggestion. The list applies to all languages. A blocked word can still be typed, and ERICK still learns it, so it comes back with its rank when the user unblocks it.
@@ -899,6 +919,7 @@ A third panel (`KeyboardMode.GAMER`): a wheel of six fields that types ready-mad
 The Learned Words screen, under Prediction in the settings, shows the learned words of one language with their counts. The user can search, add, delete, and clear them, export them to a JSON file, and import such a file. The User Guide describes the file.
 
 - **One place for each format**: `LearnedProfile.kt` parses and writes the stored text of one language, and `WordPredictionEngine` uses it. `PredictionProfileBundle.kt` joins the languages. `LearnedWordsFile.kt` reads and writes the JSON file, with the helpers of `JsonText.kt` that `CustomLayoutSerializer` uses too.
+- **Parts that this version does not know**: a language, a line, a section, or a column that a newer version stored stays as text and goes back at each save, and the version number does not go down. A line before the first section, a third column other than "0" or "1", a fourth column on a profile line of the bundle, and a version that is not a whole number stay too. A word that the user deletes takes away an unknown line only when the first column of the line has the word, and never a line of `[meta]`. `PredictionProfileBundle.serialize` gets the text that it replaces for this.
 - **Pure functions**: `LearnedWords` works on the stored text. A platform reads the text, calls a function, and stores the result, so both platforms follow the same rules. A word that the user enters follows the rule of the blocked words (`normalizeEnteredWord` in `WordText.kt`).
 - **Storage**: Android keeps the text in the SharedPreferences file `prediction_profile`, key `serialized_prediction_profile` (`PredictionProfileStore.kt`, for the keyboard and the screen). iOS keeps it in the App Group, key `prediction_profile`.
 - **The keyboard and the screen**: the keyboard holds the profiles in memory. Before it learns a word or changes the language, and when it opens, `KeyboardStateMachine` reads the stored text again. If another part changed it, the keyboard loads it into a new engine, so it never writes a deleted word back. If the user deleted the word that the keyboard still holds as typed text, the keyboard keeps the text but does not learn that word at the next finished word; after that it learns it as usual. The keyboard does not learn a word of more than 64 characters. After each save it reads the text back: where the platform cannot save (iOS without Full Access, the diagnostics screen on Android), the old text does not count as a change.
@@ -927,7 +948,7 @@ Four settings under Accessibility: label size, preview and suggestion size, dial
 
 - **Presets**: `DisplaySizePresets.kt` in the shared module owns the storage keys and the numbers of `TextSizePreset` and `DialSizePreset`. An unknown key gives Default.
 - **Labels**: `DialLabelFit` finds the largest scale at which the outline of a label stays inside its own segment. A segment is wider near the rim, so a label may also move outward. A label is never smaller than at Default. The platforms measure the outline and keep the result, because the dials draw at each move of a thumb.
-- **Top bar**: it stays 40 high. `TextFit` gives the largest text that fits, for the live preview, each suggestion, and the block question, and never less than at Default. Only in gamer mode, where the wheel button takes a part of the bar, a suggestion and the block question can be smaller (`minScale`). On Android it measures in pixels after the system font size.
+- **Top bar**: it stays 40 high. `TextFit` gives the largest text that fits, for the live preview, each suggestion, and the block question, and never less than at Default. Two texts can be smaller (`minScale`): a suggestion, so that a word is never cut off, and the block question in gamer mode, where the wheel button takes a part of the bar. On Android it measures in pixels after the system font size.
 - **Dials**: a larger dial fills more of its frame, and gets a part of the empty space around it. On Android, `DialAreaLayout` takes the same amount from the padding above and below the dials, so the keyboard keeps its height. On iOS, `DialRowFit` in the shared module places the dials. Where the height is the limit, a larger dial size keeps the size of the one before it, and never makes a dial smaller. The thumb and its largest movement follow the size of the dial.
 - **High emphasis**: `HighEmphasis` gives the colors of the dimmed segments and labels. A dimmed label keeps a contrast of 3:1 to its segment, in every palette.
 - **The preview in the app**: `KeyboardPreviewView` (Android) and `TextAndDialSizeView` (iOS) use the views of the keyboard without a state machine, so they cannot type. For that, the iOS app target compiles some files of the `ErickKeyBoard` folder, through an exception set in `project.pbxproj`.
@@ -950,7 +971,7 @@ The host apps have a quickstart and a list of practice lessons in a recommended 
 
 ### DataStore Schema (Android - Preferences DataStore)
 
-Keys and defaults as defined in `PreferencesManager.kt`:
+Keys and defaults as defined in `PreferencesManager.kt`. On Android, `recent_emojis` and `blocked_words` are in the store `typed_content`, and the others in `settings`:
 
 | Key | Type | Default |
 |---|---|---|
@@ -1131,6 +1152,8 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/shared/src/commonMain/kotlin/GamerPhrases.kt` - Default phrases in each language, and the stored text with the changes of the user
 - `android/shared/src/commonMain/kotlin/EmojiCatalogPayload.kt` - Shared Unicode/CLDR emoji payload bridge used by Android and iOS
 - `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt` - Trie, bigrams, autocorrect
+- `android/shared/src/commonMain/kotlin/PrivacyTexts.kt` - What both apps and the iOS keyboard say about privacy
+- `android/shared/src/commonMain/kotlin/Suggestion.kt` - A suggestion with its type
 - `android/shared/src/commonMain/kotlin/words/` - The words and next words of each language except English
 - `android/shared/src/commonMain/kotlin/WordBlocklist.kt` - How a blocked word is normalized
 - `android/shared/src/commonMain/kotlin/WordText.kt` - What counts as one word
@@ -1150,6 +1173,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/app/src/main/java/com/vatoo/erick/FieldPrivacy.kt` - Which fields are passwords or private, with tests in `FieldPrivacyTest.kt`
 - `android/app/src/main/java/com/vatoo/erick/DialAreaLayout.kt` - Area below the top bar; applies the keyboard height setting to the dials, the emoji panel, the number pad and the phrase wheel, and the dial size to the space around the dials
 - `android/app/src/main/java/com/vatoo/erick/LivePreviewView.kt`, `android/app/src/main/java/com/vatoo/erick/TopBarTexts.kt` - The live preview, and the text sizes of the suggestions and the block question
+- `android/app/src/main/java/com/vatoo/erick/SuggestionText.kt` - How a suggestion looks, and what a screen reader says for it
 - `android/app/src/main/java/com/vatoo/erick/KeyboardStyle.kt` - What the stored preferences mean for the drawing (theme, font, palette, layout)
 - `android/app/src/main/java/com/vatoo/erick/EmojiPanelView.kt` - Shared-catalog-backed emoji grid, tabs, tone picker, and bottom bar
 - `android/app/src/main/java/com/vatoo/erick/NumpadPanelView.kt` - The number pad, drawn from `NumpadLayout`
@@ -1176,6 +1200,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/app/src/main/java/com/vatoo/erick/TextAndDialSizeScreen.kt`, `android/app/src/main/java/com/vatoo/erick/KeyboardPreviewView.kt` - The Text and Dial Size screen and its keyboard preview
 - `android/app/src/main/java/com/vatoo/erick/SettingsViewModel.kt` - Settings MVVM state holder
 - `android/app/src/main/java/com/vatoo/erick/PreferencesManager.kt` - DataStore preferences, recent emoji storage, and AndroidCustomLayoutStorage
+- `android/app/src/main/java/com/vatoo/erick/TypedContentStore.kt` - The store that the cloud backup leaves out, for the blocked words and the recent emojis
 - `android/app/src/main/java/com/vatoo/erick/RecentEmojisProviderImpl.kt` - Android recent-emoji persistence bridge
 - `android/app/src/main/java/com/vatoo/erick/LayoutPreferences.kt` - Legacy layout preference wrapper
 

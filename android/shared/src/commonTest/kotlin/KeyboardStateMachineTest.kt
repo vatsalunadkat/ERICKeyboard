@@ -1700,7 +1700,8 @@ class KeyboardStateMachineTest {
         assertEquals(listOf("erick"), delegate.suggestionsSnapshots.last())
 
         // A new sentence shows the defaults of the language
-        stateMachine.acceptSuggestion("erick")
+        delegate.textBeforeCursor = ""
+        stateMachine.refreshCurrentWord()
         assertEquals("Hola", stateMachine.currentSuggestions.first())
     }
 
@@ -1715,8 +1716,212 @@ class KeyboardStateMachineTest {
         stateMachine.refreshPredictionProfile()
 
         // A new sentence shows the defaults of the domain, without the blocked word
-        stateMachine.acceptSuggestion("erick")
         assertEquals(listOf("Party", "Quest", "I"), stateMachine.currentSuggestions)
+    }
+
+    @Test
+    fun savingKeepsTheProfileOfAnUnknownLanguage() = runTest {
+        val unknownLanguage = "profile\tKLINGON\t[words]\\nqapla\\t3\\t1\\n\n"
+        val delegate = RecordingDelegate().apply {
+            serializedPredictionProfile = "[prediction-profiles]\nversion\t2\n$unknownLanguage"
+        }
+        val stateMachine = KeyboardStateMachine(delegate, this)
+
+        stateMachine.acceptSuggestion("erick")
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.SPANISH)
+        stateMachine.acceptSuggestion("hola")
+
+        assertTrue(delegate.serializedPredictionProfile.startsWith("[prediction-profiles]\nversion\t2\n"))
+        assertTrue(delegate.serializedPredictionProfile.endsWith("\n$unknownLanguage"))
+        assertTrue("erick\t2" in delegate.storedProfile(KeyboardLanguage.ENGLISH))
+        assertTrue("hola\t2" in delegate.storedProfile(KeyboardLanguage.SPANISH))
+    }
+
+    @Test
+    fun thePlatformGetsTheTypeOfEachSuggestion() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "wat")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setBlockedWords(setOf("watch"))
+        stateMachine.refreshCurrentWord()
+        assertEquals(
+            listOf(
+                Suggestion("water", SuggestionType.COMPLETION, typedLength = 3),
+                Suggestion("at", SuggestionType.CORRECTION),
+                Suggestion("way", SuggestionType.CORRECTION)
+            ),
+            delegate.typedSuggestions
+        )
+
+        delegate.tapSuggestion(stateMachine, "water")
+        assertEquals(setOf(SuggestionType.NEXT_WORD), delegate.typedSuggestions.map { it.type }.toSet())
+
+        delegate.textBeforeCursor = ""
+        stateMachine.refreshCurrentWord()
+        assertEquals(Suggestion("I", SuggestionType.NEXT_WORD), delegate.typedSuggestions.first())
+    }
+
+    @Test
+    fun theLettersOfAnAcceptedElisionCountAsTyped() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.FRENCH)
+        delegate.tapSuggestion(stateMachine, "l'")
+
+        typeWord(stateMachine, "enf")
+
+        assertEquals(Suggestion("l'enfant", SuggestionType.COMPLETION, typedLength = 5), delegate.typedSuggestions.first())
+    }
+
+    @Test
+    fun sentenceStartersShowOnlyAtTheStartOfASentence() = runTest {
+        val starters = listOf("I", "The", "Hello")
+        val commonWords = listOf("the", "be", "to")
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        assertEquals(starters, stateMachine.currentSuggestions)
+
+        // The word "kitchen" has no next words
+        delegate.tapSuggestion(stateMachine, "kitchen")
+        assertEquals(commonWords, stateMachine.currentSuggestions)
+        swipeSpace(stateMachine)
+        assertEquals(commonWords, stateMachine.currentSuggestions)
+
+        // The text can change without a new word: Enter reaches it late, or the app sends it and empties the field
+        for (text in listOf("kitchen\n", "")) {
+            delegate.textBeforeCursor = "kitchen "
+            stateMachine.refreshCurrentWord()
+            assertEquals(commonWords, stateMachine.currentSuggestions)
+            delegate.textBeforeCursor = text
+            stateMachine.refreshCurrentWord()
+            assertEquals(starters, stateMachine.currentSuggestions, text)
+            val updates = delegate.suggestionsSnapshots.size
+            stateMachine.refreshCurrentWord()
+            assertEquals(updates, delegate.suggestionsSnapshots.size)
+        }
+
+        // The cursor goes to another place in the text, so the word before it is not known
+        for ((text, suggestions) in listOf(
+            "see the kitchen, " to commonWords,
+            "see the kitchen. " to starters,
+            "see the kitchen!" to starters,
+            "see the kitchen\n" to starters,
+            "" to starters
+        )) {
+            delegate.textBeforeCursor = "word"
+            stateMachine.refreshCurrentWord()
+            delegate.textBeforeCursor = text
+            stateMachine.refreshCurrentWord()
+            assertEquals(suggestions, stateMachine.currentSuggestions, text)
+        }
+    }
+
+    @Test
+    fun theStartOfASentenceShowsTheStartersAndNotTheNextWordsOfTheWordBefore() = runTest {
+        val starters = listOf("I", "The", "Hello")
+        val delegate = RecordingDelegate(textBeforeCursor = "This is my ")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        delegate.tapSuggestion(stateMachine, "name")
+        assertEquals("is", stateMachine.currentSuggestions.first())
+        swipeSpace(stateMachine)
+        assertEquals("is", stateMachine.currentSuggestions.first())
+
+        for (end in listOf(".", "!", "?", "\n")) {
+            delegate.textBeforeCursor = "This is my name$end "
+            stateMachine.refreshCurrentWord()
+            assertEquals(starters, stateMachine.currentSuggestions, end)
+        }
+        delegate.textBeforeCursor = "This is my name, "
+        stateMachine.refreshCurrentWord()
+        assertEquals("is", stateMachine.currentSuggestions.first())
+    }
+
+    @Test
+    fun anOpeningSignDoesNotEndTheStartOfASentence() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.SPANISH)
+        val starters = stateMachine.currentSuggestions
+        assertTrue("Hola" in starters, "$starters")
+
+        for (sign in "¿¡([{\"'«“‘„".map { "$it" } + "¿¡" + "« " + "(\"") {
+            for ((before, isStart) in listOf("" to true, "Adiós. " to true, "Adiós\n" to true, "Adiós " to false)) {
+                delegate.textBeforeCursor = "palabra"
+                stateMachine.refreshCurrentWord()
+                delegate.textBeforeCursor = before + sign
+                stateMachine.refreshCurrentWord()
+                assertEquals(isStart, stateMachine.currentSuggestions == starters, before + sign)
+                assertEquals(3, stateMachine.currentSuggestions.size, before + sign)
+            }
+        }
+    }
+
+    @Test
+    fun aSuggestionAfterAnOpeningApostropheKeepsIt() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "'")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.refreshCurrentWord()
+
+        delegate.tapSuggestion(stateMachine, "Hello")
+
+        assertEquals("'Hello", delegate.textBeforeCursor)
+        assertEquals(listOf("hello"), learnedWords(delegate))
+    }
+
+    @Test
+    fun aSuggestionGetsNoSpaceBehindAnOpeningSign() = runTest {
+        for (sign in listOf("¿", "¡", "(", "[", "{", "\"", "'", "«", "“", "‘", "„", "¿¡", "(\"", "\"'")) {
+            for (before in listOf("", "Ana: ", "Adiós.\n")) {
+                assertEquals("$before${sign}Hola", textAfterTap(KeyboardLanguage.SPANISH, before + sign, "Hola"))
+            }
+        }
+        assertEquals("Ana¿Hola", textAfterTap(KeyboardLanguage.SPANISH, "Ana¿", "Hola"))
+    }
+
+    @Test
+    fun onlyInFrenchASpaceBelongsBehindAnOpeningGuillemet() = runTest {
+        assertEquals("Il dit « Bonjour", textAfterTap(KeyboardLanguage.FRENCH, "Il dit «", "Bonjour"))
+        assertEquals("« Bonjour", textAfterTap(KeyboardLanguage.FRENCH, "« ", "Bonjour"))
+        assertEquals("Il dit “Bonjour", textAfterTap(KeyboardLanguage.FRENCH, "Il dit “", "Bonjour"))
+        assertEquals("Dice «Hola", textAfterTap(KeyboardLanguage.SPANISH, "Dice «", "Hola"))
+    }
+
+    @Test
+    fun aSuggestionGetsASpaceBehindAClosingQuote() = runTest {
+        for ((before, suggestion) in listOf(
+            "He said 'stop.'" to "The",
+            "'yes,'" to "and",
+            "'He said \"stop.\"'" to "The",
+            "He said \"stop.\"" to "The",
+            "\"Great \uD83D\uDC4D\"" to "The",
+            "'5 \u20ac'" to "The",
+            // German closes with the sign that opens a quote in English, and Danish with the Spanish one
+            "Er sagt „stopp.“" to "Das",
+            "»stop.«" to "Det"
+        )) {
+            assertEquals("$before $suggestion", textAfterTap(KeyboardLanguage.ENGLISH, before, suggestion))
+        }
+    }
+
+    @Test
+    fun aQuoteBehindADashAndBehindAnElisionOpens() = runTest {
+        for (before in listOf("He said—\"", "He said—'", "He said:\"", "either/\"")) {
+            assertEquals("${before}Stop", textAfterTap(KeyboardLanguage.ENGLISH, before, "Stop"))
+        }
+        assertEquals("dell'\"Espresso", textAfterTap(KeyboardLanguage.ITALIAN, "dell'\"", "Espresso"))
+        assertEquals("dell'“Espresso", textAfterTap(KeyboardLanguage.ITALIAN, "dell'“", "Espresso"))
+        assertEquals("l'\"école", textAfterTap(KeyboardLanguage.FRENCH, "l'\"", "école"))
+        assertEquals("5'10\" tall", textAfterTap(KeyboardLanguage.ENGLISH, "5'10\"", "tall"))
+    }
+
+    /** The bar must show words, and not suggestions for the sign. */
+    private fun TestScope.textAfterTap(language: KeyboardLanguage, text: String, suggestion: String): String {
+        val delegate = RecordingDelegate(textBeforeCursor = text)
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setKeyboardLanguage(language)
+        stateMachine.refreshCurrentWord()
+        assertEquals(3, stateMachine.currentSuggestions.size, text)
+        delegate.tapSuggestion(stateMachine, suggestion)
+        return delegate.textBeforeCursor
     }
 
     @Test
@@ -3687,6 +3892,7 @@ class KeyboardStateMachineTest {
         val inputActions = mutableListOf<InputAction>()
         val modeChanges = mutableListOf<KeyboardMode>()
         val suggestionsSnapshots = mutableListOf<List<String>>()
+        var typedSuggestions = emptyList<Suggestion>()
         val hapticReports = mutableListOf<HapticType>()
         var serializedPredictionProfile: String = ""
         var wordReads = 0
@@ -3728,8 +3934,9 @@ class KeyboardStateMachineTest {
             return hapticReports.toList()
         }
 
-        override fun onSuggestionsUpdated(suggestions: List<String>) {
-            suggestionsSnapshots += suggestions
+        override fun onSuggestionsUpdated(suggestions: List<Suggestion>) {
+            typedSuggestions = suggestions
+            suggestionsSnapshots += suggestions.map { it.text }
         }
 
         override fun getCurrentWordPrefix(): String? {

@@ -62,10 +62,6 @@ class ErickAppTranslationsTest {
             "Text can be hard to read when the overlay is below 20%.",
             "ERICK could not use this photo. Nothing has changed.",
             "Choose the image in the settings of the ERICK app.",
-            "Only stores your keyboard preferences and your background image locally",
-            "It stores only keyboard preferences and your background image locally",
-            "Only keyboard preferences and your background image are stored locally.",
-            "Does NOT collect any text you type\nDoes NOT store passwords\nOnly stores preferences and your background image locally",
         )
         KeyboardLanguage.entries
             .filter { it != KeyboardLanguage.ENGLISH }
@@ -110,6 +106,25 @@ class ErickAppTranslationsTest {
             "Auto-cap on",
             "Auto-cap off",
         )
+        for (language in KeyboardLanguage.entries - KeyboardLanguage.ENGLISH) for (text in texts) {
+            val translation = ErickAppTranslations.text(language, text)
+            assertNotEquals(text, translation, "Missing translation for $language")
+            assertTrue(translation.all { it.code < 128 }, "Accent in the $language text: $translation")
+        }
+    }
+
+    @Test
+    fun suggestionTextsAreTranslatedInEveryLanguage() {
+        val texts = SuggestionType.entries.map { it.textKey } + listOf(
+            "How Suggestions Work",
+            "What a tap does, and how ERICK learns your words.",
+            "While you type a word, a tap on a suggestion replaces what you typed. The bold letters are the ones that it adds.",
+            "A line under a word marks a correction: a tap changes letters or accents that you typed.",
+            "After a complete word, a tap adds the next word.",
+            "ERICK learns the words you type and suggests them.",
+            "ERICK also learns which words you type one after the other. It learns nothing in a password field.",
+            "See, add, or delete these words in Settings, Prediction, Learned Words.",
+        ) + PrivacyTexts.android + PrivacyTexts.ios
         for (language in KeyboardLanguage.entries - KeyboardLanguage.ENGLISH) for (text in texts) {
             val translation = ErickAppTranslations.text(language, text)
             assertNotEquals(text, translation, "Missing translation for $language")

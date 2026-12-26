@@ -12,18 +12,16 @@ data class PreviewBarFit(
 )
 
 /**
- * How much a text in the top bar can grow. The bar keeps its height, so a text that does not fit grows less,
- * but it is never smaller than at Default, except beside the wheel button: see `minScale`.
+ * How much a text in the top bar can grow. The bar keeps its height, so a text that does not fit grows less.
+ * It can be smaller than at Default only with a `minScale` below 1. A suggestion uses 0, because a small word
+ * is better than one that is cut off, and the block question has its own limit beside the wheel button.
  * A platform measures its texts at their Default size, in any unit.
  */
 object TextFit {
     private const val PREVIEW_STEPS = 50
     private const val QUESTION_STEP = 0.01f
 
-    /**
-     * The `minScale` of [question] while the wheel button takes a part of the bar.
-     * A suggestion then uses 0, because a small word is better than one that is cut off.
-     */
+    /** The `minScale` of [question] while the wheel button takes a part of the bar. */
     const val MIN_NARROW_QUESTION_SCALE = 0.4f
 
     /** A preview with larger text may use half of the space between its characters. */

@@ -1,5 +1,6 @@
 import SwiftUI
 import GameController
+import SharedKeyboard
 
 struct ContentView: View {
     @Environment(\.erickLanguageKey) private var keyboardLanguage
@@ -402,15 +403,10 @@ private struct HomeInfoSheetView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     switch sheet {
                     case .privacy:
-                        Text(erickText("ERICKeyboard keeps your typing on your device.", languageKey: keyboardLanguage))
-                            .font(.body)
                         VStack(alignment: .leading, spacing: 8) {
-                            PrivacyRequirement(text: erickText("We never collect or store your typed text", languageKey: keyboardLanguage))
-                            PrivacyRequirement(text: erickText("Passwords and personal data stay on your device", languageKey: keyboardLanguage))
-                            PrivacyRequirement(text: erickText("No text is transmitted from the keyboard", languageKey: keyboardLanguage))
-                            PrivacyRequirement(text: erickText("Settings are stored locally on your device only", languageKey: keyboardLanguage))
-                            PrivacyRequirement(text: erickText("No internet permissions are requested for typing data", languageKey: keyboardLanguage))
-                            PrivacyRequirement(text: erickText("The project is open source for inspection", languageKey: keyboardLanguage))
+                            ForEach(PrivacyTexts.shared.ios, id: \.self) { text in
+                                PrivacyRequirement(text: erickText(text, languageKey: keyboardLanguage))
+                            }
                         }
 
                     case .tryErick:

@@ -62,6 +62,48 @@ class LanguageSuggestionsTest {
         }
     }
 
+    @Test
+    fun aWordWithoutNextWordsIsFollowedByCommonWordsInSmallLetters() {
+        for (language in KeyboardLanguage.entries) {
+            val engine = WordPredictionEngine.createWithDefaultDictionary(language)
+
+            val words = engine.getNextWordSuggestions("qqq")
+
+            assertEquals(3, words.size, "$language")
+            assertEquals(words.map { it.lowercase() }, words, "$language")
+            assertTrue(words.all(engine::contains), "$language: $words")
+        }
+        val german = WordPredictionEngine.createWithDefaultDictionary(KeyboardLanguage.GERMAN)
+        assertEquals(listOf("ich", "das", "du"), german.getNextWordSuggestions("ist"))
+    }
+
+    @Test
+    fun aCommonWordWithoutNextWordsDoesNotFollowItself() {
+        for ((language, word) in listOf(
+            KeyboardLanguage.SPANISH to "y",
+            KeyboardLanguage.PORTUGUESE to "é",
+            KeyboardLanguage.GERMAN to "ist",
+            KeyboardLanguage.ITALIAN to "e",
+            KeyboardLanguage.NORWEGIAN_BOKMAL to "og",
+            KeyboardLanguage.DANISH to "og",
+            KeyboardLanguage.SWEDISH to "och"
+        )) {
+            val engine = WordPredictionEngine.createWithDefaultDictionary(language)
+            val commonWords = engine.getNextWordSuggestions("qqq", limit = 100)
+
+            assertTrue(word in commonWords, "$language")
+            // All common words: without next words of its own, only the word itself is missing
+            assertEquals(commonWords - word, engine.getNextWordSuggestions(word, limit = 100), "$language")
+        }
+    }
+
+    @Test
+    fun onlyAWordThatJoinsAnElisionFollowsIt() {
+        val french = WordPredictionEngine.createWithDefaultDictionary(KeyboardLanguage.FRENCH)
+
+        assertEquals(listOf("un", "il", "à"), french.getNextWordSuggestions("jusqu'"))
+    }
+
     private fun forEachExample(check: Example.(WordPredictionEngine) -> Unit) {
         examples.forEach { it.check(WordPredictionEngine.createWithDefaultDictionary(it.language)) }
     }

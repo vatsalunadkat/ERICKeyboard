@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    What Android 9 to 11 put into a backup. The learned words, the blocked words and the recent emojis go only directly
+    to a new phone, not to the cloud. Only an include can have this condition, and with an include Android takes
+    nothing else: a new file with settings needs a line here. The photo behind the keyboard has none, so it stays out.
+-->
+<full-backup-content>
+    <include domain="file" path="datastore/settings.preferences_pb" />
+    <include domain="file" path="datastore/keyboard_settings.preferences_pb" />
+    <include domain="sharedpref" path="custom_layouts.xml" />
+    <include domain="sharedpref" path="prediction_profile.xml" requireFlags="deviceToDeviceTransfer" />
+    <include domain="file" path="datastore/typed_content.preferences_pb" requireFlags="deviceToDeviceTransfer" />
+</full-backup-content>

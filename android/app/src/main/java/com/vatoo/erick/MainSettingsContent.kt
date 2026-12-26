@@ -74,6 +74,7 @@ import com.vatoo.erick.shared.DialSectionMode
 import com.vatoo.erick.shared.HapticLevel
 import com.vatoo.erick.shared.HapticType
 import com.vatoo.erick.shared.KeyboardHeightScale
+import com.vatoo.erick.shared.PrivacyTexts
 import com.vatoo.erick.shared.SetupWizardSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -907,22 +908,12 @@ internal fun MainSettingsContent(
 
             CollapsibleSection(
                 title = t("Privacy & Security"),
-                summary = t("No typing data leaves your device"),
+                summary = t(PrivacyTexts.NOT_SENT),
                 expanded = expandedSection == "privacy",
                 onToggle = { expandedSection = if (expandedSection == "privacy") null else "privacy" }
             ) {
                 Text(
-                    text = t("Your privacy is our priority. ERICK:"),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                Text(
-                    text = t("Does not collect any text you type") + "\n" +
-                        t("Does not store passwords or personal data") + "\n" +
-                        t("Does not transmit any data from your device") + "\n" +
-                        t("Only stores your keyboard preferences and your background image locally") + "\n" +
-                        t("Has no internet permissions") + "\n" +
-                        t("Is source available for transparency"),
+                    text = PrivacyTexts.android.joinToString("\n") { t(it) },
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
