@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Keyboard Stays Open in Landscape (Android)** - At the normal height, the keyboard covered the whole screen in landscape, and apps such as Chrome closed it at once. It now takes at most 70% of the height that the screen has for it, so the app above stays visible.
 - **Room for Android's Keyboard Buttons (Android)** - The keyboard now ends above the hide and switch buttons that Android draws at the bottom of the screen. Before, they covered part of the bottom row.
 - **Dials Keep Shift and Caps Lock After a Rotation (Android)** - After a rotation with Shift or Caps Lock on, the dials showed small letters while ERICK typed capitals. They now show the mode that is on.
+- **Less Work with a Controller (iOS)** - With a controller connected, the iPhone keyboard drew itself again 60 times a second, also when no stick moved. Now it draws only when something changes, which saves battery.
 
 ### Feedback
 - **Vibration for Each Type of Action (Android and iOS)** - With **Haptic Feedback** on, **Customize Haptics** in the keyboard's settings sets letters, utility keys, suggestions, errors, mode changes and held delete to Off, Light, Medium or Strong. Each type has its own pattern, and supported controllers follow the same choices. On Android, letters and utility keys keep their earlier vibration by default. On iPhone, each type has its own feel, and letters are softer than before by default: set **Letters** to Strong for the former strength.
