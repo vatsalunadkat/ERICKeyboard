@@ -86,6 +86,8 @@ class KeyboardStateMachine(
         private set
     var activeCustomLayout: CustomLayout? = null
     private var isChordExecuted = false
+    // One-Handed: the group that already typed its letter, until the letter dial leaves it
+    private var typedGroup = Direction.NONE
 
     // Symbols mode: remembers the mode before entering symbols
     private var preSymbolsMode = KeyboardMode.NORMAL
@@ -221,8 +223,13 @@ class KeyboardStateMachine(
         if (!isAnyStickOutOfCenter) sticksWaitForCenter = false
         if (!isListening) return cancelSticks()
         if (sticksWaitForCenter) return
-        processControllerStick(left, isLeft = true)
-        processControllerStick(right, isLeft = false)
+        // One report can move both sticks. The action stick goes first when it comes back: with the group of a letter stick
+        // that comes back too it types the letter, and it takes no group from one that only goes out now.
+        val action = if (leftHandedMode) left else right
+        val letter = if (leftHandedMode) right else left
+        if (!action.isActive) processControllerStick(action, isLeft = leftHandedMode)
+        processControllerStick(letter, isLeft = !leftHandedMode)
+        if (action.isActive) processControllerStick(action, isLeft = leftHandedMode)
     }
 
     /**
@@ -477,6 +484,7 @@ class KeyboardStateMachine(
         inputMode = mode
         lockedLeftDir = Direction.NONE
         isChordExecuted = false
+        typedGroup = Direction.NONE
     }
 
     fun setPredictionDomain(domain: PredictionDomain) {
@@ -758,6 +766,7 @@ class KeyboardStateMachine(
 
     private fun handleAssistedRelease(isLeft: Boolean, leftDir: Direction, rightDir: Direction, wasBackspaceHold: Boolean) {
         if (isLeft) {
+            if (leftDir == typedGroup) return
             // Lock the left direction for use with the right dial
             lockedLeftDir = leftDir
             // If right is also active, fire the chord immediately
@@ -771,6 +780,7 @@ class KeyboardStateMachine(
                 // Both active: fire chord (normal behavior)
                 fireChord(leftDir, rightDir)
                 lockedLeftDir = Direction.NONE
+                typedGroup = leftDir
             } else if (lockedLeftDir != Direction.NONE && leftDir == Direction.NONE && !isChordExecuted && !wasBackspaceHold) {
                 // Left is released but locked: fire chord with locked+right
                 fireChord(lockedLeftDir, rightDir)
@@ -807,6 +817,7 @@ class KeyboardStateMachine(
         rightActiveDir = resolvedRightDir
         leftActiveSource = resolvedLeftSource
         rightActiveSource = resolvedRightSource
+        if (leftActiveDir != typedGroup) typedGroup = Direction.NONE
     }
 
     private fun resolveEffectiveDirection(
@@ -845,6 +856,7 @@ class KeyboardStateMachine(
         rightControllerDir = Direction.NONE
         lockedLeftDir = Direction.NONE
         isChordExecuted = false
+        typedGroup = Direction.NONE
         cancelBackspaceRepeat(syncWordBufferFromEditor = false)
     }
 
