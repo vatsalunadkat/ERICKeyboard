@@ -137,7 +137,7 @@ In the default Logical layout, characters are arranged alphabetically:
 | **Shifted** | UPPERCASE (A–Z) | symbols (! @ # $ % ^ & * ( )) | Single-swipe SW |
 | **Caps Lock** | UPPERCASE (A–Z) | digits (0–9) | Single-swipe NW |
 
-- **Shift** auto-resets after one chord (type one uppercase letter, then returns to normal).
+- **Shift** auto-resets after one chord (type one uppercase letter, then returns to normal). On Android, a new text field also starts without the Shift that you set by hand, and Caps Lock stays.
 - **Auto-Capitalize** shifts automatically after sentence-ending punctuation plus space, after Enter, and at the start of empty text fields, but never in a password. You can turn it off in Settings → Input Mode.
 - **Caps Lock** persists until toggled off with another NW single-swipe.
 - In 6-section mode, Caps Lock is not on the single-swipe wheel; see the Dial Mode section below.
