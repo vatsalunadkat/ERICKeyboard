@@ -204,45 +204,57 @@ class WordPredictionEngine {
         // If the word is already correct, no corrections needed. A blocked word may be a learned typo.
         if (contains(lower) && !isBlocked(lower)) return emptyList()
 
-        val candidates = mutableListOf<Pair<String, Int>>() // word -> frequency
-        collectCorrectionCandidates(root, StringBuilder(), lower, maxDistance, candidates)
+        val candidates = mutableListOf<CorrectionCandidate>()
+        collectCorrectionCandidates(root, StringBuilder(), lower, IntArray(lower.length + 1) { it }, maxDistance, candidates)
 
         return candidates
             .sortedWith(
-                compareBy<Pair<String, Int>> { editDistance(it.first, lower) }
-                    .thenByDescending { scoreWordCandidate(it.first, it.second, exactMatch = false) }
-                    .thenBy { it.first.length }
-                    .thenBy { it.first }
+                compareBy<CorrectionCandidate> { it.distance }
+                    .thenByDescending { scoreWordCandidate(it.word, it.frequency, exactMatch = false) }
+                    .thenBy { it.word.length }
+                    .thenBy { it.word }
             )
-            .map { it.first }
+            .map { it.word }
             .filter { it != lower }
             .take(limit)
             .map { displayForm(it, previousWord) }
     }
 
+    private class CorrectionCandidate(val word: String, val frequency: Int, val distance: Int)
+
+    /**
+     * [distances] is the last row of the Levenshtein table: the distance from [current] to each start of [target].
+     * No longer word can have a smaller distance than the smallest value of the row, so the search can stop there.
+     */
     private fun collectCorrectionCandidates(
         node: TrieNode,
         current: StringBuilder,
         target: String,
+        distances: IntArray,
         maxDistance: Int,
-        results: MutableList<Pair<String, Int>>
+        results: MutableList<CorrectionCandidate>
     ) {
-        if (node.isWord) {
-            val dist = editDistance(current.toString(), target)
-            if (dist <= maxDistance && !isBlocked(current.toString())) {
-                results.add(current.toString() to node.frequency)
-            }
+        if (node.isWord && distances.last() <= maxDistance && !isBlocked(current.toString())) {
+            results.add(CorrectionCandidate(current.toString(), node.frequency, distances.last()))
         }
 
-        // Prune: if the current path is already too far from the target, stop
-        val minPossibleDist = minEditDistanceBound(current.toString(), target)
-        if (minPossibleDist > maxDistance) return
+        if (distances.min() > maxDistance) return
 
         for ((ch, child) in node.children) {
             current.append(ch)
-            collectCorrectionCandidates(child, current, target, maxDistance, results)
+            collectCorrectionCandidates(child, current, target, nextDistances(distances, ch, target), maxDistance, results)
             current.deleteAt(current.length - 1)
         }
+    }
+
+    private fun nextDistances(previous: IntArray, letter: Char, target: String): IntArray {
+        val next = IntArray(previous.size)
+        next[0] = previous[0] + 1
+        for (i in target.indices) {
+            val replaced = previous[i] + if (target[i] == letter) 0 else 1
+            next[i + 1] = minOf(replaced, previous[i + 1] + 1, next[i] + 1)
+        }
+        return next
     }
 
     // ── Suggestion API (unified completions + corrections + next-word) ──
@@ -342,49 +354,6 @@ class WordPredictionEngine {
         val exactBoost = if (exactMatch) 20_000 else 0
         val domainBoost = domainPack?.wordBoosts?.get(word) ?: 0
         return exactBoost + userBoost + domainBoost + (learnedFrequency * 1_000) + baseFrequency
-    }
-
-    // ── Edit distance utilities ──
-
-    private fun editDistance(a: String, b: String): Int {
-        val m = a.length
-        val n = b.length
-        // Use single-row DP for space efficiency
-        var prev = IntArray(n + 1) { it }
-        var curr = IntArray(n + 1)
-
-        for (i in 1..m) {
-            curr[0] = i
-            for (j in 1..n) {
-                val cost = if (a[i - 1] == b[j - 1]) 0 else 1
-                curr[j] = minOf(
-                    prev[j] + 1,      // deletion
-                    curr[j - 1] + 1,  // insertion
-                    prev[j - 1] + cost // substitution
-                )
-            }
-            val temp = prev
-            prev = curr
-            curr = temp
-        }
-        return prev[n]
-    }
-
-    /**
-     * Lower bound on edit distance between a partial prefix and
-     * any completion of that prefix vs the target.
-     * Used for pruning the trie search.
-     */
-    private fun minEditDistanceBound(prefix: String, target: String): Int {
-        val m = prefix.length
-        val n = target.length
-
-        // If prefix is longer than target + maxDistance, prune
-        if (m > n + 2) return m - n
-
-        // Compute edit distance between prefix and target[0..m] truncated
-        val truncTarget = if (m <= n) target.substring(0, m) else target
-        return editDistance(prefix, truncTarget)
     }
 
     // ── Built-in dictionary ──
