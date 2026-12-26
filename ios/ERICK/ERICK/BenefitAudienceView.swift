@@ -29,7 +29,7 @@ let benefitAudienceGroups: [BenefitAudienceGroup] = [
             BenefitExample(
                 id: "one-handed-use",
                 title: "One-handed use",
-                description: "Assisted mode can lock the row so one side can finish the chord, which helps during temporary injury or permanent single-hand use."
+                description: "One-Handed can lock the row so one side can finish the chord, which helps during temporary injury or permanent single-hand use."
             ),
             BenefitExample(
                 id: "pain-fatigue",

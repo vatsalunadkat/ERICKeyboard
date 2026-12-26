@@ -35,6 +35,10 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     private var lastStoredBlockedWords: Set<String> = []
     /// What the state machine uses now. It starts with Auto-Capitalize on.
     private var isAutoCapitalizationApplied = true
+    /// The settings that a practice lesson in the host app changes.
+    private static let lessonSettingKeys = ["six_section_dial", "layout_type", "input_mode"]
+    private var appliedLessonSettings: [String?] = []
+    private var lessonSettingsObserver: SettingsObserver?
     private static let blockedMessageDuration: TimeInterval = 1.5
     private var blockedMessageToken = UUID()
     private var emojiBackspaceToken = UUID()
@@ -145,6 +149,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         isKeyboardVisible = false
+        lessonSettingsObserver = nil
         acceptWaitingSuggestion()
         localControllerTimer?.invalidate()
         localControllerTimer = nil
@@ -847,7 +852,21 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         return Self.appGroupDefaults.string(forKey: "keyboard_language") ?? "english"
     }
 
+    private var storedLessonSettings: [String?] {
+        Self.lessonSettingKeys.map { Self.appGroupDefaults.string(forKey: $0) }
+    }
+
+    /// A lesson can start or end while the keyboard is on screen.
+    private func observeLessonSettings() {
+        lessonSettingsObserver = SettingsObserver(defaults: Self.appGroupDefaults, keys: Self.lessonSettingKeys) { [weak self] in
+            guard let self, self.storedLessonSettings != self.appliedLessonSettings else { return }
+            self.applyLayoutPreference()
+            self.refreshViewState()
+        }
+    }
+
     private func applyLayoutPreference() {
+        appliedLessonSettings = storedLessonSettings
         let keyboardLanguage = sharedKeyboardLanguage(for: keyboardLanguageKey)
         stateMachine.setKeyboardLanguage(language: keyboardLanguage)
         keyboardLogic.activeLanguage = keyboardLanguage
@@ -975,6 +994,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         isKeyboardVisible = true
         // Presses from before are not for this keyboard
         seenBridgePresses = [:]
+        observeLessonSettings()
         applyLayoutPreference()
         stateMachine.refreshPredictionProfile()
         updateKeyboardHeight()

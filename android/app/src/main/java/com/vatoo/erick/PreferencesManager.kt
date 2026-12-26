@@ -21,6 +21,10 @@ import com.vatoo.erick.shared.HapticType
 import com.vatoo.erick.shared.KeyboardBackground
 import com.vatoo.erick.shared.KeyboardHeightScale
 import com.vatoo.erick.shared.KeyboardLanguage
+import com.vatoo.erick.shared.LessonPause
+import com.vatoo.erick.shared.LessonSettings
+import com.vatoo.erick.shared.LessonSettingsUpdate
+import com.vatoo.erick.shared.PracticeLessonSetup
 import com.vatoo.erick.shared.SetupWizard
 import com.vatoo.erick.shared.SetupWizardSetting
 import com.vatoo.erick.shared.SetupWizardSettings
@@ -77,6 +81,7 @@ class PreferencesManager(private val context: Context) {
         private val ONBOARDING_STEP_KEY = intPreferencesKey("onboarding_step")
         private val PRACTICE_ATTEMPTED_LESSONS_KEY = stringSetPreferencesKey("practice_attempted_lessons")
         private val PRACTICE_COMPLETED_LESSONS_KEY = stringSetPreferencesKey("practice_completed_lessons")
+        private val LESSON_SETTINGS_KEY = stringPreferencesKey("lesson_settings")
         private val RECENT_EMOJIS_KEY = stringPreferencesKey("recent_emojis")
         private val BLOCKED_WORDS_KEY = stringSetPreferencesKey("blocked_words")
         private val BACKGROUND_IMAGE_VERSION_KEY = longPreferencesKey("background_image_version")
@@ -290,6 +295,10 @@ class PreferencesManager(private val context: Context) {
         .map { preferences ->
             preferences[PRACTICE_COMPLETED_LESSONS_KEY] ?: emptySet()
         }
+
+    /** The stored text of [LessonSettings], or null when no lesson is open. */
+    val lessonSettings: Flow<String?> = context.dataStore.data
+        .map { preferences -> preferences[LESSON_SETTINGS_KEY] }
 
     val recentEmojis: Flow<String> = context.dataStore.data
         .map { preferences ->
@@ -560,6 +569,41 @@ class PreferencesManager(private val context: Context) {
             val completed = preferences[PRACTICE_COMPLETED_LESSONS_KEY].orEmpty().toMutableSet()
             completed.add(lessonId)
             preferences[PRACTICE_COMPLETED_LESSONS_KEY] = completed
+        }
+    }
+
+    /** [pause] is only read when it is the turn of this change, so an end that is still running has already set it. */
+    suspend fun startLessonSettings(lessonId: String, setup: PracticeLessonSetup, pause: () -> LessonPause?) =
+        updateLessonSettings { current, stored -> LessonSettings.start(lessonId, setup, current, stored, pause()) }
+
+    suspend fun applyLessonSettings(lessonId: String, setup: PracticeLessonSetup) =
+        updateLessonSettings { current, stored -> LessonSettings.apply(lessonId, setup, current, stored) }
+
+    suspend fun endLessonSettings(lessonId: String, setup: PracticeLessonSetup, onPause: (LessonPause) -> Unit) =
+        updateLessonSettings { current, stored ->
+            onPause(LessonSettings.pause(lessonId, setup, current, stored))
+            LessonSettings.end(lessonId, current, stored)
+        }
+
+    suspend fun keepLessonSettings(lessonId: String) =
+        updateLessonSettings { current, stored -> LessonSettings.keep(lessonId, current, stored) }
+
+    suspend fun restoreLessonSettings() =
+        updateLessonSettings { current, stored -> LessonSettings.restore(current, stored) }
+
+    private suspend fun updateLessonSettings(change: (PracticeLessonSetup, String?) -> LessonSettingsUpdate?) {
+        context.dataStore.edit { preferences ->
+            val current = PracticeLessonSetup(
+                sixSectionDial = preferences[SIX_SECTION_DIAL_KEY] ?: false,
+                layoutType = preferences[LAYOUT_TYPE_KEY] ?: LAYOUT_LOGICAL,
+                inputMode = preferences[INPUT_MODE_KEY] ?: INPUT_MODE_INSTANT,
+            )
+            val update = change(current, preferences[LESSON_SETTINGS_KEY]) ?: return@edit
+            preferences[SIX_SECTION_DIAL_KEY] = update.settings.sixSectionDial
+            preferences[LAYOUT_TYPE_KEY] = update.settings.layoutType
+            preferences[INPUT_MODE_KEY] = update.settings.inputMode
+            val stored = update.stored
+            if (stored == null) preferences.remove(LESSON_SETTINGS_KEY) else preferences[LESSON_SETTINGS_KEY] = stored
         }
     }
 

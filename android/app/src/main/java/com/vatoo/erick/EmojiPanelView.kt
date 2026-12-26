@@ -97,7 +97,14 @@ class EmojiPanelView @JvmOverloads constructor(
         textSize = 20f
         isClickable = true
         isFocusable = true
-        setOnTouchListener { view, event ->
+        // The keyboard has its own sound setting, so the system's click must not play too
+        isSoundEffectsEnabled = false
+        // The touch listener does not call performClick: a click is a second way in, for screen readers
+        setOnClickListener {
+            listener?.onBackspacePressStarted()
+            listener?.onBackspacePressEnded()
+        }
+        setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     listener?.onBackspacePressStarted()
@@ -105,7 +112,6 @@ class EmojiPanelView @JvmOverloads constructor(
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     listener?.onBackspacePressEnded()
-                    view.performClick()
                     true
                 }
                 else -> false

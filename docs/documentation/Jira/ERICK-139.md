@@ -271,7 +271,7 @@ Existing custom layouts stored on user devices use 8 directions x 8 characters. 
 |---|---|
 | `android/shared/src/commonMain/kotlin/KeyboardContracts.kt` | Direction enum (8 to 6 variant), add SYMBOLS mode |
 | `android/shared/src/commonMain/kotlin/KeyboardLogic.kt` | 6-section direction detection, all 6x6 chord maps, single-swipe actions, symbols maps |
-| `android/shared/src/commonMain/kotlin/KeyboardStateMachine.kt` | Symbols mode toggle via NW swipe, mode routing |
+| `android/shared/src/commonMain/kotlin/KeyboardStateMachine.kt` | Symbols mode toggle via the up-left swipe (`Direction.N`), mode routing |
 | `android/shared/src/commonMain/kotlin/ColorPalettes.kt` | 6-color variants for all palettes |
 | `android/shared/src/commonMain/kotlin/CustomLayout.kt` | 6x6 data model variant, migration logic |
 | `android/shared/src/commonMain/kotlin/CustomLayoutSerializer.kt` | Serialization for 6-direction layouts |

@@ -1,4 +1,5 @@
 import SwiftUI
+import SharedKeyboard
 
 struct HelpView: View {
     @Environment(\.erickLanguageKey) private var keyboardLanguage
@@ -8,6 +9,10 @@ struct HelpView: View {
     @State private var replayQuickstartStep = 0
     @State private var showQuickstart = false
 
+    private var sixSectionSwipes: [UtilitySwipe] {
+        PracticeLessons.shared.sixSectionSwipes(language: sharedKeyboardLanguage(for: keyboardLanguage))
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -16,7 +21,6 @@ struct HelpView: View {
                         Text(erickText("Use this order so you only learn the next thing you need.", languageKey: keyboardLanguage))
                         HelpBullet(text: erickText("Open Quickstart for the core dial model.", languageKey: keyboardLanguage))
                         HelpBullet(text: erickText("Use Practice Lessons for guided drills instead of memorizing rules here.", languageKey: keyboardLanguage))
-                        HelpBullet(text: erickText("Open Controller Diagnostics only when you plan to type with a gamepad.", languageKey: keyboardLanguage))
                         Button {
                             replayQuickstartStep = 0
                             showQuickstart = true
@@ -48,26 +52,23 @@ struct HelpView: View {
 
                 ExpandableHelpSection(
                     title: erickText("Chord Mechanics", languageKey: keyboardLanguage),
-                    summary: erickText("Left picks the row. Right picks the letter. Release both to type.", languageKey: keyboardLanguage),
+                    summary: erickText("Left picks the row. Right picks the letter. Let go of the right dial to type.", languageKey: keyboardLanguage),
                     isExpanded: binding(for: .chords)
                 ) {
                     HelpBullet(text: erickText("Move the left dial first to reveal a row.", languageKey: keyboardLanguage))
                     HelpBullet(text: erickText("Move the right dial to the character you want.", languageKey: keyboardLanguage))
-                    HelpBullet(text: erickText("Release both dials to commit the chord.", languageKey: keyboardLanguage))
+                    HelpBullet(text: erickText("Let go of the right dial to type the letter.", languageKey: keyboardLanguage))
                     HelpBullet(text: erickText("Watch the preview bar instead of trying to memorize every row.", languageKey: keyboardLanguage))
                 }
 
                 ExpandableHelpSection(
                     title: erickText("6-Section Utility Wheel", languageKey: keyboardLanguage),
-                    summary: erickText("N Symbols, NE Shift, SE Space, S Period, SW Enter, NW Backspace.", languageKey: keyboardLanguage),
+                    summary: sixSectionSwipes.map { "\($0.direction): \($0.action)" }.joined(separator: ", "),
                     isExpanded: binding(for: .utility)
                 ) {
-                    HelpMappingRow(direction: "N", action: erickText("Symbols", languageKey: keyboardLanguage))
-                    HelpMappingRow(direction: "NE", action: erickText("Shift", languageKey: keyboardLanguage))
-                    HelpMappingRow(direction: "SE", action: erickText("Space", languageKey: keyboardLanguage))
-                    HelpMappingRow(direction: "S", action: erickText("Period", languageKey: keyboardLanguage))
-                    HelpMappingRow(direction: "SW", action: erickText("Enter", languageKey: keyboardLanguage))
-                    HelpMappingRow(direction: "NW", action: erickText("Backspace", languageKey: keyboardLanguage))
+                    ForEach(sixSectionSwipes, id: \.direction) { swipe in
+                        HelpMappingRow(direction: swipe.direction, action: swipe.action)
+                    }
                     Text(erickText("In 8-section mode, the right dial exposes the full 8-direction utility wheel.", languageKey: keyboardLanguage))
                         .font(.footnote)
                         .foregroundColor(.secondary)
@@ -75,12 +76,12 @@ struct HelpView: View {
 
                 ExpandableHelpSection(
                     title: erickText("Input Modes", languageKey: keyboardLanguage),
-                    summary: erickText("Instant is fastest. Confirm is cautious. Assisted is the one-handed path.", languageKey: keyboardLanguage),
+                    summary: erickText("Quick Type is fastest. Steady Type is more deliberate. One-Handed locks the left-side row.", languageKey: keyboardLanguage),
                     isExpanded: binding(for: .modes)
                 ) {
-                    HelpBullet(text: erickText("Instant commits as soon as both dials release.", languageKey: keyboardLanguage))
-                    HelpBullet(text: erickText("Confirm lets you preview before committing.", languageKey: keyboardLanguage))
-                    HelpBullet(text: erickText("Assisted keeps the left-side row locked so you can finish from the letter side.", languageKey: keyboardLanguage))
+                    HelpBullet(text: "\(erickText("Quick Type", languageKey: keyboardLanguage)): \(erickText("ERICK types the letter when you let go of the right dial. When you let go of the left dial first, ERICK types no letter.", languageKey: keyboardLanguage))")
+                    HelpBullet(text: "\(erickText("Steady Type", languageKey: keyboardLanguage)): \(erickText("ERICK types one letter when you let go of one of the two dials. Before the next letter, both dials must be in the center.", languageKey: keyboardLanguage))")
+                    HelpBullet(text: erickText("One-Handed locks the row of the left dial when you let go, so you can finish the letter with the right dial.", languageKey: keyboardLanguage))
                 }
 
                 ExpandableHelpSection(
@@ -113,7 +114,6 @@ struct HelpView: View {
                     isExpanded: binding(for: .controller)
                 ) {
                     HelpBullet(text: erickText("Use both analog sticks the same way you use the touch dials.", languageKey: keyboardLanguage))
-                    HelpBullet(text: erickText("Calibrate dead zone and Y-axis inversion in Controller Diagnostics before drills.", languageKey: keyboardLanguage))
                     HelpBullet(text: erickText("Start controller drills only after the touch version feels comfortable.", languageKey: keyboardLanguage))
                 }
             }
@@ -254,7 +254,7 @@ private struct HelpMappingRow: View {
             Text(direction)
                 .font(.subheadline)
                 .fontWeight(.bold)
-                .frame(width: 40, alignment: .leading)
+                .frame(width: 120, alignment: .leading)
             Text(action)
                 .foregroundColor(.secondary)
             Spacer(minLength: 0)

@@ -433,7 +433,7 @@ sequenceDiagram
     SM->>Logic: getDirectionFromXY(dx, dy) → Direction.E
     Note over SM: Store rightDirection = E
 
-    User->>JoystickView: Release both dials
+    User->>JoystickView: Release the right dial (Quick Type)
     JoystickView->>IMEService: onTouch(0, 0, isLeft, down=false, up=true)
     IMEService->>SM: handleTouch(0, 0, isLeft, false, true)
     SM->>SM: fireChord()
@@ -749,7 +749,7 @@ Located in `ios/ERICK/`
 3. Platform IME service receives the touch callback
 4. `KeyboardStateMachine.handleTouch(dx, dy, isLeft, isDown, isUp)` processes the input
 5. `KeyboardLogic.getDirectionFromXY()` converts coordinates to a `Direction` enum
-6. When both dials release, `fireChord()` is called
+6. `fireChord()` is called when the right dial releases while the left is held (Quick Type), or when one of the two releases (Steady Type, which then waits until both are in the center)
 7. `KeyboardLogic.getChordResult(leftDir, rightDir, mode)` resolves the character
 8. `delegate.commitText(character)` sends text to the active text field
 9. `WordPredictionEngine.getSuggestions()` updates the suggestion bar
@@ -933,6 +933,18 @@ Four settings under Accessibility: label size, preview and suggestion size, dial
 - **Settings**: `label_size`, `preview_size`, `dial_size`, and `high_emphasis_preview`. A change applies while the keyboard is open.
 - **Tests**: `DisplaySizePresetsTest.kt`, `DialRowFitTest.kt`, `DialLabelFitTest.kt`, `TextFitTest.kt`, and `HighEmphasisTest.kt`.
 
+### Practice Lessons (ERICK-152)
+
+The host apps have a quickstart and a list of practice lessons in a recommended order. A lesson uses its own dial mode, layout and input mode while it is on screen, and then gives the user's settings back.
+
+- **One content**: `PracticeLessons.kt` in the shared module has the quickstart steps and the lessons, translated through `ErickAppTranslations`. The platform is a parameter, because Controller Diagnostics exists only on Android. The quickstart takes the title of a lesson from the lesson itself. The quickstart joins some texts from more than one entry, for example with a lesson title or the list of swipes: `sixSectionSwipes` has the directions and actions of the 6-section dial, for the quickstart and both Help screens. In a text, name the real direction ("up-left") and not the `Direction` value, which does not match it with 6 sections. The drill words with a `drill_` key are chosen for each language.
+- **Progress**: the stored progress has the ids of the lessons, so an id must not change. `existingIds` leaves out the ids of lessons that no longer exist.
+- **The settings of a lesson**: `LessonSettings.kt` in the shared module decides, and the platforms only store. While a lesson is open, the key `lesson_settings` holds the id of the lesson, the user's settings and those of the lesson. At the end, a setting that still has the value of the lesson gets the user's value back, and one that the user changed stays. The id makes the end of a lesson do nothing when another one is already open.
+- **A pause**: when the screen of a lesson stops, `LessonSettings.pause` gives a `LessonPause` with the settings that the user and the lesson have at that time, and the screen holds it. When the same screen comes back, `start` treats each setting that is different from the pause as a change by the user, and the lesson does not replace it. On iOS a pause does not count when another lesson was open since then: the lesson then sets all its settings again, and what the user changed comes back at its end.
+- **Android**: a lesson starts in `ON_START` and ends in `ON_STOP` or when its screen closes. The writes run in `ErickApplication.lessonSettingsScope`, which outlives the screen, and each one is one DataStore edit. `ErickApplication` gives leftover settings back when the process starts, also when only the keyboard starts it. Before the first unlock of the phone the store cannot be read, so it waits for `ACTION_USER_UNLOCKED`.
+- **iOS**: a lesson starts and ends with its view and with `scenePhase`. `LessonSettingsStore` stores the user's settings before those of the lesson replace them, and `ERICKApp` gives leftover settings back. iOS shows the next lesson before the last one goes away, so `start` first gives the user's settings back and then begins the next lesson. An open `PracticeLessonView` keeps its lesson, also when the screen below it offers another one. The keyboard reads the settings when it opens, and `SettingsObserver` tells it about a change while it is open.
+- **Tests**: `PracticeLessonsTest.kt` types each drill with `KeyboardStateMachine` on the dials of its lesson, except the question mark in Spanish, Portuguese and French, which the 6-section Symbols do not have there. It also checks that each named swipe does what the texts say, and `LessonSettingsTest.kt` covers the settings.
+
 ## Configuration and Preferences
 
 ### DataStore Schema (Android - Preferences DataStore)
@@ -978,7 +990,8 @@ Keys and defaults as defined in `PreferencesManager.kt`:
 | `background_blur` | int | `0` |
 | `onboarding_completed`, `onboarding_dismissed` | boolean | `false` |
 | `onboarding_step` | int | `0` |
-| `practice_attempted_lessons`, `practice_completed_lessons` | string set | empty |
+| `practice_attempted_lessons`, `practice_completed_lessons` | string set (on iOS `learning.attemptedLessons` and `learning.completedLessons`, comma-separated strings in the standard defaults of the app) | empty |
+| `lesson_settings` | string | not set, no lesson is open |
 
 ### App Group UserDefaults (iOS)
 
@@ -1120,6 +1133,8 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/shared/src/commonMain/kotlin/words/` - The words and next words of each language except English
 - `android/shared/src/commonMain/kotlin/WordBlocklist.kt` - How a blocked word is normalized
 - `android/shared/src/commonMain/kotlin/WordText.kt` - What counts as one word
+- `android/shared/src/commonMain/kotlin/PracticeLessons.kt` - The quickstart steps and the practice lessons of both apps
+- `android/shared/src/commonMain/kotlin/LessonSettings.kt` - The settings of an open lesson, and how the user's settings come back
 - `android/shared/src/commonMain/kotlin/LearnedProfile.kt` - The learned words and word pairs of one language, and their stored text
 - `android/shared/src/commonMain/kotlin/LearnedWords.kt` - What the Learned Words screen does with the stored text
 - `android/shared/src/commonMain/kotlin/LearnedWordsFile.kt` - The JSON file of the export and the import
@@ -1146,6 +1161,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `android/app/src/main/java/com/vatoo/erick/BackgroundImageSection.kt` - The photo picker and the background image settings
 - `android/app/src/main/java/com/vatoo/erick/EmoticonsAdapter.kt` - Android adapter for the emoticons grid
 - `android/app/src/main/java/com/vatoo/erick/JoystickView.kt` - Canvas-based touch input with radial dials
+- `android/app/src/main/java/com/vatoo/erick/ErickApplication.kt` - Gives leftover lesson settings back when the process starts
 - `android/app/src/main/java/com/vatoo/erick/MainActivity.kt` - Onboarding/setup flow
 - `android/app/src/main/java/com/vatoo/erick/SettingsActivity.kt` - Settings host activity
 - `android/app/src/main/java/com/vatoo/erick/SettingsScreen.kt` - Jetpack Compose settings (CollapsibleSection accordion)
@@ -1187,12 +1203,14 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 - `ios/ERICK/ErickKeyBoard/SettingsView.swift` - Extension settings (CollapsibleSettingsSection). The custom layout editor is in the host app only
 - `ios/ERICK/ErickKeyBoard/SetupWizardView.swift` - The setup wizard, one file for the extension and the host app
 - `ios/ERICK/ErickKeyBoard/HapticSettingsView.swift` - Rows with the vibration strength for each action type
+- `ios/ERICK/ErickKeyBoard/SettingsObserver.swift` - Tells the open keyboard that a stored setting changed
 - `ios/ERICK/ErickKeyBoard/HapticPlayer.swift` - Plays a haptic pattern on the phone
 - `ios/ERICK/ErickKeyBoard/IOSCustomLayoutStorage.swift` - App Group-based custom layout persistence
 - `ios/ERICK/ERICK/ContentView.swift` - Host app onboarding (StepCard, ControllerStatusCard)
 - `ios/ERICK/ERICK/SettingsView.swift` - Host app settings
 - `ios/ERICK/ERICK/LearnedWordsView.swift` - The learned words in the host app settings, with export and import
 - `ios/ERICK/ERICK/LearnedWordsStore.swift` - The stored text of the learned words in the App Group, and the files of the export and the import
+- `ios/ERICK/ERICK/LearningContent.swift` - The stored progress and the stored lesson settings
 - `ios/ERICK/ERICK/ERICKApp.swift` - SwiftUI app entry point
 - `ios/ERICK/ERICK/ControllerBridge.swift` - GameController ↔ App Group bridge for extension
 - `ios/ERICK/ERICK/IOSCustomLayoutStorage.swift` - Custom layout storage (host app target)
