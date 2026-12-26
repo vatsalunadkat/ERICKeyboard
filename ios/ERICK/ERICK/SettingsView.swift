@@ -614,6 +614,7 @@ struct AppCustomLayoutListView: View {
     @State private var showDuplicate = false
     @State private var newLayoutName = ""
     @State private var deleteTarget: CustomLayout? = nil
+    @State private var notSavedReasons: String? = nil
 
     private func manager() -> CustomLayoutManager {
         let manager = CustomLayoutManager(storage: IOSCustomLayoutStorage())
@@ -624,6 +625,16 @@ struct AppCustomLayoutListView: View {
     private func reloadLayouts() {
         layouts = manager().getAll()
         onLayoutsChanged()
+    }
+
+    /// Returns why ERICK refuses the layout, or nil after a save.
+    private func save(_ layout: CustomLayout) -> String? {
+        let problems = manager().save(layout: layout)
+        guard problems.isEmpty else {
+            return CustomLayoutProblem.companion.text(problems: problems, language: sharedKeyboardLanguage(for: keyboardLanguage))
+        }
+        reloadLayouts()
+        return nil
     }
 
     private func mappedCharacterCount(for layout: CustomLayout) -> Int {
@@ -642,11 +653,7 @@ struct AppCustomLayoutListView: View {
 
             ForEach(Array(layouts.enumerated()), id: \.element.id) { _, layout in
                 NavigationLink {
-                    AppCustomLayoutEditorView(layout: layout, onSave: { updated in
-                        let manager = manager()
-                        let _ = manager.save(layout: updated)
-                        reloadLayouts()
-                    })
+                    AppCustomLayoutEditorView(layout: layout, onSave: save)
                 } label: {
                     VStack(alignment: .leading) {
                         Text(layout.name)
@@ -682,29 +689,22 @@ struct AppCustomLayoutListView: View {
             }
         }
         .onAppear { reloadLayouts() }
+        .onChange(of: newLayoutName) { newLayoutName = CustomLayoutManager.companion.limitedName(name: newLayoutName) }
+        .layoutNotSavedAlert($notSavedReasons, languageKey: keyboardLanguage)
         .alert(erickText("New Blank Layout", languageKey: keyboardLanguage), isPresented: $showCreateBlank) {
             TextField(erickText("Layout Name", languageKey: keyboardLanguage), text: $newLayoutName)
             Button(erickText("Create", languageKey: keyboardLanguage)) {
-                let manager = manager()
-                let layout = manager.createBlank(name: newLayoutName, sectionCount: 8)
-                let _ = manager.save(layout: layout)
-                reloadLayouts()
+                notSavedReasons = save(manager().createBlank(name: newLayoutName, sectionCount: 8, language: sharedKeyboardLanguage(for: keyboardLanguage)))
             }
             Button(erickText("Cancel", languageKey: keyboardLanguage), role: .cancel) {}
         }
         .alert(erickText("Duplicate Built-in", languageKey: keyboardLanguage), isPresented: $showDuplicate) {
             TextField(erickText("New Layout Name", languageKey: keyboardLanguage), text: $newLayoutName)
             Button(erickText("Logical", languageKey: keyboardLanguage)) {
-                let manager = manager()
-                let layout = manager.duplicateFromBuiltIn(sourceLayout: .logical, customName: newLayoutName, sectionCount: 8)
-                let _ = manager.save(layout: layout)
-                reloadLayouts()
+                notSavedReasons = save(manager().duplicateFromBuiltIn(sourceLayout: .logical, customName: newLayoutName, sectionCount: 8, language: sharedKeyboardLanguage(for: keyboardLanguage)))
             }
             Button(erickText("Efficiency", languageKey: keyboardLanguage)) {
-                let manager = manager()
-                let layout = manager.duplicateFromBuiltIn(sourceLayout: .efficiency, customName: newLayoutName, sectionCount: 8)
-                let _ = manager.save(layout: layout)
-                reloadLayouts()
+                notSavedReasons = save(manager().duplicateFromBuiltIn(sourceLayout: .efficiency, customName: newLayoutName, sectionCount: 8, language: sharedKeyboardLanguage(for: keyboardLanguage)))
             }
             Button(erickText("Cancel", languageKey: keyboardLanguage), role: .cancel) {}
         }
@@ -734,10 +734,14 @@ struct AppCustomLayoutEditorView: View {
     @AppStorage("color_palette", store: SettingsView.appGroupDefaults) private var colorPalette: String = "okabe_ito"
     @AppStorage("keyboard_language", store: SettingsView.appGroupDefaults) private var keyboardLanguage: String = "english"
 
+    @Environment(\.dismiss) private var dismiss
+
     let layout: CustomLayout
-    var onSave: (CustomLayout) -> Void
+    /// Returns why ERICK refuses the layout, or nil after a save.
+    var onSave: (CustomLayout) -> String?
 
     @State private var name: String = ""
+    @State private var notSavedReasons: String? = nil
     @State private var selectedTab = 0
     @State private var normalChords: [String: [String]] = [:]
     @State private var shiftedChords: [String: [String]] = [:]
@@ -764,6 +768,7 @@ struct AppCustomLayoutEditorView: View {
     var body: some View {
         VStack(spacing: 0) {
             TextField(erickText("Layout Name", languageKey: keyboardLanguage), text: $name)
+                .onChange(of: name) { name = CustomLayoutManager.companion.limitedName(name: name) }
                 .textFieldStyle(.roundedBorder)
                 .padding(.horizontal)
                 .padding(.vertical, 8)
@@ -807,6 +812,7 @@ struct AppCustomLayoutEditorView: View {
             }
         }
         .onAppear { loadFromLayout() }
+        .layoutNotSavedAlert($notSavedReasons, languageKey: keyboardLanguage)
     }
 
     private func loadFromLayout() {
@@ -838,7 +844,8 @@ struct AppCustomLayoutEditorView: View {
             singleSwipeShiftedMap: layout.singleSwipeShiftedMap,
             sectionCount: 8
         )
-        onSave(updated)
+        notSavedReasons = onSave(updated)
+        if notSavedReasons == nil { dismiss() }
     }
 
     private func kmpDirection(from direction: String) -> Direction {
@@ -877,15 +884,14 @@ struct AppCustomLayoutEditorView: View {
                             Text("\(allDirections[entryIndex]) (\(entryIndex < palette.count ? erickText(palette[entryIndex].name, languageKey: keyboardLanguage) : ""))")
                                 .frame(width: 100, alignment: .leading)
                                 .font(.caption)
-                            TextField("", text: Binding(
+                            OneCharacterField(character: Binding(
                                 get: { chords.wrappedValue[direction]?[entryIndex] ?? "" },
                                 set: { newValue in
                                     var values = chords.wrappedValue[direction] ?? Array(repeating: "", count: 8)
-                                    values[entryIndex] = String(newValue.prefix(1))
+                                    values[entryIndex] = newValue
                                     chords.wrappedValue[direction] = values
                                 }
                             ))
-                            .textFieldStyle(.roundedBorder)
                         }
                     }
                 } label: {
@@ -933,4 +939,26 @@ func bilingualSettingsLanguageDisplayName(for keyboardLanguage: String) -> Strin
     let selfName = settingsLanguageSelfDisplayName(for: keyboardLanguage)
     let englishName = englishLanguageDisplayName(for: keyboardLanguage)
     return selfName.caseInsensitiveCompare(englishName) == .orderedSame ? englishName : "\(selfName) (\(englishName))"
+}
+
+/// One place of a custom layout. A new character replaces the old one, and the field shows only the one that ERICK keeps.
+private struct OneCharacterField: View {
+    @Binding var character: String
+    @State private var text: String
+
+    init(character: Binding<String>) {
+        _character = character
+        _text = State(initialValue: character.wrappedValue)
+    }
+
+    var body: some View {
+        TextField("", text: $text)
+            .textFieldStyle(.roundedBorder)
+            .onChange(of: text) {
+                let characters = text.map(String.init)
+                character = characters.last { $0 != character } ?? characters.first ?? ""
+                text = character
+            }
+            .onChange(of: character) { text = character }
+    }
 }

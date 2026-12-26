@@ -35,9 +35,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,9 +48,12 @@ import androidx.compose.ui.unit.dp
 import com.vatoo.erick.shared.ColorPaletteType
 import com.vatoo.erick.shared.ColorPalettes
 import com.vatoo.erick.shared.CustomLayout
+import com.vatoo.erick.shared.CustomLayoutManager
+import com.vatoo.erick.shared.CustomLayoutSerializer
 import com.vatoo.erick.shared.Direction
 import com.vatoo.erick.shared.InputAction
 import com.vatoo.erick.shared.SingleSwipeBinding
+import com.vatoo.erick.shared.firstWholeCharacter
 
 private val ALL_DIRECTIONS = listOf(
     Direction.N, Direction.NE, Direction.E, Direction.SE,
@@ -65,6 +69,12 @@ private val DIRECTION_LABELS = mapOf(
     Direction.SW to "SW",
     Direction.W to "W (Left)",
     Direction.NW to "NW"
+)
+
+/** Keeps a layout with its edits when the phone rotates. */
+internal val customLayoutSaver = Saver<CustomLayout, String>(
+    save = { CustomLayoutSerializer.serializeAll(listOf(it)) },
+    restore = { CustomLayoutSerializer.deserializeAll(it).firstOrNull() }
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -90,38 +100,11 @@ fun CustomLayoutEditorScreen(
         ColorPaletteType.DEFAULT
     }
     val palette = ColorPalettes.getPalette(paletteType)
-    var name by remember { mutableStateOf(layout.name) }
+    var edited by rememberSaveable(stateSaver = customLayoutSaver) { mutableStateOf(layout) }
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Normal", "Shifted", "Swipe")
 
-    val normalChords = remember {
-        mutableStateMapOf<Direction, List<String>>().apply {
-            layout.normalChordMap.forEach { (direction, chars) -> put(direction, chars.toList()) }
-        }
-    }
-    val shiftedChords = remember {
-        mutableStateMapOf<Direction, List<String>>().apply {
-            layout.shiftedChordMap.forEach { (direction, chars) -> put(direction, chars.toList()) }
-        }
-    }
-    val singleSwipeNormal = remember {
-        mutableStateMapOf<Direction, SingleSwipeBinding>().apply {
-            layout.singleSwipeNormalMap.forEach { (direction, binding) -> put(direction, binding) }
-        }
-    }
-    val singleSwipeShifted = remember {
-        mutableStateMapOf<Direction, SingleSwipeBinding>().apply {
-            layout.singleSwipeShiftedMap.forEach { (direction, binding) -> put(direction, binding) }
-        }
-    }
-
-    fun buildLayout(): CustomLayout = layout.copy(
-        name = name.trim().ifEmpty { t("Custom Layout") },
-        normalChordMap = normalChords.toMap(),
-        shiftedChordMap = shiftedChords.toMap(),
-        singleSwipeNormalMap = singleSwipeNormal.toMap(),
-        singleSwipeShiftedMap = singleSwipeShifted.toMap()
-    )
+    fun layoutToSave(): CustomLayout = edited.copy(name = edited.name.trim().ifEmpty { t("Custom Layout") })
 
     BackHandler(onBack = onBack)
 
@@ -135,7 +118,7 @@ fun CustomLayoutEditorScreen(
                     }
                 },
                 actions = {
-                    TextButton(onClick = { onSave(buildLayout()) }) {
+                    TextButton(onClick = { onSave(layoutToSave()) }) {
                         Text(t("Save"))
                     }
                 }
@@ -148,8 +131,8 @@ fun CustomLayoutEditorScreen(
                 .padding(paddingValues)
         ) {
             OutlinedTextField(
-                value = name,
-                onValueChange = { if (it.length <= 30) name = it },
+                value = edited.name,
+                onValueChange = { edited = edited.copy(name = CustomLayoutManager.limitedName(it)) },
                 label = { Text(t("Layout Name")) },
                 singleLine = true,
                 modifier = Modifier
@@ -188,9 +171,23 @@ fun CustomLayoutEditorScreen(
             }
 
             when (selectedTab) {
-                0 -> ChordMapEditor(normalChords, "Normal", palette, appLanguage)
-                1 -> ChordMapEditor(shiftedChords, "Shifted", palette, appLanguage)
-                2 -> SingleSwipeEditor(singleSwipeNormal, singleSwipeShifted, appLanguage)
+                0 -> ChordMapEditor(edited.normalChordMap, "Normal", palette, appLanguage, onChanged = { dir, chars ->
+                    edited = edited.copy(normalChordMap = edited.normalChordMap + (dir to chars))
+                })
+                1 -> ChordMapEditor(edited.shiftedChordMap, "Shifted", palette, appLanguage, onChanged = { dir, chars ->
+                    edited = edited.copy(shiftedChordMap = edited.shiftedChordMap + (dir to chars))
+                })
+                2 -> SingleSwipeEditor(
+                    normalMap = edited.singleSwipeNormalMap,
+                    shiftedMap = edited.singleSwipeShiftedMap,
+                    appLanguage = appLanguage,
+                    onNormalChanged = { dir, binding ->
+                        edited = edited.copy(singleSwipeNormalMap = edited.singleSwipeNormalMap + (dir to binding))
+                    },
+                    onShiftedChanged = { dir, binding ->
+                        edited = edited.copy(singleSwipeShiftedMap = edited.singleSwipeShiftedMap + (dir to binding))
+                    }
+                )
             }
         }
     }
@@ -198,10 +195,11 @@ fun CustomLayoutEditorScreen(
 
 @Composable
 private fun ChordMapEditor(
-    chords: MutableMap<Direction, List<String>>,
+    chords: Map<Direction, List<String>>,
     label: String,
     palette: List<com.vatoo.erick.shared.ColorEntry>,
-    appLanguage: String
+    appLanguage: String,
+    onChanged: (Direction, List<String>) -> Unit
 ) {
     var expandedDir by remember { mutableStateOf<Direction?>(null) }
 
@@ -267,10 +265,10 @@ private fun ChordMapEditor(
                                 OutlinedTextField(
                                     value = chars.getOrElse(i) { "" },
                                     onValueChange = { newVal ->
-                                        val filtered = newVal.take(1)
+                                        val filtered = firstWholeCharacter(newVal)
                                         val mutable = chars.toMutableList()
                                         mutable[i] = filtered
-                                        chords[dir] = mutable
+                                        onChanged(dir, mutable)
                                     },
                                     singleLine = true,
                                     modifier = Modifier.weight(1f)
@@ -286,9 +284,11 @@ private fun ChordMapEditor(
 
 @Composable
 private fun SingleSwipeEditor(
-    normalMap: MutableMap<Direction, SingleSwipeBinding>,
-    shiftedMap: MutableMap<Direction, SingleSwipeBinding>,
-    appLanguage: String
+    normalMap: Map<Direction, SingleSwipeBinding>,
+    shiftedMap: Map<Direction, SingleSwipeBinding>,
+    appLanguage: String,
+    onNormalChanged: (Direction, SingleSwipeBinding) -> Unit,
+    onShiftedChanged: (Direction, SingleSwipeBinding) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -304,12 +304,12 @@ private fun SingleSwipeEditor(
         )
         Text(erickText(appLanguage, "Normal Mode"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(vertical = 8.dp))
         ALL_DIRECTIONS.forEach { dir ->
-            SwipeBindingRow(dir, normalMap[dir], appLanguage, onChanged = { normalMap[dir] = it })
+            SwipeBindingRow(dir, normalMap[dir], appLanguage, onChanged = { onNormalChanged(dir, it) })
         }
         HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
         Text(erickText(appLanguage, "Shifted Mode"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(vertical = 8.dp))
         ALL_DIRECTIONS.forEach { dir ->
-            SwipeBindingRow(dir, shiftedMap[dir], appLanguage, onChanged = { shiftedMap[dir] = it })
+            SwipeBindingRow(dir, shiftedMap[dir], appLanguage, onChanged = { onShiftedChanged(dir, it) })
         }
     }
 }
@@ -374,7 +374,7 @@ private fun SwipeBindingPickerDialog(
                 Text(erickText(appLanguage, "Type a character:"), style = MaterialTheme.typography.labelMedium)
                 OutlinedTextField(
                     value = charInput,
-                    onValueChange = { charInput = it.take(1) },
+                    onValueChange = { charInput = firstWholeCharacter(it) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

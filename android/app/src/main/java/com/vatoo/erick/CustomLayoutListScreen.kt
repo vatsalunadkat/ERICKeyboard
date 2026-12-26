@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.vatoo.erick.shared.CustomLayout
 import com.vatoo.erick.shared.CustomLayoutManager
+import com.vatoo.erick.shared.CustomLayoutProblem
 import com.vatoo.erick.shared.LayoutType
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,6 +67,17 @@ fun CustomLayoutListScreen(
     var showCreateDialog by remember { mutableStateOf(false) }
     var showDuplicateDialog by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<CustomLayout?>(null) }
+    var problems by remember { mutableStateOf(emptyList<CustomLayoutProblem>()) }
+
+    /** Opens the new layout in the editor, or says why ERICK refuses it. */
+    fun saveNew(layout: CustomLayout) {
+        problems = customLayoutManager.save(layout)
+        if (problems.isNotEmpty()) return
+        onLayoutsChanged()
+        showCreateDialog = false
+        showDuplicateDialog = false
+        onEditLayout(layout)
+    }
 
     BackHandler(onBack = onBack)
 
@@ -172,7 +184,7 @@ fun CustomLayoutListScreen(
             text = {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { if (it.length <= 30) name = it },
+                    onValueChange = { name = CustomLayoutManager.limitedName(it) },
                     label = { Text(t("Layout Name")) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
@@ -180,13 +192,7 @@ fun CustomLayoutListScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = {
-                        val layout = customLayoutManager.createBlank(name)
-                        customLayoutManager.save(layout)
-                        onLayoutsChanged()
-                        showCreateDialog = false
-                        onEditLayout(layout)
-                    },
+                    onClick = { saveNew(customLayoutManager.createBlank(name)) },
                     enabled = name.isNotBlank()
                 ) { Text(t("Create")) }
             },
@@ -211,7 +217,7 @@ fun CustomLayoutListScreen(
                     )
                     OutlinedTextField(
                         value = name,
-                        onValueChange = { if (it.length <= 30) name = it },
+                        onValueChange = { name = CustomLayoutManager.limitedName(it) },
                         label = { Text(t("New Layout Name")) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
@@ -251,13 +257,7 @@ fun CustomLayoutListScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = {
-                        val layout = customLayoutManager.duplicateFromBuiltIn(sourceLayout, name)
-                        customLayoutManager.save(layout)
-                        onLayoutsChanged()
-                        showDuplicateDialog = false
-                        onEditLayout(layout)
-                    },
+                    onClick = { saveNew(customLayoutManager.duplicateFromBuiltIn(sourceLayout, name)) },
                     enabled = name.isNotBlank()
                 ) { Text(t("Duplicate")) }
             },
@@ -284,4 +284,21 @@ fun CustomLayoutListScreen(
             }
         )
     }
+
+    LayoutNotSavedDialog(problems, onDismiss = { problems = emptyList() })
+}
+
+/** Shows nothing when there is no problem. */
+@Composable
+fun LayoutNotSavedDialog(problems: List<CustomLayoutProblem>, onDismiss: () -> Unit) {
+    if (problems.isEmpty()) return
+    val appLanguage = LocalAppLanguageKey.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(erickText(appLanguage, "Layout not saved")) },
+        text = { Text(CustomLayoutProblem.text(problems, appLanguage.toKeyboardLanguage())) },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(erickText(appLanguage, "OK")) }
+        }
+    )
 }

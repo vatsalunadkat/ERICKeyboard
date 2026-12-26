@@ -436,9 +436,11 @@ The editor presents a visual 8-direction grid for each left-dial direction:
 - Each direction must have exactly 8 character entries.
 - No duplicate characters within the normal or shifted map.
 
-### Saving and Sharing
+If ERICK cannot save the layout, the editor stays open and a message says why, for example which characters are in two places. Correct the layout and save it again.
 
-Custom layouts are saved locally on the device (Android DataStore / iOS App Group UserDefaults). Layouts can be exported as JSON and shared via text copy-paste.
+### Saving
+
+Custom layouts are saved locally on the device (Android DataStore / iOS App Group UserDefaults).
 
 ---
 
@@ -482,7 +484,7 @@ The wizard opens with the answers that fit your settings. **Text size** has no a
 
 - Logical (A–Z), Efficiency, or any saved custom layout
 - English keeps the dedicated Efficiency map; other languages currently fall back to the language-aware Logical map
-- Manage Custom Layouts - open the layout editor
+- Manage Custom Layouts - open the layout editor. On iPhone, the editor is in the ERICK app, not in the settings inside the keyboard: a keyboard cannot type into its own fields.
 
 ### Appearance
 

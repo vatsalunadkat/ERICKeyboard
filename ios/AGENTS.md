@@ -16,6 +16,7 @@ Use this file for work under `ios/`. It supplements the repo-root `AGENTS.md` wi
 - Do not assume tablet-optimized layouts exist. If a touched screen is not validated on larger or unusual form factors, call that out explicitly.
 - For keyboard-extension work, keep preview content, suggestion bars, settings overlays, and radial controls from clipping in the available keyboard height.
 - Respect safe areas, host-app chrome, and extension height constraints.
+- Never use `.alert`, `.confirmationDialog` or `UIAlertController` in the keyboard extension: iOS closes the keyboard ("Feature not available in extensions of type com.apple.keyboard-service"). Ask inside the view, as `BlockedWordsView.swift` does.
 - If a layout or spacing change touches onboarding, settings, help, or the typing game, check for truncation, overlap, and inaccessible controls.
 - If landscape behavior is relevant to the touched surface, validate it or state that it was not checked.
 
@@ -23,7 +24,7 @@ Use this file for work under `ios/`. It supplements the repo-root `AGENTS.md` wi
 
 - Extension integration: `ERICK/ErickKeyBoard/KeyboardViewController.swift`
 - Extension visual state and container: `ERICK/ErickKeyBoard/KeyboardViewModel.swift`, `KeyboardContainerView.swift`
-- Extension settings and UI: `ERICK/ErickKeyBoard/SettingsView.swift`, `CustomPaletteEditorView.swift`, `CustomLayoutViews.swift`, `JoystickView.swift`
+- Extension settings and UI: `ERICK/ErickKeyBoard/SettingsView.swift`, `CustomPaletteEditorView.swift`, `JoystickView.swift`
 - Host app: `ERICK/ERICK/ContentView.swift`, `SettingsView.swift`, `HelpView.swift`, `TypingGameView.swift`
 
 ## Documentation Triggers

@@ -7,7 +7,7 @@ struct BlockedWordsView: View {
     var onWordsChanged: () -> Void
 
     @State private var words: [String] = []
-    @State private var showClearAlert = false
+    @State private var asksToClear = false
 
     private let store = BlockedWordsStore()
 
@@ -17,6 +17,25 @@ struct BlockedWordsView: View {
 
     private func reloadWords() {
         words = store.load().sorted()
+    }
+
+    /// iOS closes a keyboard that shows an alert, so the question is a bar below the list, where the user always sees it.
+    private var clearQuestion: some View {
+        HStack(spacing: 20) {
+            Text(t("This cannot be undone."))
+                .font(.footnote)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer()
+            Button(t("Cancel")) { asksToClear = false }
+            Button(t("Clear All"), role: .destructive) {
+                asksToClear = false
+                store.removeAll()
+                reloadWords()
+                onWordsChanged()
+            }
+        }
+        .padding()
+        .background(Color(UIColor.systemGray6))
     }
 
     var body: some View {
@@ -59,20 +78,14 @@ struct BlockedWordsView: View {
                 }
 
                 if !words.isEmpty {
-                    Button(t("Clear All Blocked Words"), role: .destructive) { showClearAlert = true }
+                    Button(t("Clear All Blocked Words"), role: .destructive) { asksToClear = true }
                 }
+            }
+
+            if asksToClear && !words.isEmpty {
+                clearQuestion
             }
         }
         .onAppear(perform: reloadWords)
-        .alert(t("Clear All Blocked Words"), isPresented: $showClearAlert) {
-            Button(t("Clear All"), role: .destructive) {
-                store.removeAll()
-                reloadWords()
-                onWordsChanged()
-            }
-            Button(t("Cancel"), role: .cancel) {}
-        } message: {
-            Text(t("This cannot be undone."))
-        }
     }
 }

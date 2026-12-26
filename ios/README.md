@@ -61,7 +61,7 @@ ios/
 │   │   ├── KeyboardViewController.swift   # UIInputViewController entry point
 │   │   ├── JoystickView.swift             # SwiftUI radial touch input
 │   │   ├── SettingsView.swift             # In-keyboard settings overlay
-│   │   ├── IOSCustomLayoutStorage.swift   # Extension-side custom layout CRUD
+│   │   ├── IOSCustomLayoutStorage.swift   # Reads the custom layouts for the extension
 │   │   ├── ErickKeyBoard.entitlements     # App Group entitlement
 │   │   └── Info.plist                     # Extension configuration
 │   ├── SharedKeyboard.xcframework/    # KMP compiled framework
