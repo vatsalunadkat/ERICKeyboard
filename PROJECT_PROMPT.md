@@ -135,7 +135,7 @@ All core logic lives in `android/shared/src/commonMain/kotlin/` and compiles to:
 | **4 colorblind palettes** | Okabe-Ito, Deuteranopia, Protanopia, Tritanopia. Colorblind Mode replaces Pastel or a custom palette |
 | **Custom color palettes** | Full color editor with HSV sliders (Android) or native ColorPicker (iOS), hex/RGB input |
 | **Haptic feedback** | Toggleable vibration with its own pattern and strength (Off, Light, Medium, Strong) for each of six action types, and system typing sounds |
-| **Dyslexia fonts** | OpenDyslexic, Atkinson Hyperlegible |
+| **Dyslexia fonts** | OpenDyslexic |
 | **Left-handed mode** | Swaps left/right dial functions |
 | **Light & dark themes** | System-aware + manual toggle |
 | **Fully offline** | No internet, no data collection |

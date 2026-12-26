@@ -62,7 +62,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         // Kotlin global functions are auto-namespaced under a 'Kt' suffix in Swift
 //        stateMachine = // Swift now naturally calls the secondary constructor we wrote
         // Use the Kotlin factory (KeyboardFactory) to create the engine
-        stateMachine = KeyboardFactory.shared.createEngine(delegate: self)
+        stateMachine = KeyboardFactory.shared.createEngine(delegate: WeakKeyboardDelegate(self))
         
         // Read layout preference and apply to the state machine
         applyLayoutPreference()
@@ -146,6 +146,12 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         startControllerBridgePolling()
     }
     
+    /// The run loop keeps each timer until it is invalidated, also when the keyboard was loaded and never shown.
+    deinit {
+        localControllerTimer?.invalidate()
+        controllerBridgeTimer?.invalidate()
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         isKeyboardVisible = false
@@ -246,8 +252,10 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         }
     }
 
+    /// Only for the visible keyboard: a controller can also connect while iOS keeps a hidden one in memory.
     private func startLocalControllerPolling() {
         localControllerTimer?.invalidate()
+        guard isKeyboardVisible else { return }
         localControllerTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
             self?.pollLocalController()
         }

@@ -706,7 +706,7 @@ Located in `ios/ERICK/`
 **Responsibilities**:
 - Hosts SwiftUI keyboard UI via `UIHostingController`
 - Connects to text fields via `textDocumentProxy`
-- Integrates `KeyboardStateMachine` from SharedKeyboard.xcframework
+- Integrates `KeyboardStateMachine` from SharedKeyboard.xcframework. The state machine keeps its delegate, so it gets a `WeakKeyboardDelegate` and not the controller itself: otherwise iOS could never free an old keyboard
 - Physical controller support via `GCController` notifications
 - Forwards joystick directions to shared state machine
 
@@ -1090,7 +1090,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
   - Custom Layout Creator with chord editor and color indicators
   - Preview bar with animated capsule and color-coded characters
   - Light/Dark mode + System theme support
-  - Accessibility fonts (OpenDyslexic, Atkinson Hyperlegible)
+  - Accessibility fonts (Verdana, Georgia, OpenDyslexic)
   - Shift / CapsLock indicators
   - Left-handed mode
   - Colorblind mode with 6 palettes
@@ -1208,6 +1208,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 ### iOS Source Files
 - `ios/ERICK/ErickKeyBoard/KeyboardViewController.swift` - Keyboard extension entry point (KeyboardViewModel, KeyboardContainerView, EmojiPanelView)
 - `ios/ERICK/ErickKeyBoard/KeyboardContainerView.swift` - SwiftUI top bar, floating mode badge, and joystick, emoji panel, number pad or phrase wheel swap
+- `ios/ERICK/ErickKeyBoard/WeakKeyboardDelegate.swift` - The weak link from the state machine to the keyboard
 - `ios/ERICK/ErickKeyBoard/KeyboardViewModel.swift` - Extension view state including current keyboard mode and recent emojis
 - `ios/ERICK/ErickKeyBoard/JoystickView.swift` - SwiftUI joystick (WheelDirection, WheelMode)
 - `ios/ERICK/ErickKeyBoard/KeyboardDialRow.swift` - Both dials and the space around them, also for the preview in the host app
