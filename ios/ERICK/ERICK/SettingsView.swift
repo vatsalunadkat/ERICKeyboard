@@ -13,6 +13,7 @@ struct SettingsView: View {
     @AppStorage("theme_mode", store: SettingsView.appGroupDefaults) private var themeMode: String = "system"
     @AppStorage("colorblind_mode", store: SettingsView.appGroupDefaults) private var colorblindMode: Bool = false
     @AppStorage("color_palette", store: SettingsView.appGroupDefaults) private var colorPalette: String = "okabe_ito"
+    @AppStorage("custom_palette_colors", store: SettingsView.appGroupDefaults) private var customPaletteColors: String = ColorPaletteDefinitions.defaultCustomColors
     @AppStorage("left_handed_mode", store: SettingsView.appGroupDefaults) private var leftHandedMode: Bool = false
     @AppStorage("custom_layout_id", store: SettingsView.appGroupDefaults) private var customLayoutId: String = ""
     @AppStorage("six_section_dial", store: SettingsView.appGroupDefaults) private var sixSectionDial: Bool = false
@@ -157,6 +158,20 @@ struct SettingsView: View {
                         }
                     }
                 )
+                CustomPaletteOption(
+                    customColors: customPaletteColors,
+                    selected: colorPalette == "custom",
+                    onSelect: {
+                        colorPalette = "custom"
+                        if colorblindMode {
+                            colorblindMode = false
+                        }
+                    }
+                )
+                .buttonStyle(.plain)
+                NavigationLink(erickText("Edit Colors", languageKey: keyboardLanguage)) {
+                    CustomPaletteEditorView(storedColors: customPaletteColors) { customPaletteColors = $0 }
+                }
             }
 
             Section(header: Text(erickText("Accessibility", languageKey: keyboardLanguage))) {
@@ -485,17 +500,6 @@ private struct AppColorPaletteEntry {
 }
 
 private struct AppColorPaletteDefinitions {
-    static let defaultPalette: [AppColorPaletteEntry] = [
-        .init(name: "Red", hex: "#E60012"),
-        .init(name: "Orange", hex: "#F39800"),
-        .init(name: "Yellow", hex: "#FFF100"),
-        .init(name: "Green", hex: "#009944"),
-        .init(name: "Blue", hex: "#0068B7"),
-        .init(name: "Indigo", hex: "#1D2088"),
-        .init(name: "Violet", hex: "#920783"),
-        .init(name: "Black", hex: "#000000")
-    ]
-
     static let okabeIto: [AppColorPaletteEntry] = [
         .init(name: "Orange", hex: "#E69F00"),
         .init(name: "Sky Blue", hex: "#56B4E9"),
@@ -550,23 +554,6 @@ private struct AppColorPaletteDefinitions {
         .init(name: "Lilac", hex: "#D8A8C8"),
         .init(name: "Slate", hex: "#8B8B8B")
     ]
-
-    static func palette(for key: String) -> [AppColorPaletteEntry] {
-        switch key {
-        case "okabe_ito":
-            return okabeIto
-        case "deuteranopia":
-            return deuteranopia
-        case "protanopia":
-            return protanopia
-        case "tritanopia":
-            return tritanopia
-        case "pastel":
-            return pastel
-        default:
-            return defaultPalette
-        }
-    }
 }
 
 private struct AppColorPaletteOption: View {
@@ -762,8 +749,9 @@ struct AppCustomLayoutEditorView: View {
     @State private var normalChords: [String: [String]] = [:]
     @State private var shiftedChords: [String: [String]] = [:]
 
-    private var currentPalette: [AppColorPaletteEntry] {
-        colorblindMode ? AppColorPaletteDefinitions.palette(for: colorPalette) : AppColorPaletteDefinitions.defaultPalette
+    /// The palette of the keyboard.
+    private var currentPalette: [ColorPaletteEntry] {
+        ColorPaletteDefinitions.palette(for: ColorPaletteDefinitions.activeKey(colorblindMode: colorblindMode, palette: colorPalette))
     }
 
     private let allDirections = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]

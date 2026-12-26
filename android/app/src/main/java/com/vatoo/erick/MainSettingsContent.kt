@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import com.vatoo.erick.shared.ColorPaletteType
 import com.vatoo.erick.shared.ColorPalettes
 import com.vatoo.erick.shared.CustomLayout
+import com.vatoo.erick.shared.CustomPalette
 import com.vatoo.erick.shared.DialSectionMode
 import com.vatoo.erick.shared.HapticLevel
 import com.vatoo.erick.shared.HapticType
@@ -1195,7 +1196,7 @@ internal fun CustomPaletteRadioOption(
     onEditColors: () -> Unit
 ) {
     val appLanguage = LocalAppLanguageKey.current
-    val hexList = customPaletteColors.split(",").map { it.trim() }
+    val hexList = CustomPalette.colors(customPaletteColors)
 
     Column(
         modifier = Modifier

@@ -45,8 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import com.vatoo.erick.shared.ColorPaletteType
-import com.vatoo.erick.shared.ColorPalettes
 import com.vatoo.erick.shared.CustomLayout
 import com.vatoo.erick.shared.CustomLayoutManager
 import com.vatoo.erick.shared.CustomLayoutSerializer
@@ -83,23 +81,15 @@ fun CustomLayoutEditorScreen(
     layout: CustomLayout,
     colorblindMode: Boolean = false,
     colorPalette: String = "",
+    customPaletteColors: String = PreferencesManager.DEFAULT_CUSTOM_COLORS,
     onSave: (CustomLayout) -> Unit,
     onBack: () -> Unit
 ) {
     val appLanguage = LocalAppLanguageKey.current
     fun t(english: String): String = erickText(appLanguage, english)
-    val paletteType = if (colorblindMode) {
-        when (colorPalette) {
-            PreferencesManager.PALETTE_DEUTERANOPIA -> ColorPaletteType.DEUTERANOPIA
-            PreferencesManager.PALETTE_PROTANOPIA -> ColorPaletteType.PROTANOPIA
-            PreferencesManager.PALETTE_TRITANOPIA -> ColorPaletteType.TRITANOPIA
-            PreferencesManager.PALETTE_PASTEL -> ColorPaletteType.PASTEL
-            else -> ColorPaletteType.OKABE_ITO
-        }
-    } else {
-        ColorPaletteType.DEFAULT
+    val palette = remember(colorblindMode, colorPalette, customPaletteColors) {
+        layoutEditorPalette(colorblindMode, colorPalette, customPaletteColors)
     }
-    val palette = ColorPalettes.getPalette(paletteType)
     var edited by rememberSaveable(stateSaver = customLayoutSaver) { mutableStateOf(layout) }
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Normal", "Shifted", "Swipe")

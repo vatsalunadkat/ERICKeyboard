@@ -176,6 +176,7 @@ struct JoystickView: View {
     var colorPaletteKey: String = "default"
     var fontPreference: String = "system"
     var customLayout: CustomLayout? = nil
+    /// Changes when the stored colors can have changed, because the key of the custom palette stays the same.
     var paletteRefreshToken: Int = 0
     var isPureBlack: Bool = false
     var labelSize: TextSizePreset = .default_
@@ -205,9 +206,9 @@ struct JoystickView: View {
 
             ZStack {
                 if isRightSide {
-                    RightWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference, customLayout: customLayout, isPureBlack: isPureBlack, labelScale: CGFloat(labelSize.labelScale), highEmphasis: highEmphasis)
+                    RightWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, paletteRefreshToken: paletteRefreshToken, fontPreference: fontPreference, customLayout: customLayout, isPureBlack: isPureBlack, labelScale: CGFloat(labelSize.labelScale), highEmphasis: highEmphasis)
                 } else {
-                    LeftWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, layoutType: layoutType, sixSectionMode: sixSectionMode, keyboardLanguage: keyboardLanguage, colorPaletteKey: colorPaletteKey, fontPreference: fontPreference, customLayout: customLayout, isPureBlack: isPureBlack, labelScale: CGFloat(labelSize.labelScale), highEmphasis: highEmphasis)
+                    LeftWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, layoutType: layoutType, sixSectionMode: sixSectionMode, keyboardLanguage: keyboardLanguage, colorPaletteKey: colorPaletteKey, paletteRefreshToken: paletteRefreshToken, fontPreference: fontPreference, customLayout: customLayout, isPureBlack: isPureBlack, labelScale: CGFloat(labelSize.labelScale), highEmphasis: highEmphasis)
                 }
 
                 ZStack {
@@ -271,6 +272,7 @@ private struct LeftWheelBackground: View {
     var sixSectionMode: Bool = false
     var keyboardLanguage: KeyboardLanguage = .english
     var colorPaletteKey: String = "default"
+    var paletteRefreshToken: Int = 0
     var fontPreference: String = "system"
     var customLayout: CustomLayout? = nil
     var isPureBlack: Bool = false
@@ -670,6 +672,7 @@ private struct RightWheelBackground: View {
     let keyboardMode: WheelMode
     var sixSectionMode: Bool = false
     var colorPaletteKey: String = "default"
+    var paletteRefreshToken: Int = 0
     var fontPreference: String = "system"
     var customLayout: CustomLayout? = nil
     var isPureBlack: Bool = false

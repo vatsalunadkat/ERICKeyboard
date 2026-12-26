@@ -40,7 +40,6 @@ struct SettingsView: View {
     var onClose: (() -> Void)? = nil
     var onSettingsChanged: (() -> Void)? = nil
 
-    @State private var showCustomPaletteEditor = false
     @State private var showBlockedWords = false
     @State private var showSetupWizard = false
     @Environment(\.colorScheme) private var colorScheme
@@ -62,12 +61,7 @@ struct SettingsView: View {
             }
             .background(Color(UIColor.systemGray6))
 
-            if showCustomPaletteEditor {
-                CustomPaletteEditorView(
-                    customColors: $customPaletteColors,
-                    onBack: { showCustomPaletteEditor = false }
-                )
-            } else if showBlockedWords {
+            if showBlockedWords {
                 BlockedWordsView(
                     onBack: { showBlockedWords = false },
                     onWordsChanged: { onSettingsChanged?() }
@@ -334,9 +328,15 @@ struct SettingsView: View {
                             CustomPaletteOption(
                                 customColors: customPaletteColors,
                                 selected: colorPalette == "custom",
-                                onSelect: { colorPalette = "custom" },
-                                onEditColors: { showCustomPaletteEditor = true }
+                                onSelect: { colorPalette = "custom" }
                             )
+                            .padding(.horizontal, 12).padding(.vertical, 4)
+                            Text(t("Change the colors in the settings of the ERICK app."))
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .padding(.horizontal, 12)
+                                .padding(.bottom, 4)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 }

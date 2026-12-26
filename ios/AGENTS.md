@@ -24,8 +24,8 @@ Use this file for work under `ios/`. It supplements the repo-root `AGENTS.md` wi
 
 - Extension integration: `ERICK/ErickKeyBoard/KeyboardViewController.swift`
 - Extension visual state and container: `ERICK/ErickKeyBoard/KeyboardViewModel.swift`, `KeyboardContainerView.swift`
-- Extension settings and UI: `ERICK/ErickKeyBoard/SettingsView.swift`, `CustomPaletteEditorView.swift`, `JoystickView.swift`
-- Host app: `ERICK/ERICK/ContentView.swift`, `SettingsView.swift`, `HelpView.swift`, `TypingGameView.swift`
+- Extension settings and UI: `ERICK/ErickKeyBoard/SettingsView.swift`, `JoystickView.swift`
+- Host app: `ERICK/ERICK/ContentView.swift`, `SettingsView.swift`, `CustomPaletteEditorView.swift`, `HelpView.swift`, `TypingGameView.swift`
 
 ## Documentation Triggers
 

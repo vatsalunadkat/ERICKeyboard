@@ -1,4 +1,5 @@
 import SwiftUI
+import SharedKeyboard
 
 struct ColorPaletteEntry {
     let name: String
@@ -72,23 +73,26 @@ struct ColorPaletteDefinitions {
         .init(name: "Slate", hex: "#8B8B8B")
     ]
 
-    static let defaultCustomColors = "#E60012,#F39800,#FFF100,#009944,#0068B7,#1D2088,#920783,#000000"
+    static let defaultCustomColors = CustomPalette.shared.DEFAULT_COLORS
 
     static func customPalette() -> [ColorPaletteEntry] {
         let defaults = UserDefaults(suiteName: "group.com.vatoo.erick") ?? .standard
-        let stored = defaults.string(forKey: "custom_palette_colors") ?? defaultCustomColors
-        let hexList = stored.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces) }
-        let labels = ["Color 1", "Color 2", "Color 3", "Color 4", "Color 5", "Color 6", "Color 7", "Color 8"]
+        let hexList = CustomPalette.shared.colors(stored: defaults.string(forKey: "custom_palette_colors"))
         return hexList.enumerated().map { i, hex in
-            ColorPaletteEntry(name: labels[min(i, labels.count - 1)], hex: hex)
+            ColorPaletteEntry(name: "Color \(i + 1)", hex: hex)
         }
     }
 
     /// The palette the dials use now, from the stored preferences.
     static func activeKey(from defaults: UserDefaults) -> String {
-        let enabled = defaults.bool(forKey: "colorblind_mode")
-        let palette = defaults.string(forKey: "color_palette") ?? "okabe_ito"
-        if enabled {
+        activeKey(
+            colorblindMode: defaults.bool(forKey: "colorblind_mode"),
+            palette: defaults.string(forKey: "color_palette") ?? "okabe_ito"
+        )
+    }
+
+    static func activeKey(colorblindMode: Bool, palette: String) -> String {
+        if colorblindMode {
             return palette
         } else {
             // When colorblind mode is off, still honor pastel and custom palette selections
@@ -245,10 +249,9 @@ struct CustomPaletteOption: View {
     let customColors: String
     let selected: Bool
     let onSelect: () -> Void
-    let onEditColors: () -> Void
 
     private var hexList: [String] {
-        customColors.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        CustomPalette.shared.colors(stored: customColors)
     }
 
     var body: some View {
@@ -264,10 +267,6 @@ struct CustomPaletteOption: View {
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
-                    Spacer()
-                    Button(erickText("Edit", languageKey: keyboardLanguage)) { onEditColors() }
-                        .font(.caption)
-                        .buttonStyle(.bordered)
                 }
 
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -290,18 +289,7 @@ struct CustomPaletteOption: View {
                     .padding(.leading, 28)
                 }
             }
-            .padding(.horizontal, 12).padding(.vertical, 4)
         }
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-extension Color {
-    func toHexString() -> String {
-        guard let components = UIColor(self).cgColor.components else { return "#000000" }
-        let r = Int((components.count > 0 ? components[0] : 0) * 255)
-        let g = Int((components.count > 1 ? components[1] : 0) * 255)
-        let b = Int((components.count > 2 ? components[2] : 0) * 255)
-        return String(format: "#%02X%02X%02X", r, g, b)
     }
 }

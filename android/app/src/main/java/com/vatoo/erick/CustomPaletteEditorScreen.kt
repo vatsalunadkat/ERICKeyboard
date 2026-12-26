@@ -3,7 +3,6 @@ package com.vatoo.erick
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -39,25 +39,40 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.vatoo.erick.shared.ColorPart
+import com.vatoo.erick.shared.CustomPalette
+import com.vatoo.erick.shared.DialSectionMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomPaletteEditorScreen(
     initialColors: String,
+    sixSectionDial: Boolean,
     onSave: (String) -> Unit,
     onBack: () -> Unit
 ) {
     val appLanguage = LocalAppLanguageKey.current
     fun t(english: String): String = erickText(appLanguage, english)
-    val directionLabels = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
-    val initialHexList = initialColors.split(",").map { it.trim() }
-    var colors by remember { mutableStateOf(initialHexList.toMutableList().also { while (it.size < 8) it.add("#CCCCCC") }) }
-    var selectedIndex by remember { mutableIntStateOf(0) }
+    val slots = remember(sixSectionDial, appLanguage) {
+        CustomPalette.slots(
+            if (sixSectionDial) DialSectionMode.SIX_SECTION else DialSectionMode.EIGHT_SECTION,
+            appLanguage.toKeyboardLanguage()
+        )
+    }
+    // Saveable: after a rotation, the stored colors are not loaded yet, and Save would store the default ones
+    var colors by rememberSaveable { mutableStateOf(CustomPalette.colors(initialColors)) }
+    var chosenIndex by rememberSaveable { mutableIntStateOf(0) }
+    val selectedIndex = chosenIndex.coerceAtMost(slots.lastIndex)
 
     var hue by remember { mutableFloatStateOf(0f) }
     var saturation by remember { mutableFloatStateOf(1f) }
@@ -70,47 +85,57 @@ fun CustomPaletteEditorScreen(
     var bInput by remember { mutableStateOf("") }
     var showAdvancedInputs by remember { mutableStateOf(false) }
 
+    fun syncInputs(hex: String) {
+        hexInput = hex.trimStart('#')
+        rInput = CustomPalette.part(hex, ColorPart.RED).toString()
+        gInput = CustomPalette.part(hex, ColorPart.GREEN).toString()
+        bInput = CustomPalette.part(hex, ColorPart.BLUE).toString()
+    }
+
     fun syncFromHex(hex: String) {
-        val color = parseHexColor(hex)
         val hsv = FloatArray(3)
         android.graphics.Color.RGBToHSV(
-            (color.red * 255).toInt(),
-            (color.green * 255).toInt(),
-            (color.blue * 255).toInt(),
+            CustomPalette.part(hex, ColorPart.RED),
+            CustomPalette.part(hex, ColorPart.GREEN),
+            CustomPalette.part(hex, ColorPart.BLUE),
             hsv
         )
         hue = hsv[0]
         saturation = hsv[1]
         brightness = hsv[2]
-        hexInput = hex.trimStart('#')
-        rInput = (color.red * 255).toInt().toString()
-        gInput = (color.green * 255).toInt().toString()
-        bInput = (color.blue * 255).toInt().toString()
+        syncInputs(hex)
+    }
+
+    fun setSelectedColor(hex: String) {
+        colors = CustomPalette.withColor(colors, selectedIndex, hex)
     }
 
     fun hsvToHex(h: Float, s: Float, v: Float): String {
         val color = android.graphics.Color.HSVToColor(floatArrayOf(h, s, v))
-        return String.format(
-            "#%02X%02X%02X",
-            android.graphics.Color.red(color),
-            android.graphics.Color.green(color),
-            android.graphics.Color.blue(color)
+        return CustomPalette.color(
+            red = android.graphics.Color.red(color),
+            green = android.graphics.Color.green(color),
+            blue = android.graphics.Color.blue(color)
         )
     }
 
     fun updateFromHSV() {
         val hex = hsvToHex(hue, saturation, brightness)
-        val updatedList = colors.toMutableList()
-        updatedList[selectedIndex] = hex
-        colors = updatedList
-        hexInput = hex.trimStart('#')
-        val color = parseHexColor(hex)
-        rInput = (color.red * 255).toInt().toString()
-        gInput = (color.green * 255).toInt().toString()
-        bInput = (color.blue * 255).toInt().toString()
+        setSelectedColor(hex)
+        syncInputs(hex)
     }
 
-    LaunchedEffect(Unit) { syncFromHex(colors[0]) }
+    fun updateFromNumber(part: ColorPart, number: String) {
+        val value = number.toIntOrNull() ?: return
+        val hex = CustomPalette.withPart(colors[selectedIndex], part, value)
+        setSelectedColor(hex)
+        syncFromHex(hex)
+    }
+
+    // A field that the user leaves empty or half typed shows the real color again
+    val syncWhenLeft = Modifier.onFocusChanged { if (!it.isFocused) syncInputs(colors[selectedIndex]) }
+
+    LaunchedEffect(selectedIndex) { syncFromHex(colors[selectedIndex]) }
 
     BackHandler(onBack = onBack)
 
@@ -124,7 +149,7 @@ fun CustomPaletteEditorScreen(
                     }
                 },
                 actions = {
-                    TextButton(onClick = { onSave(colors.joinToString(",")) }) {
+                    TextButton(onClick = { onSave(CustomPalette.store(colors)) }) {
                         Text(t("Save"))
                     }
                 },
@@ -164,19 +189,21 @@ fun CustomPaletteEditorScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                colors.forEachIndexed { index, hex ->
+                slots.forEachIndexed { index, slot ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable {
-                            selectedIndex = index
-                            syncFromHex(colors[index])
-                        }
+                        modifier = Modifier
+                            .selectable(selected = index == selectedIndex, role = Role.RadioButton) {
+                                chosenIndex = index
+                                syncFromHex(colors[index])
+                            }
+                            .semantics { contentDescription = slot.spokenName }
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(parseHexColor(hex))
+                                .background(parseHexColor(colors[index]))
                                 .border(
                                     width = if (index == selectedIndex) 3.dp else 1.dp,
                                     color = if (index == selectedIndex) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
@@ -184,7 +211,7 @@ fun CustomPaletteEditorScreen(
                                 )
                         )
                         Text(
-                            text = directionLabels[index],
+                            text = slot.label,
                             style = MaterialTheme.typography.labelSmall,
                             color = if (index == selectedIndex) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 2.dp)
@@ -203,7 +230,7 @@ fun CustomPaletteEditorScreen(
             )
 
             Text(
-                text = "${t("Editing")} ${directionLabels[selectedIndex]}",
+                text = "${t("Editing")} ${slots[selectedIndex].label}",
                 style = MaterialTheme.typography.titleSmall
             )
 
@@ -239,20 +266,17 @@ fun CustomPaletteEditorScreen(
                 OutlinedTextField(
                     value = hexInput,
                     onValueChange = { input ->
-                        val filtered = input.filter { it in "0123456789ABCDEFabcdef" }.take(6)
-                        hexInput = filtered
-                        if (filtered.length == 6) {
-                            val hex = "#$filtered"
-                            val updatedList = colors.toMutableList()
-                            updatedList[selectedIndex] = hex
-                            colors = updatedList
+                        hexInput = CustomPalette.cleanHexText(input)
+                        if (CustomPalette.isComplete(hexInput)) {
+                            val hex = "#$hexInput"
+                            setSelectedColor(hex)
                             syncFromHex(hex)
                         }
                     },
                     label = { Text(t("Hex Color")) },
                     prefix = { Text("#") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().then(syncWhenLeft)
                 )
 
                 Row(
@@ -262,58 +286,34 @@ fun CustomPaletteEditorScreen(
                     OutlinedTextField(
                         value = rInput,
                         onValueChange = { input ->
-                            val value = input.filter { it.isDigit() }.take(3)
-                            rInput = value
-                            val red = value.toIntOrNull()?.coerceIn(0, 255) ?: return@OutlinedTextField
-                            val green = gInput.toIntOrNull()?.coerceIn(0, 255) ?: return@OutlinedTextField
-                            val blue = bInput.toIntOrNull()?.coerceIn(0, 255) ?: return@OutlinedTextField
-                            val hex = String.format("#%02X%02X%02X", red, green, blue)
-                            val updatedList = colors.toMutableList()
-                            updatedList[selectedIndex] = hex
-                            colors = updatedList
-                            syncFromHex(hex)
+                            rInput = CustomPalette.cleanNumberText(input)
+                            updateFromNumber(ColorPart.RED, rInput)
                         },
                         label = { Text("R") },
                         singleLine = true,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).then(syncWhenLeft),
                         keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
                     )
                     OutlinedTextField(
                         value = gInput,
                         onValueChange = { input ->
-                            val value = input.filter { it.isDigit() }.take(3)
-                            gInput = value
-                            val red = rInput.toIntOrNull()?.coerceIn(0, 255) ?: return@OutlinedTextField
-                            val green = value.toIntOrNull()?.coerceIn(0, 255) ?: return@OutlinedTextField
-                            val blue = bInput.toIntOrNull()?.coerceIn(0, 255) ?: return@OutlinedTextField
-                            val hex = String.format("#%02X%02X%02X", red, green, blue)
-                            val updatedList = colors.toMutableList()
-                            updatedList[selectedIndex] = hex
-                            colors = updatedList
-                            syncFromHex(hex)
+                            gInput = CustomPalette.cleanNumberText(input)
+                            updateFromNumber(ColorPart.GREEN, gInput)
                         },
                         label = { Text("G") },
                         singleLine = true,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).then(syncWhenLeft),
                         keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
                     )
                     OutlinedTextField(
                         value = bInput,
                         onValueChange = { input ->
-                            val value = input.filter { it.isDigit() }.take(3)
-                            bInput = value
-                            val red = rInput.toIntOrNull()?.coerceIn(0, 255) ?: return@OutlinedTextField
-                            val green = gInput.toIntOrNull()?.coerceIn(0, 255) ?: return@OutlinedTextField
-                            val blue = value.toIntOrNull()?.coerceIn(0, 255) ?: return@OutlinedTextField
-                            val hex = String.format("#%02X%02X%02X", red, green, blue)
-                            val updatedList = colors.toMutableList()
-                            updatedList[selectedIndex] = hex
-                            colors = updatedList
-                            syncFromHex(hex)
+                            bInput = CustomPalette.cleanNumberText(input)
+                            updateFromNumber(ColorPart.BLUE, bInput)
                         },
                         label = { Text("B") },
                         singleLine = true,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).then(syncWhenLeft),
                         keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
                     )
                 }

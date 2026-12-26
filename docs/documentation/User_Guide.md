@@ -626,6 +626,9 @@ The wizard opens with the answers that fit your settings. **Text size** has no a
   - **Remove Image** deletes ERICK's copy of the photo and brings back the normal background.
   - The photo also replaces the black background of the AMOLED Black theme. It does not show in the ERICK app itself.
 - **Font**: System Default, OpenDyslexic, Verdana, Georgia, Atkinson Hyperlegible (iOS only)
+- **Custom Colors**: **Pastel**, with softer colors, or **Create Your Own**, a palette with your own eight colors, one for each direction of the dial. With 6 sections, the editor shows the six colors that the dial uses, with their directions, and the other two stay stored
+  - Tap **Edit Colors**, choose a direction, and change its color: on Android with the sliders, on iPhone with the color picker, and on both with a hex color or with R, G and B from 0 to 255. **Save** stores the colors, and Back leaves the old ones.
+  - On iPhone, change the colors in the ERICK app: a keyboard cannot type into its own fields. In the keyboard's own settings you choose the palette.
 
 ### Accessibility
 
@@ -637,8 +640,8 @@ The wizard opens with the answers that fit your settings. **Text size** has no a
 | **Deuteranopia** | Green-blind users |
 | **Protanopia** | Red-blind users |
 | **Tritanopia** | Blue-blind users |
-| **Pastel** | Users who prefer softer colors |
-| **Custom** | Create your own 8-color palette |
+
+Pastel and your own palette are under [Appearance](#appearance), **Custom Colors**. One of them and Colorblind Mode cannot be on together: when you choose one, the other goes off.
 
 - **Left-Handed Mode** - mirrors the joystick positions
 - **Text and Dial Size** - larger labels, a larger preview, and larger dials, each on its own (see [Text and Dial Size](#text-and-dial-size)). In the keyboard's own settings on iOS, the same four settings are directly under Accessibility, without the preview
@@ -718,7 +721,7 @@ ERICK includes:
 - **Large touch targets** - two dials instead of dozens of tiny keys
 - **Text and dial sizes** - larger labels, preview, suggestions, and dials, each on its own, and a high emphasis preview
 - **Left-handed mode** - mirrors the joystick layout so the character dial sits under the dominant thumb
-- **Colorblind-safe palettes** - 6 palettes designed for different types of color vision, plus a custom palette editor
+- **Colorblind-safe palettes** - 4 palettes designed for different types of color vision, plus Pastel and a custom palette editor
 - **Dyslexia-friendly fonts** - OpenDyslexic (both platforms), Atkinson Hyperlegible (iOS)
 - **Controller support** - physical game controller input for users who cannot use touchscreens
 - **One-handed typing mode** - lock one dial and type entirely with the other

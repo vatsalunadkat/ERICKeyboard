@@ -8,6 +8,7 @@ import androidx.core.content.res.ResourcesCompat
 import com.vatoo.erick.shared.ColorEntry
 import com.vatoo.erick.shared.ColorPaletteType
 import com.vatoo.erick.shared.ColorPalettes
+import com.vatoo.erick.shared.CustomPalette
 import com.vatoo.erick.shared.LayoutType
 
 // What the stored preferences mean for the drawing, for the keyboard and for its preview in the settings.
@@ -37,17 +38,15 @@ internal fun paletteTypeFor(colorblindMode: Boolean, palette: String): ColorPale
 
 /** Gives the stored colors of the custom palette to the shared palettes. */
 internal fun applyCustomPalette(colors: String) {
-    val hexList = colors.split(",").map { it.trim() }
-    val names = listOf("Color 1", "Color 2", "Color 3", "Color 4", "Color 5", "Color 6", "Color 7", "Color 8")
-    val entries = hexList.mapIndexed { i, hex ->
-        ColorEntry(names.getOrElse(i) { "Color ${i + 1}" }, hex)
-    }
-    if (entries.size == 8) {
-        ColorPalettes.setCustomPalette(entries)
-    }
-    if (entries.size >= 6) {
-        ColorPalettes.setCustomPalette6(entries.take(6))
-    }
+    val entries = CustomPalette.colors(colors).mapIndexed { i, hex -> ColorEntry("Color ${i + 1}", hex) }
+    ColorPalettes.setCustomPalette(entries)
+    ColorPalettes.setCustomPalette6(entries.take(6))
+}
+
+/** The colors of the keyboard with 8 sections, because a custom layout needs those. */
+internal fun layoutEditorPalette(colorblindMode: Boolean, palette: String, customColors: String): List<ColorEntry> {
+    applyCustomPalette(customColors)
+    return ColorPalettes.getPalette(paletteTypeFor(colorblindMode, palette))
 }
 
 internal fun isDarkTheme(context: Context, themeMode: String): Boolean {

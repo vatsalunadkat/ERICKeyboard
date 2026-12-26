@@ -41,7 +41,7 @@ All core logic lives in `android/shared/src/commonMain/kotlin/` and compiles to:
 | `KeyboardLogic` | 8-way direction detection via `atan2`, chord → character resolution across 3 layouts (Logical, Efficiency, Custom), single-swipe action mapping |
 | `WordPredictionEngine` | Trie-based dictionary (~700 words, 4 frequency tiers), Levenshtein autocorrect, ~70 bigram pairs for next-word prediction, default suggestions at the start of a sentence ("I", "The", "Hello"), common words ("the", "be", "to") in any other place without a known next word |
 | `KeyboardContracts` | `Direction` enum (NONE + 8 compass), `KeyboardMode` (NORMAL/SHIFTED/CAPS_LOCKED), `LayoutType` (LOGICAL/EFFICIENCY/CUSTOM), `InputMode` (INSTANT=Quick Type/CONFIRM=Steady Type/ASSISTED=One-Handed), `InputAction` enum, `KeyboardActionDelegate` interface |
-| `ColorPalettes` | 7 accessibility palettes: Default (Rainbow), Okabe-Ito, Deuteranopia, Protanopia, Tritanopia, Pastel, Custom. W3C luminance-based contrast text color with palette-aware overrides. |
+| `ColorPalettes` | 7 palettes: Default (Rainbow), Okabe-Ito, Deuteranopia, Protanopia, Tritanopia, Pastel, Custom. W3C luminance-based contrast text color with palette-aware overrides. |
 | `CustomLayout` / `CustomLayoutManager` | Data class for user layouts (chord maps + single-swipe maps), CRUD + validation, built-in layout cloning, platform `CustomLayoutStorage` interface |
 | `KeyboardFactory` | iOS-specific factory (exposes Kotlin default arguments to Swift/ObjC) |
 
@@ -132,7 +132,7 @@ All core logic lives in `android/shared/src/commonMain/kotlin/` and compiles to:
 | **Accelerating backspace** | 4 phases: initial delay → char delete → word delete → fast word delete |
 | **3 keyboard layouts** | Logical, Efficiency, Custom (user-editable) |
 | **3 input modes** | Quick Type (fire on first release), Steady Type (fire when both dials return), One-Handed (lock left dial for one-handed use) |
-| **7 colorblind palettes** | Default, Okabe-Ito, Deuteranopia, Protanopia, Tritanopia, Pastel, Custom |
+| **4 colorblind palettes** | Okabe-Ito, Deuteranopia, Protanopia, Tritanopia. Colorblind Mode replaces Pastel or a custom palette |
 | **Custom color palettes** | Full color editor with HSV sliders (Android) or native ColorPicker (iOS), hex/RGB input |
 | **Haptic feedback** | Toggleable vibration with its own pattern and strength (Off, Light, Medium, Strong) for each of six action types, and system typing sounds |
 | **Dyslexia fonts** | OpenDyslexic, Atkinson Hyperlegible |

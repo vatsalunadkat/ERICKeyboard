@@ -106,6 +106,7 @@ fun SettingsScreen(
                 layout = nav.layout,
                 colorblindMode = colorblindMode,
                 colorPalette = colorPalette,
+                customPaletteColors = customPaletteColors,
                 onSave = { updated ->
                     problems = customLayoutManager.save(updated)
                     if (problems.isEmpty()) {
@@ -119,6 +120,7 @@ fun SettingsScreen(
         }
         is SettingsNav.CustomPaletteEditor -> CustomPaletteEditorScreen(
             initialColors = customPaletteColors,
+            sixSectionDial = sixSectionDial,
             onSave = { colorsStr ->
                 scope.launch { preferencesManager.setCustomPaletteColors(colorsStr) }
                 currentScreen = SettingsNav.Main
@@ -164,7 +166,8 @@ sealed class SettingsNav {
 }
 
 /** These screens and the layout editor stay open when the phone rotates. Any other screen goes back to the main one. */
-private val screensKeptAtRotation = listOf(SettingsNav.LearnedWords, SettingsNav.TextAndDialSize, SettingsNav.Phrases)
+private val screensKeptAtRotation =
+    listOf(SettingsNav.LearnedWords, SettingsNav.TextAndDialSize, SettingsNav.Phrases, SettingsNav.CustomPaletteEditor)
 
 /** Saves the layout of the editor as text, and any other screen as its index. */
 internal val settingsNavSaver = Saver<SettingsNav, Any>(
