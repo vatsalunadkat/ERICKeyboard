@@ -705,6 +705,109 @@ class KeyboardStateMachineTest {
     }
 
     @Test
+    fun bothSticksThatComeBackTogetherTypeTheLetter() = runForEachModeAndHand { delegate, stateMachine, leftHanded, case ->
+        moveSticks(stateMachine, leftHanded, letter = Direction.N, action = Direction.E)
+        centerSticks(stateMachine)
+
+        assertEquals(listOf("c"), delegate.committedTexts, case)
+        assertEquals(emptyList(), delegate.inputActions, case)
+        assertEquals(Direction.NONE, stateMachine.lockedLeftDir, case)
+    }
+
+    @Test
+    fun anActionStickThatComesBackWhileTheLetterStickGoesOutStaysAnAction() = runForEachModeAndHand { delegate, stateMachine, leftHanded, case ->
+        moveSticks(stateMachine, leftHanded, action = Direction.E)
+        moveSticks(stateMachine, leftHanded, letter = Direction.N)
+        assertEquals(listOf(InputAction.SPACE), delegate.inputActions, case)
+        assertEquals(emptyList(), delegate.committedTexts, case)
+
+        // The letter that the user starts here is not lost
+        moveSticks(stateMachine, leftHanded, letter = Direction.N, action = Direction.E)
+        centerSticks(stateMachine)
+        assertEquals(listOf("c"), delegate.committedTexts, case)
+    }
+
+    @Test
+    fun aLetterStickThatComesBackLetsAHeldBackspaceStartInTheSameReport() = runTest {
+        for (leftHanded in listOf(false, true)) {
+            val delegate = RecordingDelegate(textBeforeCursor = "a".repeat(50))
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setLeftHandedMode(leftHanded)
+
+            moveSticks(stateMachine, leftHanded, letter = Direction.N)
+            moveSticks(stateMachine, leftHanded, action = Direction.W)
+            advanceTimeBy(1000)
+            runCurrent()
+
+            assertTrue(delegate.textBeforeCursor.length < 49, "left-handed: $leftHanded")
+            centerSticks(stateMachine)
+        }
+    }
+
+    @Test
+    fun oneHandedKeepsNoLockWhenTheLetterIsTypedBeforeTheLetterDialComesBack() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setInputMode(InputMode.ASSISTED)
+
+        moveSticks(stateMachine, leftHanded = false, letter = Direction.N, action = Direction.E)
+        moveSticks(stateMachine, leftHanded = false, letter = Direction.N)
+        centerSticks(stateMachine)
+        assertEquals(Direction.NONE, stateMachine.lockedLeftDir)
+
+        pressLeft(stateMachine, x = 0f, y = -100f)
+        rightSwipe(stateMachine, x = 100f, y = 0f)
+        releaseLeft(stateMachine)
+        assertEquals(Direction.NONE, stateMachine.lockedLeftDir)
+        assertEquals(listOf("c", "c"), delegate.committedTexts)
+    }
+
+    @Test
+    fun oneHandedLocksTheNextGroupWhileTheActionDialIsStillOut() = runTest {
+        for (goesThroughTheCenter in listOf(true, false)) {
+            val delegate = RecordingDelegate()
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setInputMode(InputMode.ASSISTED)
+
+            moveSticks(stateMachine, leftHanded = false, letter = Direction.N, action = Direction.E)
+            if (goesThroughTheCenter) {
+                moveSticks(stateMachine, leftHanded = false, action = Direction.E)
+            } else {
+                moveSticks(stateMachine, leftHanded = false, letter = Direction.N)
+            }
+            assertEquals(listOf("c"), delegate.committedTexts)
+
+            moveSticks(stateMachine, leftHanded = false, letter = Direction.E, action = Direction.E)
+            moveSticks(stateMachine, leftHanded = false, letter = Direction.E)
+            centerSticks(stateMachine)
+            assertEquals(Direction.E, stateMachine.lockedLeftDir, "through the center: $goesThroughTheCenter")
+        }
+    }
+
+    @Test
+    fun oneHandedLocksTheSameGroupAgainAfterAPanelOrANewInputMode() = runTest {
+        val interruptions = mapOf<String, (KeyboardStateMachine) -> Unit>(
+            "panel" to {
+                it.toggleEmojiPanel()
+                centerSticks(it)
+                it.toggleEmojiPanel()
+            },
+            "input mode" to { it.setInputMode(InputMode.ASSISTED) }
+        )
+        for ((name, interrupt) in interruptions) {
+            val stateMachine = KeyboardStateMachine(RecordingDelegate(), this)
+            stateMachine.setInputMode(InputMode.ASSISTED)
+            moveSticks(stateMachine, leftHanded = false, letter = Direction.N, action = Direction.E)
+            moveSticks(stateMachine, leftHanded = false, letter = Direction.N)
+
+            interrupt(stateMachine)
+            moveSticks(stateMachine, leftHanded = false, letter = Direction.N)
+            centerSticks(stateMachine)
+            assertEquals(Direction.N, stateMachine.lockedLeftDir, name)
+        }
+    }
+
+    @Test
     fun doubleSpaceWithinWindowTypesPeriodAndShifts() = runTest {
         val delegate = RecordingDelegate(textBeforeCursor = "hello")
         val clock = TestTimeSource()
@@ -3859,6 +3962,37 @@ class KeyboardStateMachineTest {
     }
 
     private fun centerSticks(stateMachine: KeyboardStateMachine) = stateMachine.handleControllerInput(0f, 0f, 0f, 0f)
+
+    /** One report of a controller. The letter stick is the right one in left-handed mode. */
+    private fun moveSticks(
+        stateMachine: KeyboardStateMachine,
+        leftHanded: Boolean,
+        letter: Direction = Direction.NONE,
+        action: Direction = Direction.NONE
+    ) {
+        val (leftX, leftY) = stickPosition(if (leftHanded) action else letter)
+        val (rightX, rightY) = stickPosition(if (leftHanded) letter else action)
+        stateMachine.handleControllerInput(leftX, leftY, rightX, rightY)
+    }
+
+    private fun stickPosition(direction: Direction): Pair<Float, Float> = when (direction) {
+        Direction.N -> 0f to -1f
+        Direction.E -> 1f to 0f
+        Direction.W -> -1f to 0f
+        else -> 0f to 0f
+    }
+
+    private fun runForEachModeAndHand(
+        test: TestScope.(RecordingDelegate, KeyboardStateMachine, leftHanded: Boolean, case: String) -> Unit
+    ) = runTest {
+        for (inputMode in InputMode.entries) for (leftHanded in listOf(false, true)) {
+            val delegate = RecordingDelegate(textBeforeCursor = "x")
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setInputMode(inputMode)
+            stateMachine.setLeftHandedMode(leftHanded)
+            test(delegate, stateMachine, leftHanded, "$inputMode, left-handed: $leftHanded")
+        }
+    }
 
     /** The middle of a field, 100 from the center. */
     private fun wheelPosition(direction: Direction): Pair<Float, Float> = when (direction) {
