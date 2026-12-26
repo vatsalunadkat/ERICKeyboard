@@ -15,12 +15,7 @@ class PredictionProfileStore(context: Context) {
     private val preferences = context.getSharedPreferences("prediction_profile", Context.MODE_PRIVATE)
 
     /** The stored text now, and again after each change. */
-    val changes: Flow<String> = callbackFlow {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(load()) }
-        preferences.registerOnSharedPreferenceChangeListener(listener)
-        trySend(load())
-        awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.conflate()
+    val changes: Flow<String> = preferences.storedTextChanges(::load)
 
     fun load(): String = preferences.getString(PROFILE_KEY, "") ?: ""
 
@@ -32,3 +27,11 @@ class PredictionProfileStore(context: Context) {
         const val PROFILE_KEY = "serialized_prediction_profile"
     }
 }
+
+/** What [load] reads now, and again after each change of these preferences. */
+internal fun SharedPreferences.storedTextChanges(load: () -> String): Flow<String> = callbackFlow {
+    val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(load()) }
+    registerOnSharedPreferenceChangeListener(listener)
+    trySend(load())
+    awaitClose { unregisterOnSharedPreferenceChangeListener(listener) }
+}.conflate()

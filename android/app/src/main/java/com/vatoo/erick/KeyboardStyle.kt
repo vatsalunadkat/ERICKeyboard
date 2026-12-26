@@ -8,7 +8,10 @@ import androidx.core.content.res.ResourcesCompat
 import com.vatoo.erick.shared.ColorEntry
 import com.vatoo.erick.shared.ColorPaletteType
 import com.vatoo.erick.shared.ColorPalettes
+import com.vatoo.erick.shared.CustomLayout
 import com.vatoo.erick.shared.CustomPalette
+import com.vatoo.erick.shared.DialSectionMode
+import com.vatoo.erick.shared.KeyboardLanguageProfiles
 import com.vatoo.erick.shared.LayoutType
 
 // What the stored preferences mean for the drawing, for the keyboard and for its preview in the settings.
@@ -17,6 +20,22 @@ internal fun layoutTypeFor(layout: String): LayoutType = when (layout) {
     PreferencesManager.LAYOUT_EFFICIENCY -> LayoutType.EFFICIENCY
     PreferencesManager.LAYOUT_CUSTOM -> LayoutType.CUSTOM
     else -> LayoutType.LOGICAL
+}
+
+/** The name of the layout that the keyboard types. It uses Logical where the selected layout does not work. */
+internal fun usedLayoutName(
+    layout: String,
+    customLayout: CustomLayout?,
+    sixSectionDial: Boolean,
+    languageKey: String,
+): String {
+    val dialSectionMode = if (sixSectionDial) DialSectionMode.SIX_SECTION else DialSectionMode.EIGHT_SECTION
+    val hasEfficiency = KeyboardLanguageProfiles.supportsEfficiencyLayout(languageKey.toKeyboardLanguage())
+    return when {
+        layout == PreferencesManager.LAYOUT_CUSTOM && customLayout?.worksWith(dialSectionMode) == true -> customLayout.name
+        layout == PreferencesManager.LAYOUT_EFFICIENCY && hasEfficiency -> erickText(languageKey, "Efficiency")
+        else -> erickText(languageKey, "Logical (A-Z)")
+    }
 }
 
 internal fun paletteTypeFor(colorblindMode: Boolean, palette: String): ColorPaletteType {

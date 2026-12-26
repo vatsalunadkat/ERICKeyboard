@@ -60,14 +60,14 @@ class FieldPrivacyTest {
 
     @Test
     fun aShownPasswordStaysProtected() {
-        assertTrue(staysProtected(wasProtected = true, restarting = true, hasText = true))
+        assertTrue(staysProtected(wasProtected = true, isSameField = true, hasText = true))
     }
 
     @Test
     fun otherFieldsAfterAPasswordAreNotProtected() {
-        assertFalse("an empty field on the same page", staysProtected(wasProtected = true, restarting = true, hasText = false))
-        assertFalse("a field of another app", staysProtected(wasProtected = true, restarting = false, hasText = true))
-        assertFalse("a normal field that restarts", staysProtected(wasProtected = false, restarting = true, hasText = true))
+        assertFalse("an empty field on the same page", staysProtected(wasProtected = true, isSameField = true, hasText = false))
+        assertFalse("a field of another app", staysProtected(wasProtected = true, isSameField = false, hasText = true))
+        assertFalse("a normal field that restarts", staysProtected(wasProtected = false, isSameField = true, hasText = true))
     }
 
     private fun text(variation: Int): Int = InputType.TYPE_CLASS_TEXT or variation

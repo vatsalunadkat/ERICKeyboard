@@ -659,7 +659,7 @@ class PreferencesManager(private val context: Context) {
     }
 
     /** Returns a [CustomLayoutStorage] backed by this DataStore. */
-    fun createCustomLayoutStorage(): CustomLayoutStorage {
+    fun createCustomLayoutStorage(): AndroidCustomLayoutStorage {
         return AndroidCustomLayoutStorage(context)
     }
 }
@@ -672,6 +672,9 @@ class AndroidCustomLayoutStorage(private val context: Context) : CustomLayoutSto
     private val prefs by lazy {
         context.getSharedPreferences("custom_layouts", Context.MODE_PRIVATE)
     }
+
+    /** The stored layouts now, and again after each change. */
+    val changes: Flow<String> get() = prefs.storedTextChanges(::loadAllLayoutsJson)
 
     override fun loadAllLayoutsJson(): String {
         return prefs.getString("layouts_json", "") ?: ""

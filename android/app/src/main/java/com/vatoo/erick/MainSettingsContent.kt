@@ -137,13 +137,8 @@ internal fun MainSettingsContent(
         )
     }
 
-    val layoutSummary = when {
-        layoutType == PreferencesManager.LAYOUT_CUSTOM -> {
-            customLayouts.firstOrNull { it.id == customLayoutId }?.name ?: t("Custom layout")
-        }
-        layoutType == PreferencesManager.LAYOUT_EFFICIENCY -> t("Efficiency")
-        else -> t("Logical (A-Z)")
-    }
+    val selectedCustomLayout = customLayouts.firstOrNull { it.id == customLayoutId }
+    val layoutSummary = usedLayoutName(layoutType, selectedCustomLayout, sixSectionDial, keyboardLanguage)
     val languageSummary = bilingualLanguageDisplayName(keyboardLanguage)
     val appearanceSummary = buildList {
         add(

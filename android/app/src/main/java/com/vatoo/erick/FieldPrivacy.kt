@@ -20,11 +20,12 @@ internal fun isPrivateType(inputType: Int, imeOptions: Int): Boolean =
 /**
  * Whether a field that was protected, as a password or as a private field, still is.
  * "Show password" restarts the input with a normal text type while the password is still in the field.
+ * After a rotation, the app can start the same field again with that type.
  * A web page also restarts it when the user goes to another field, so after a password there,
  * the text fields that have text stay protected until the user goes to an empty one.
  */
-internal fun staysProtected(wasProtected: Boolean, restarting: Boolean, hasText: Boolean): Boolean =
-    wasProtected && restarting && hasText
+internal fun staysProtected(wasProtected: Boolean, isSameField: Boolean, hasText: Boolean): Boolean =
+    wasProtected && isSameField && hasText
 
 private val PASSWORD_VARIATIONS = setOf(
     InputType.TYPE_TEXT_VARIATION_PASSWORD,

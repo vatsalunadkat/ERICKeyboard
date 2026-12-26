@@ -564,8 +564,26 @@ class KeyboardStateMachine(
         }
     }
 
-    /** The platform calls this when another field starts, after [setPrivateField]: no word goes from one field to the next. */
-    fun startNewField() = startAtAnotherWord()
+    /**
+     * The platform calls this when another field starts, after [setPrivateField] and before [refreshAutoCapitalization]:
+     * no word and no Shift of the user goes from one field to the next. Caps Lock and Symbols stay.
+     */
+    fun startNewField() {
+        startAtAnotherWord()
+        endShiftOfTheUser()
+    }
+
+    /** Also forgets that the user turned an automatic Shift off. */
+    private fun endShiftOfTheUser() {
+        autoShiftSuppressedContext = null
+        if (dialMode == KeyboardMode.SHIFTED && !autoShiftActive) dialMode = KeyboardMode.NORMAL
+        if (dialMode == KeyboardMode.SYMBOLS_SHIFTED) dialMode = KeyboardMode.SYMBOLS
+        if (preSymbolsMode != KeyboardMode.CAPS_LOCKED) {
+            // Back from Symbols, the text of the new field decides
+            preSymbolsMode = KeyboardMode.NORMAL
+            hadAutoShiftBeforeSymbols = true
+        }
+    }
 
     /**
      * The word buffer is from another field, so the next accepted suggestion deletes nothing and makes no pair.
