@@ -27,10 +27,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Not directBootAware: until the first unlock after a restart, Android keeps the settings and the learned words
+             closed, and the keyboard cannot start without them. Android shows a system keyboard there. -->
         <service
             android:name=".MyInputMethodService"
             android:label="@string/keyboard_name"
-            android:directBootAware="true"
             android:exported="true"
             android:permission="android.permission.BIND_INPUT_METHOD"
             android:theme="@android:style/Theme.InputMethod">
