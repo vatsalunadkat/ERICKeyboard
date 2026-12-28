@@ -139,6 +139,7 @@ struct TypingGameView: View {
                 } label: {
                     Image(systemName: "questionmark.circle")
                 }
+                .accessibilityLabel(erickText("How quote practice works", languageKey: keyboardLanguage))
             }
         }
         .sheet(isPresented: $showHelpSheet) {
@@ -225,6 +226,7 @@ struct TypingGameView: View {
             Image(systemName: "sparkles")
                 .font(.headline)
                 .foregroundColor(.accentColor)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(erickText("Perfect quote", languageKey: keyboardLanguage))

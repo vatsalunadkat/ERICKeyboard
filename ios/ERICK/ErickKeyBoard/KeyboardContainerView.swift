@@ -180,6 +180,7 @@ struct KeyboardContainerView: View {
                         .frame(width: hasPhoto ? 36 : nil, height: hasPhoto ? 32 : nil)
                         .background(Capsule().fill(hasPhoto ? raisedSurface : .clear))
                 }
+                .accessibilityLabel(erickText("Settings", languageKey: keyboardLanguage))
                 .frame(width: 36)
             }
             .frame(height: 40)
@@ -197,6 +198,7 @@ struct KeyboardContainerView: View {
                             .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
                     )
                     .padding(.top, 44)
+                    .accessibilityLabel(erickText(floatingBadge.name, languageKey: keyboardLanguage))
                     .transition(.opacity)
             }
 
@@ -260,16 +262,17 @@ struct KeyboardContainerView: View {
         .animation(.easeInOut(duration: 0.15), value: viewModel.keyboardMode)
     }
 
-    private var floatingBadge: (text: String, color: Color)? {
+    /// `name` is what VoiceOver says for the signs.
+    private var floatingBadge: (text: String, color: Color, name: String)? {
         switch viewModel.keyboardMode {
         case .shifted:
-            return ("↑", viewModel.isDarkMode ? .white : Color(hex: "#333333"))
+            return ("↑", viewModel.isDarkMode ? .white : Color(hex: "#333333"), "Shift mode active")
         case .capsLocked:
-            return ("↑↑", Color(hex: "#D32F2F"))
+            return ("↑↑", Color(hex: "#D32F2F"), "Caps Lock active")
         case .symbols:
-            return ("#", Color(hex: "#FF9800"))
+            return ("#", Color(hex: "#FF9800"), "Symbols mode active")
         case .symbolsShifted:
-            return ("#↑", Color(hex: "#FF9800"))
+            return ("#↑", Color(hex: "#FF9800"), "Symbols shifted mode active")
         case .normal, .emoji, .numpad, .gamer:
             return nil
         }

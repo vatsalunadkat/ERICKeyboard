@@ -46,6 +46,7 @@ struct BlockedWordsView: View {
                         .font(.title3)
                         .padding()
                 }
+                .accessibilityLabel(t("Back"))
                 Text(t("Blocked Words"))
                     .font(.headline)
                 Spacer()

@@ -262,12 +262,14 @@ struct PracticeHubView: View {
                                                 .font(.title3)
                                         }
                                         .buttonStyle(.plain)
+                                        .accessibilityLabel(erickText("Lesson help", languageKey: keyboardLanguage))
                                     }
 
                                     HStack(spacing: 8) {
                                         if completedLessons.contains(lesson.id) {
                                             Image(systemName: "checkmark.circle.fill")
                                                 .foregroundColor(.green)
+                                                .accessibilityHidden(true)
                                         }
                                         Text(statusText(for: lesson.id, languageKey: keyboardLanguage))
                                             .font(.caption)
@@ -555,6 +557,7 @@ private struct PracticeLessonContent: View {
                             HStack(spacing: 8) {
                                 Image(systemName: "checkmark.circle.fill")
                                     .foregroundStyle(.green)
+                                    .accessibilityHidden(true)
                                 Text(recentCompletionLabel)
                                     .font(.subheadline)
                                     .fontWeight(.medium)
@@ -690,6 +693,7 @@ private struct PracticeLessonContent: View {
                 NavigationLink(destination: SettingsView()) {
                     Image(systemName: "gearshape")
                 }
+                .accessibilityLabel(erickText("Settings", languageKey: keyboardLanguage))
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
@@ -697,6 +701,7 @@ private struct PracticeLessonContent: View {
                 } label: {
                     Image(systemName: "questionmark.circle")
                 }
+                .accessibilityLabel(erickText("Lesson help", languageKey: keyboardLanguage))
             }
         }
         .sheet(isPresented: $showHelpSheet) {
@@ -893,6 +898,7 @@ private struct LessonHelpSheet: View {
                     ForEach(Array(lesson.instructions.enumerated()), id: \.offset) { _, instruction in
                         Text("• \(instruction)")
                             .font(.subheadline)
+                            .accessibilityLabel(instruction)
                     }
                     Text(lesson.successHint)
                         .font(.footnote)

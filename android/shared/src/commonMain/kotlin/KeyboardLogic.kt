@@ -177,6 +177,12 @@ class KeyboardLogic {
             Direction.NE, Direction.SE, Direction.S,
             Direction.SW, Direction.NW, Direction.N
         )
+
+        /** The long words on the action dial, with "-" where a line may end. */
+        private val longWords = listOf(
+            "Retro-ceso", "Leer-zeichen", "Rück-taste", "Feststell-taste",
+            "Mellom-rom", "Mellem-rum", "Mellan-slag", "Askel-palautus"
+        ).map { it.replace("-", "") to it.replace("-", "\u00AD") }
     }
 
     fun getDirections(): List<Direction> {
@@ -381,15 +387,24 @@ class KeyboardLogic {
         }
     }
 
-    /** What the action dial shows for a swipe: the character that it types, or the name of its action. */
+    /**
+     * What the action dial shows for a swipe: the character that it types, or the name of its action in
+     * [activeLanguage]. A soft hyphen (U+00AD) in a name is a place where a line may end, and then shows as "-".
+     */
     fun getSingleSwipeLabel(dir: Direction, mode: KeyboardMode, customLayout: CustomLayout? = null): String {
         return when (val result = getSingleSwipeResult(dir, mode, customLayout)) {
             is String -> result
-            is InputAction -> getActionLabel(result, mode)
+            is InputAction -> {
+                // Many translations start with a small letter, because other texts use them inside a sentence
+                val name = ErickAppTranslations.text(activeLanguage, getActionLabel(result, mode))
+                    .replaceFirstChar { it.uppercase() }
+                longWords.fold(name) { text, (word, withBreak) -> text.replace(word, withBreak) }
+            }
             else -> ""
         }
     }
 
+    /** The English name, which is the key of its translations. */
     private fun getActionLabel(action: InputAction, mode: KeyboardMode): String {
         val isCaps = mode == KeyboardMode.CAPS_LOCKED
         val isShifted = isCaps || mode == KeyboardMode.SHIFTED || mode == KeyboardMode.SYMBOLS_SHIFTED

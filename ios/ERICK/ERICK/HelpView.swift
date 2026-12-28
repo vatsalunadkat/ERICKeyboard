@@ -200,6 +200,7 @@ private enum HelpSectionID: Hashable {
 }
 
 private struct ExpandableHelpSection<Content: View>: View {
+    @Environment(\.erickLanguageKey) private var keyboardLanguage
     let title: String
     let summary: String
     @Binding var isExpanded: Bool
@@ -235,6 +236,7 @@ private struct ExpandableHelpSection<Content: View>: View {
                     Spacer()
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .foregroundColor(.secondary)
+                        .accessibilityLabel(erickText(isExpanded ? "Collapse" : "Expand", languageKey: keyboardLanguage))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -260,6 +262,7 @@ private struct HelpBullet: View {
         HStack(alignment: .top, spacing: 10) {
             Text("•")
                 .fontWeight(.bold)
+                .accessibilityHidden(true)
             Text(text)
                 .fixedSize(horizontal: false, vertical: true)
         }
