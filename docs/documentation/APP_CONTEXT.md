@@ -569,7 +569,7 @@ Located in `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt`
 
 **Features**:
 - **Word Completions**: All words with the prefix, sorted by frequency (e.g., "ca" → "can", "call", "case")
-- **Spelling Corrections**: Edit distance with trie pruning: a missing, extra or wrong letter, or two swapped neighbors, is one mistake (max distance 1 for the suggestions)
+- **Spelling Corrections**: Edit distance with trie pruning: a missing, extra or wrong letter, or two swapped neighbors, is one mistake (max distance 1 for the suggestions). A learned word outside the word list can be a typo: until it has three uses, it keeps its corrections, and in the corrections of another word only one such word comes before the second real word (`USES_OF_A_KNOWN_WORD`; a tap on a suggestion counts as two uses)
 - **Bigram Next-Word Predictions**: ~70 common word pairs (e.g., "my" → "name", "name" → "is")
 - **Default Suggestions**: Common sentence starters ("I", "The", "Hello") at the start of a sentence
 - **Common Words**: The most frequent words of the language, for a place inside a sentence where no next word is known
@@ -869,6 +869,7 @@ With the `haptic_feedback` switch on, each action gives the vibration of its typ
 
 The suggestion bar shows what a tap does: a completion has its new letters in bold, a correction has a line under it, and a next word has no mark.
 
+- **Capitals**: `withCapitalsOf` in `Suggestion.kt` gives a completion or a correction the capitals of the typed letters, with "ẞ" for "ß". ERICK learns the word in small letters as before.
 - **The type**: `KeyboardStateMachine` gives the platform a list of `Suggestion(text, type, typedLength)` in `onSuggestionsUpdated`. `suggestionFor` in `Suggestion.kt` compares the word with the typed letters. A longer word that starts with them, apart from accents and capitals, is a completion, and any other is a correction, also when only an accent changes. A word that changes only capitals is a completion without new letters, so it has no mark. `typedLength` counts the letters that stay regular, with an elision such as "l'". `WordPredictionEngine` still works with texts only.
 - **Drawing**: `SuggestionText.kt` on Android uses spans, and `KeyboardSuggestionBar` on iOS joins two `Text` views. The bar always uses the system font. `TextFit.scale` gets the width with the bold letters and a `minScale` of 0, so a word always fits in its cell. On iOS, `minimumScaleFactor` does the rest, because the system font sets small letters further apart.
 - **Screen readers**: they say the type and the word. `SuggestionType.textKey` finds the text in `ErickAppTranslations`.

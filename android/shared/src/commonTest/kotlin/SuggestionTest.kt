@@ -54,5 +54,31 @@ class SuggestionTest {
         assertEquals(Suggestion("d'habiter", SuggestionType.CORRECTION), suggestionFor("d'habiterr", "d'habiter"))
     }
 
+    @Test
+    fun aSuggestionTakesTheCapitalsOfTheTypedLetters() {
+        for ((typed, word, expected) in listOf(
+            Triple("hel", "hello", "hello"),
+            Triple("Hel", "hello", "Hello"),
+            Triple("H", "hello", "Hello"),
+            Triple("HEL", "hello", "HELLO"),
+            Triple("McDo", "mcdonald", "McDonald"),
+            Triple("Teh", "the", "The"),
+            Triple("TEH", "the", "THE"),
+            Triple("heLo", "hello", "heLlo"),
+            Triple("Ele", "éléphant", "Éléphant"),
+            Triple("stra", "Straße", "Straße"),
+            // With "SS", ERICK would learn and block another word
+            Triple("STRA", "Straße", "STRAẞE"),
+            Triple("GROẞ", "groß", "GROẞ"),
+            Triple("'The", "the", "The"),
+            Triple("L'h", "l'heure", "L'heure"),
+            Triple("l'H", "l'heure", "l'Heure"),
+            Triple("L'H", "l'heure", "L'HEURE"),
+            Triple("I'", "i'm", "I'm")
+        )) {
+            assertEquals(expected, withCapitalsOf(typed, word), "\"$typed\" and \"$word\"")
+        }
+    }
+
     private fun completion(text: String, typedLength: Int) = Suggestion(text, SuggestionType.COMPLETION, typedLength)
 }

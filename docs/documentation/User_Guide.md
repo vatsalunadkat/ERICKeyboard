@@ -346,7 +346,7 @@ Current behavior:
 - In **6-section** mode, extra language characters live in the **Symbols** layer (swipe up-left with the right dial) so the shipped utility wheel stays unchanged.
 - With a built-in layout, every language types each sign of a computer keyboard, with 8 and with 6 sections.
 - **Portuguese** is Brazilian Portuguese: the suggestions use words such as "celular", "trem" and "ônibus".
-- Each language has its own suggestions. In **German**, the nouns in ERICK's own word list are suggested with a capital, for example "Straße"; words that ERICK learned from you show in small letters. In **French** and **Italian**, a suggestion such as "l'" gets no space behind it, so you can type the next word directly, and ERICK completes and learns that word on its own.
+- Each language has its own suggestions. In **German**, the nouns in ERICK's own word list are suggested with a capital, for example "Straße"; words that ERICK learned from you show in small letters, unless you type a capital. In **French** and **Italian**, a suggestion such as "l'" gets no space behind it, so you can type the next word directly, and ERICK completes and learns that word on its own.
 - Learned predictions are stored separately per language, so switching languages does not overwrite your English history.
 - The host app, settings, quickstart, practice lessons, help, and quote-practice UI follow the selected keyboard language on both Android and iOS.
 
@@ -463,8 +463,10 @@ A **suggestion bar** displays up to 3 word suggestions above the dials. Suggesti
 ### Types of Suggestions
 
 1. **Completions** - Words that start with what you have typed so far (e.g., typing "hel" → "hello", "help"). The letters that you typed are regular, and the new letters are **bold**.
-2. **Corrections** - Words that differ from yours in one letter (e.g., typing "helo" → "hello"), in two swapped letters (e.g., "teh" → "the"), or only in one accent (e.g., "manana" → "mañana"). ERICK shows them when there are fewer than three completions. A correction has a line under it. When only small and capital letters change, the word has no mark.
+2. **Corrections** - Words that differ from yours in one letter (e.g., typing "helo" → "hello"), in two swapped letters (e.g., "teh" → "the"), or only in one accent (e.g., "manana" → "mañana"). ERICK shows them when there are fewer than three completions. A correction has a line under it. When only small and capital letters change, the word has no mark. ERICK also learns a word with a typing error, but it goes on offering the correction until you used that word a few times. The same applies to a word that you add yourself.
 3. **Next words** - After a complete word, the words that often follow it (e.g., after "I" → "am", "have", "was"). They have no mark. When ERICK knows no next word, it shows common words of the language, such as "the". At the start of a sentence, it shows words that often start one, such as "Hello", also behind an opening sign such as "¿" or a quote. Some apps do not tell ERICK what is before the cursor. There it always shows the words for the start of a sentence.
+
+**Capitals:** completions and corrections take the capitals that you typed. "Hel" offers "Hello", and "HEL" offers "HELLO".
 
 With a screen reader, each suggestion says its type and its word, for example "Correction, their".
 
