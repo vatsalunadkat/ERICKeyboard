@@ -27,11 +27,13 @@ internal fun dialLetters(
 internal fun dialAction(
     logic: KeyboardLogic,
     sixSectionMode: Boolean,
+    language: KeyboardLanguage,
     direction: Direction,
     mode: KeyboardMode,
     customLayout: CustomLayout?
 ): Pair<String, String> {
     logic.dialSectionMode = if (sixSectionMode) DialSectionMode.SIX_SECTION else DialSectionMode.EIGHT_SECTION
+    logic.activeLanguage = language
     val iconName = when (logic.getSingleSwipeResult(direction, mode, customLayout)) {
         InputAction.MOVE_HOME -> "home"
         InputAction.MOVE_END -> "end"

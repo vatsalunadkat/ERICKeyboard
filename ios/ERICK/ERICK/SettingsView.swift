@@ -338,6 +338,7 @@ struct SettingsView: View {
                         Image(systemName: "chevron.right")
                             .font(.caption)
                             .foregroundColor(.secondary)
+                            .accessibilityHidden(true)
                     }
                 }
             }
@@ -450,6 +451,7 @@ private struct SettingsBulletRow: View {
         HStack(alignment: .top, spacing: 10) {
             Text("•")
                 .fontWeight(.bold)
+                .accessibilityHidden(true)
             Text(text)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -681,6 +683,7 @@ struct AppCustomLayoutListView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
+                .accessibilityLabel(erickText("Add", languageKey: keyboardLanguage))
             }
         }
         .onAppear { reloadLayouts() }

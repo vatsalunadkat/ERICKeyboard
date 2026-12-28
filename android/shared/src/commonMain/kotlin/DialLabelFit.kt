@@ -38,30 +38,36 @@ object DialLabelFit {
         val atDefault = DialLabelPlacement(1f, segment.centerRadius)
         if (outline.isEmpty()) return atDefault
 
-        // Turned, so that the middle line of the segment is the first axis
-        val angle = segment.centerAngleDegrees * PI / 180
-        val along = outline.map { it.x * cos(angle) + it.y * sin(angle) }
-        val across = outline.map { abs(it.y * cos(angle) - it.x * sin(angle)) }
-        val halfSweep = segment.sweepDegrees / 2 * PI / 180
-        val sine = sin(halfSweep)
-        val cosine = cos(halfSweep)
+        val label = TurnedLabel(outline, segment)
+        var scale = targetScale
+        while (scale > 1f) {
+            for (step in 0 until RADIUS_STEPS) {
+                val radius = segment.centerRadius + (segment.outerRadius - segment.centerRadius) * step / RADIUS_STEPS
+                if (label.fits(scale, radius)) return DialLabelPlacement(scale, radius)
+            }
+            scale -= SCALE_STEP
+        }
+        return atDefault
+    }
 
-        fun fits(scale: Float, centerRadius: Float): Boolean = outline.indices.all { index ->
+    /** Whether a label at its Default size and place stays inside its segment. */
+    fun fits(outline: List<LabelPoint>, segment: DialSegment): Boolean =
+        TurnedLabel(outline, segment).fits(1f, segment.centerRadius)
+
+    /** The outline, turned so that the middle line of the segment is the first axis. */
+    private class TurnedLabel(outline: List<LabelPoint>, private val segment: DialSegment) {
+        private val angle = segment.centerAngleDegrees * PI / 180
+        private val along = outline.map { it.x * cos(angle) + it.y * sin(angle) }
+        private val across = outline.map { abs(it.y * cos(angle) - it.x * sin(angle)) }
+        private val sine = sin(segment.sweepDegrees / 2 * PI / 180)
+        private val cosine = cos(segment.sweepDegrees / 2 * PI / 180)
+
+        fun fits(scale: Float, centerRadius: Float): Boolean = along.indices.all { index ->
             val x = centerRadius + along[index] * scale
             val y = across[index] * scale
             hypot(x, y) in segment.innerRadius.toDouble()..segment.outerRadius.toDouble() &&
                 x * sine - y * cosine >= segment.sideGap
         }
-
-        var scale = targetScale
-        while (scale > 1f) {
-            for (step in 0 until RADIUS_STEPS) {
-                val radius = segment.centerRadius + (segment.outerRadius - segment.centerRadius) * step / RADIUS_STEPS
-                if (fits(scale, radius)) return DialLabelPlacement(scale, radius)
-            }
-            scale -= SCALE_STEP
-        }
-        return atDefault
     }
 
     /** The outline of a label with an icon or several lines, which fills a rectangle. */

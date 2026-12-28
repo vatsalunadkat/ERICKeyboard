@@ -148,7 +148,7 @@ La ricerca di questo progetto supporta un forte potenziale ergonomico e di acces
 
 Se vuoi una tastiera diversa da QWERTY, piu facile da leggere, piu privata e progettata prima di tutto per l'accessibilita, prova ERICK.
 
-## Norwegian Bokmal
+## Norwegian Bokmål
 
 Title: ERICK - Inkluderende tastatur
 

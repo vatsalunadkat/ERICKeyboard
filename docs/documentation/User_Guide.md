@@ -331,12 +331,14 @@ Your own saved layout. You can create and switch between custom layouts in setti
 
 ## Language Profiles
 
-ERICK currently ships shared keyboard-language profiles for **English**, **Spanish**, **Portuguese**, **French**, **German**, **Italian**, **Norwegian Bokmal**, **Danish**, **Swedish**, and **Finnish**.
+ERICK currently ships shared keyboard-language profiles for **English**, **Spanish**, **Portuguese**, **French**, **German**, **Italian**, **Norwegian Bokmål**, **Danish**, **Swedish**, and **Finnish**.
 
 1. Open the ERICK app or keyboard settings.
 2. Navigate to the **Language** section.
 3. Select the language you want to type with.
 4. The keyboard updates immediately on both Android and iOS.
+
+The names of the actions on the right dial, such as Space and Backspace, are in this language too, also with a custom layout. In German, for example, the dial says "Leerzeichen" and "Rücktaste". A long name has two lines or smaller letters, so that it stays inside its segment.
 
 Current behavior:
 
@@ -354,7 +356,7 @@ Current behavior:
 
 To open Symbols, swipe up-left with the right dial alone. The key shows `#+=`. Then swipe the left dial and the right dial as the first column says. For a capital letter, swipe Shift (up-right) first. An empty cell means that the language has no special letter there.
 
-| Left, then right | Spanish | Portuguese | French | German | Italian | Norwegian Bokmal | Danish | Swedish | Finnish |
+| Left, then right | Spanish | Portuguese | French | German | Italian | Norwegian Bokmål | Danish | Swedish | Finnish |
 |---|---|---|---|---|---|---|---|---|---|
 | Up-left, up-right |  |  | ç Ç |  |  |  |  |  |  |
 | Up-left, right |  | ú Ú | ü Ü |  |  |  |  |  |  |
@@ -598,7 +600,7 @@ The wizard opens with the answers that fit your settings. **Text size** has no a
 
 ### Language
 
-- Switch between English, Spanish, Portuguese, French, German, Italian, Norwegian Bokmal, Danish, Swedish, and Finnish
+- Switch between English, Spanish, Portuguese, French, German, Italian, Norwegian Bokmål, Danish, Swedish, and Finnish
 - Language entries and key settings titles keep the English name in parentheses so you can recover from an accidental language switch
 - Non-English languages currently use logical-first maps with extra characters routed through language-aware logical or symbols slots
 - Learned predictions stay isolated per language

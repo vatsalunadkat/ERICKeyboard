@@ -112,6 +112,7 @@ struct BenefitsOverviewSection: View {
                     Spacer(minLength: 0)
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .foregroundColor(.secondary)
+                        .accessibilityLabel(erickText(isExpanded ? "Collapse" : "Expand", languageKey: keyboardLanguage))
                         .padding(.top, 2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

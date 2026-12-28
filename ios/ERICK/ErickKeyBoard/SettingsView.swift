@@ -55,6 +55,7 @@ struct SettingsView: View {
                         .font(.title3)
                         .padding()
                 }
+                .accessibilityLabel(erickText("Return to keyboard", languageKey: keyboardLanguage))
                 Text(recoverableEnglishTitle(for: keyboardLanguage, english: "Keyboard Settings"))
                     .font(.headline)
                 Spacer()
@@ -669,6 +670,7 @@ struct SettingsView: View {
 // MARK: - Collapsible Settings Section
 
 private struct CollapsibleSettingsSection<Content: View>: View {
+    @AppStorage("keyboard_language", store: SettingsView.appGroupDefaults) private var keyboardLanguage: String = "english"
     let title: String
     let isExpanded: Bool
     let onToggle: () -> Void
@@ -685,6 +687,7 @@ private struct CollapsibleSettingsSection<Content: View>: View {
                     Image(systemName: "chevron.down")
                         .rotationEffect(.degrees(isExpanded ? 180 : 0))
                         .foregroundColor(.accentColor)
+                        .accessibilityLabel(erickText(isExpanded ? "Collapse" : "Expand", languageKey: keyboardLanguage))
                         .animation(.easeInOut(duration: 0.2), value: isExpanded)
                 }
                 .padding(.horizontal, 12)

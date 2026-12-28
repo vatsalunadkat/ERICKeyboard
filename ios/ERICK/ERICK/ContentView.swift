@@ -43,6 +43,7 @@ struct ContentView: View {
                     VStack(spacing: 8) {
                         Image("erick_logo")
                             .resizable()
+                            .accessibilityLabel(erickText("ERICK logo", languageKey: keyboardLanguage))
                             .scaledToFit()
                             .frame(height: 70)
                             .padding(.top, 10)
@@ -64,6 +65,7 @@ struct ContentView: View {
                         NavigationLink(destination: HelpView()) {
                             HStack {
                                 Text("📖")
+                                    .accessibilityHidden(true)
                                 Text(erickText("How to Type", languageKey: keyboardLanguage))
                             }
                             .frame(maxWidth: .infinity)
@@ -77,6 +79,7 @@ struct ContentView: View {
                         NavigationLink(destination: SettingsView()) {
                             HStack {
                                 Image(systemName: "gearshape")
+                                    .accessibilityHidden(true)
                                 Text(erickText("Settings", languageKey: keyboardLanguage))
                             }
                             .frame(maxWidth: .infinity)
@@ -95,6 +98,7 @@ struct ContentView: View {
                                 .resizable()
                                 .frame(width: 48, height: 48)
                                 .foregroundColor(.green)
+                                .accessibilityHidden(true)
                             
                             Text(erickText("Keyboard is Enabled!", languageKey: keyboardLanguage))
                                 .font(.title2)
@@ -128,6 +132,7 @@ struct ContentView: View {
                                         .font(.title3)
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityLabel(erickText("Help", languageKey: keyboardLanguage))
                             }
 
                             TextField(erickText("Type here to test ERICK", languageKey: keyboardLanguage), text: $testText, axis: .vertical)
@@ -183,6 +188,7 @@ struct ContentView: View {
                                 }) {
                                     HStack {
                                         Image(systemName: "gearshape.fill")
+                                            .accessibilityHidden(true)
                                         Text(erickText("Open Settings", languageKey: keyboardLanguage))
                                     }
                                     .font(.headline)
@@ -288,6 +294,7 @@ private enum HomeInfoSheet: String, Identifiable {
 }
 
 struct StepCard<Content: View>: View {
+    @Environment(\.erickLanguageKey) private var keyboardLanguage
     let stepNumber: String
     let title: String
     let isCompleted: Bool
@@ -347,6 +354,7 @@ struct StepCard<Content: View>: View {
                     .foregroundColor(stateColor)
                     .font(.title2)
                     .padding(.top, 4)
+                    .accessibilityLabel(erickText(isCompleted ? "Completed" : "Not completed", languageKey: keyboardLanguage))
             }
         }
         .padding()
@@ -363,6 +371,7 @@ struct PrivacyRequirement: View {
             Text("✓")
                 .foregroundColor(.green)
                 .fontWeight(.bold)
+                .accessibilityHidden(true)
             Text(text)
                 .font(.footnote)
                 .foregroundColor(.primary)
@@ -377,6 +386,7 @@ struct TipRow: View {
         HStack(alignment: .top, spacing: 10) {
             Text("•")
                 .fontWeight(.bold)
+                .accessibilityHidden(true)
             Text(text)
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
@@ -438,11 +448,13 @@ struct ControllerStatusCard: View {
                 Image(systemName: "gamecontroller.fill")
                     .font(.title2)
                     .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(erickText("Controller Status", languageKey: keyboardLanguage))
                         .font(.headline)
                     if let name = controllerName, !name.isEmpty {
                         Text("✅ \(erickText("Connected", languageKey: keyboardLanguage)): \(name)")
+                            .accessibilityLabel("\(erickText("Connected", languageKey: keyboardLanguage)): \(name)")
                             .foregroundColor(.green)
                             .font(.subheadline)
                     } else {

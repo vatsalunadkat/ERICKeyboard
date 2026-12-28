@@ -49,7 +49,7 @@ class DialLettersTest {
                 for (mode in modes) {
                     for (direction in typing.getDirections()) {
                         val typed = typing.getSingleSwipeResult(direction, mode, custom) as? String ?: continue
-                        val drawn = dialAction(KeyboardLogic(), sixSection, direction, mode, custom)
+                        val drawn = dialAction(KeyboardLogic(), sixSection, KeyboardLanguage.ENGLISH, direction, mode, custom)
                         assertEquals("$sixSection $mode $direction ${custom?.name}", "" to typed, drawn)
                     }
                 }
@@ -59,10 +59,7 @@ class DialLettersTest {
 
     @Test
     fun actionDialNamesTheActions() {
-        fun drawn(sixSection: Boolean, mode: KeyboardMode): List<Pair<String, String>> {
-            val directions = if (sixSection) KeyboardLogic.directions6 else KeyboardLogic.directions8
-            return directions.map { dialAction(KeyboardLogic(), sixSection, it, mode, customLayout = null) }
-        }
+        fun drawn(sixSection: Boolean, mode: KeyboardMode) = drawn(sixSection, KeyboardLanguage.ENGLISH, mode)
 
         val shift = "shift" to "Shift"
         val space = "space" to "Space"
@@ -79,6 +76,25 @@ class DialLettersTest {
             listOf("" to "#+=", shift, space, "" to ".", "enter" to "Enter", backspace),
             drawn(sixSection = true, KeyboardMode.NORMAL)
         )
+    }
+
+    @Test
+    fun actionDialFollowsTheLanguageAndKeepsItsIcons() {
+        val shown = drawn(sixSection = true, KeyboardLanguage.SPANISH, KeyboardMode.CAPS_LOCKED)
+        assertEquals(
+            listOf(
+                "" to "#+=", "shift" to "Sin Bloq Mayús", "space" to "Espacio",
+                "" to ">", "enter" to "Nueva línea", "backspace" to "Retro\u00ADceso"
+            ),
+            shown
+        )
+    }
+
+    private fun drawn(sixSection: Boolean, language: KeyboardLanguage, mode: KeyboardMode): List<Pair<String, String>> {
+        val directions = if (sixSection) KeyboardLogic.directions6 else KeyboardLogic.directions8
+        // The view keeps one KeyboardLogic through a change of the language
+        val logic = KeyboardLogic().apply { activeLanguage = KeyboardLanguage.FINNISH }
+        return directions.map { dialAction(logic, sixSection, language, it, mode, customLayout = null) }
     }
 
     /** A different text in each place, so that a mix-up of two places or of the two maps shows. */

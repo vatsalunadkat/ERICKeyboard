@@ -190,6 +190,14 @@ class ErickAppTranslationsTest {
         }
     }
 
+    /** The spoken name of the help button beside "Try ERICK" on the iPhone. */
+    @Test
+    fun helpIsTranslatedInEveryLanguage() {
+        for (language in KeyboardLanguage.entries - KeyboardLanguage.ENGLISH) {
+            assertNotEquals("Help", ErickAppTranslations.text(language, "Help"), "Missing translation for $language")
+        }
+    }
+
     /** The names of colors and emoji tabs reach the translations as variables, so a missing one is easy to overlook. */
     @Test
     fun colorNamesAndEmojiTabsHaveAnEntry() {

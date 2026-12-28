@@ -8,6 +8,7 @@ import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class DialLabelFitTest {
@@ -97,6 +98,22 @@ class DialLabelFitTest {
     }
 
     private data class Ring(val inner: Float, val outer: Float, val sweep: Float)
+
+    @Test
+    fun aLabelFitsOnlyWhenAllOfItIsInsideItsSegment() {
+        // At a radius of 100, this segment is about 70 wide between its straight sides
+        for (angle in listOf(0f, 45f, 90f, 210f)) {
+            val segment = segment(inner = 60f, outer = 140f, angle = angle, sweep = 45f)
+            fun fits(size: Float) = DialLabelFit.fits(DialLabelFit.box(size, size), segment)
+            assertTrue(fits(40f), "at $angle")
+            assertFalse(fits(100f), "at $angle")
+        }
+        // A box that is as deep as the ring touches both edges, and a gap leaves less space
+        val ring = DialSegment(60f, 140f, 0f, 90f, centerRadius = 100f, sideGap = 0f)
+        assertTrue(DialLabelFit.fits(DialLabelFit.box(width = 78f, height = 4f), ring))
+        assertFalse(DialLabelFit.fits(DialLabelFit.box(width = 82f, height = 4f), ring))
+        assertFalse(DialLabelFit.fits(DialLabelFit.box(width = 78f, height = 4f), ring.copy(innerRadius = 62f)))
+    }
 
     private fun place(target: Float, label: List<LabelPoint>, segment: DialSegment) =
         DialLabelFit.place(targetScale = target, outline = label, segment = segment)
