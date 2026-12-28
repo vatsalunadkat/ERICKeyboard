@@ -85,7 +85,7 @@ The `shared/` module contains platform-agnostic logic compiled for both Android 
 
 - `KeyboardStateMachine` - chord state tracking, word buffer, suggestion orchestration, accelerating backspace
 - `KeyboardLogic` - 8-way direction detection via `atan2`, chord-to-character resolution across 3 layouts
-- `WordPredictionEngine` - Trie-based dictionary (~700 words), bigram next-word predictions, Levenshtein autocorrect
+- `WordPredictionEngine` - Trie-based dictionary (~700 words), bigram next-word predictions, edit-distance autocorrect
 - `ColorPalettes` - 7 accessibility palettes including custom palette support
 - `KeyboardContracts` - interfaces, enums, and data classes shared across platforms
 - `CustomLayout` / `CustomLayoutSerializer` - user layout models, CRUD, validation, JSON serialization

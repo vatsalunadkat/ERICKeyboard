@@ -91,7 +91,7 @@ The compiled Kotlin Multiplatform framework that provides:
 
 - `KeyboardStateMachine` - chord processing, word buffer, suggestion orchestration
 - `KeyboardLogic` - chord resolution across Logical, Efficiency, and Custom layouts
-- `WordPredictionEngine` - Trie-based dictionary, bigrams, Levenshtein autocorrect
+- `WordPredictionEngine` - Trie-based dictionary, bigrams, edit-distance autocorrect
 - `ColorPalettes` - 7 accessibility color schemes including custom palette support
 - `KeyboardContracts` - platform interfaces and data classes
 

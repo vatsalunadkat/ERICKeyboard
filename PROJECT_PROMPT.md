@@ -39,7 +39,7 @@ All core logic lives in `android/shared/src/commonMain/kotlin/` and compiles to:
 |-------|---------------|
 | `KeyboardStateMachine` | Chord state tracking, word buffer, suggestion orchestration, accelerating backspace (4 phases), controller dead-zone normalization, left-handed mode (dial swapping) |
 | `KeyboardLogic` | 8-way direction detection via `atan2`, chord → character resolution across 3 layouts (Logical, Efficiency, Custom), single-swipe action mapping |
-| `WordPredictionEngine` | Trie-based dictionary (~700 words, 4 frequency tiers), Levenshtein autocorrect, ~70 bigram pairs for next-word prediction, default suggestions at the start of a sentence ("I", "The", "Hello"), common words ("the", "be", "to") in any other place without a known next word |
+| `WordPredictionEngine` | Trie-based dictionary (~700 words, 4 frequency tiers), edit-distance autocorrect, ~70 bigram pairs for next-word prediction, default suggestions at the start of a sentence ("I", "The", "Hello"), common words ("the", "be", "to") in any other place without a known next word |
 | `KeyboardContracts` | `Direction` enum (NONE + 8 compass), `KeyboardMode` (NORMAL/SHIFTED/CAPS_LOCKED), `LayoutType` (LOGICAL/EFFICIENCY/CUSTOM), `InputMode` (INSTANT=Quick Type/CONFIRM=Steady Type/ASSISTED=One-Handed), `InputAction` enum, `KeyboardActionDelegate` interface |
 | `ColorPalettes` | 7 palettes: Default (Rainbow), Okabe-Ito, Deuteranopia, Protanopia, Tritanopia, Pastel, Custom. W3C luminance-based contrast text color with palette-aware overrides. |
 | `CustomLayout` / `CustomLayoutManager` | Data class for user layouts (chord maps + single-swipe maps), CRUD + validation, built-in layout cloning, platform `CustomLayoutStorage` interface |
@@ -128,7 +128,7 @@ All core logic lives in `android/shared/src/commonMain/kotlin/` and compiles to:
 | **Optional 6-section dial mode** | 6 directions at 60-degree intervals, larger targets, dedicated symbols layer via N single-swipe toggle |
 | **Physical controller support** | DualShock 4, Xbox, 8BitDo, etc. via Bluetooth. Left/right analog sticks map to left/right dials |
 | **Word prediction** | Trie + bigrams, 3 suggestion strip, tap to accept |
-| **Autocorrect** | Levenshtein edit-distance matching |
+| **Autocorrect** | Edit-distance matching; two swapped letters are one mistake |
 | **Accelerating backspace** | 4 phases: initial delay → char delete → word delete → fast word delete |
 | **3 keyboard layouts** | Logical, Efficiency, Custom (user-editable) |
 | **3 input modes** | Quick Type (fire on first release), Steady Type (fire when both dials return), One-Handed (lock left dial for one-handed use) |

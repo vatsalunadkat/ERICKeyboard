@@ -51,7 +51,7 @@ ERICK is a cross-platform keyboard system for Android and iOS that replaces rows
 │  │  WordPredictionEngine                           │    │
 │  │  - Trie-based word completions                  │    │
 │  │  - Bigram next-word predictions                 │    │
-│  │  - Levenshtein edit-distance autocorrect        │    │
+│  │  - Edit-distance autocorrect (also swaps)       │    │
 │  │  - ~700 word dictionary with frequency tiers    │    │
 │  │  - Learned word profile + persisted bigrams     │    │
 │  └─────────────────────────────────────────────────┘    │
@@ -569,7 +569,7 @@ Located in `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt`
 
 **Features**:
 - **Word Completions**: All words with the prefix, sorted by frequency (e.g., "ca" → "can", "call", "case")
-- **Spelling Corrections**: Levenshtein edit distance with trie pruning (max distance 1 for the suggestions)
+- **Spelling Corrections**: Edit distance with trie pruning: a missing, extra or wrong letter, or two swapped neighbors, is one mistake (max distance 1 for the suggestions)
 - **Bigram Next-Word Predictions**: ~70 common word pairs (e.g., "my" → "name", "name" → "is")
 - **Default Suggestions**: Common sentence starters ("I", "The", "Hello") at the start of a sentence
 - **Common Words**: The most frequent words of the language, for a place inside a sentence where no next word is known
@@ -1079,7 +1079,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
   - Comprehensive documentation updates
 
 - **v0.4.0-alpha**:
-  - Word prediction & autocorrect (trie, bigrams, Levenshtein)
+  - Word prediction & autocorrect (trie, bigrams, edit distance)
   - Next-word and sentence-level predictions
   - Accelerating backspace
   - Always-on suggestion bar with smart space insertion
