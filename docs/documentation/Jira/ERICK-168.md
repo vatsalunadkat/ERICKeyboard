@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | In Progress |
+| **Status** | Completed |
 | **Type** | Story |
 | **Priority** | Medium |
 | **Story Points** | 8 |
@@ -98,15 +98,15 @@ Multiple ways to enter number pad mode:
 
 ## Acceptance Criteria
 
-- [ ] Numpad mode is accessible via a button in the keyboard top bar
-- [ ] Numpad displays digits 0-9 with large accessible touch targets
+- [x] Numpad mode is accessible via a button in the keyboard top bar
+- [ ] Numpad displays digits 0-9 with large accessible touch targets (the digits are there, but on a narrow phone the keys are about 47 high instead of 48, see the notes below)
 - [x] Backspace works with accelerating behavior matching dial backspace
-- [ ] Additional symbols (+, -, *, /, #, etc.) are accessible from numpad mode
+- [x] Additional symbols (+, -, *, /, #, etc.) are accessible from numpad mode
 - [x] Decimal point (`.`) and comma (`,`) available for numeric entry
-- [ ] `ABC` button returns to the chord keyboard
-- [ ] Keyboard height does not change when entering numpad mode
-- [ ] Numpad respects active theme and color scheme
-- [ ] Works identically on Android and iOS
+- [x] `ABC` button returns to the chord keyboard
+- [x] Keyboard height does not change when entering numpad mode
+- [x] Numpad respects active theme and color scheme
+- [x] Works identically on Android and iOS
 - [x] Works in both 8-section and 6-section base modes (numpad replaces either)
 
 ---
@@ -119,7 +119,7 @@ Multiple ways to enter number pad mode:
 - **The keys can be lower than 48:** four rows share the dial area without dead space. On a phone that is 360 units wide, that gives about 47 for each row, and less at a keyboard height below 100%. A taller keyboard would break the rule that the height does not change.
 - Suggestions are hidden while the pad is open, as in the emoji mode.
 - A word that contains digits from the pad is never learned, because it can be a PIN or a card number. The same holds for a word with digits that a backspace goes back into, because ERICK cannot know who typed it. Other words from the dials are learned as before.
-- The boxes above that are still open wait for the iOS build and a check by hand on both platforms.
+- The other boxes above are ticked from the tests, the code, and checks on the Android emulator and the iPhone simulator, on 2026-12-28. No real phone was used yet.
 
 ---
 

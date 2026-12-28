@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | In Progress |
+| **Status** | Completed |
 | **Type** | Story |
 | **Priority** | High |
 | **Story Points** | 8 |

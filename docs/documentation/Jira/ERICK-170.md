@@ -113,18 +113,18 @@ Appearance
 
 ## Acceptance Criteria
 
-- [ ] Users can select an image from their device gallery as keyboard background
-- [ ] Image displays correctly behind the dial area and top bar
-- [ ] Overlay opacity slider (0-80%) ensures text remains readable
-- [ ] Dark/light overlay auto-adapts to current theme
-- [ ] Optional blur control reduces visual noise from detailed images
+- [x] Users can select an image from their device gallery as keyboard background
+- [x] Image displays correctly behind the dial area and top bar
+- [x] Overlay opacity slider (0-80%) keeps the text readable. Below 20%, the settings warn that text can be hard to read
+- [x] Dark/light overlay auto-adapts to current theme
+- [x] Optional blur control reduces visual noise from detailed images
 - [ ] Direction colors and text labels remain visible with any background
-- [ ] Background image persists across keyboard restarts
-- [ ] "Remove Image" returns to the default solid theme background
-- [ ] Image is stored locally and never transmitted over the network
+- [x] Background image persists across keyboard restarts
+- [x] "Remove Image" returns to the default solid theme background
+- [x] Image is stored locally and never transmitted over the network
 - [ ] Performance: keyboard open/close time is not noticeably affected
-- [ ] Works on both Android and iOS
-- [ ] Emoji panel and other overlays (numpad if present) also show the background
+- [x] Works on both Android and iOS
+- [x] Emoji panel and other overlays (numpad if present) also show the background
 
 ---
 
@@ -136,7 +136,7 @@ Appearance
 - Android opens the system photo picker and needs no permission. On iOS only the app can choose and blur a photo, because a keyboard gets little memory. The keyboard's own settings can change the overlay and remove the image.
 - Over a photo, each text and button outside the dials has an almost solid surface. The dials do not change.
 - The setting has no "None" row: Remove Image does the same.
-- The boxes above are open until a check by hand on both platforms.
+- The two boxes that are still open need a real phone: ERICK with any photo, and the time to open the keyboard. The other boxes are ticked from the tests, the code, and checks on the Android emulator and the iPhone simulator.
 
 ### To do at the release
 

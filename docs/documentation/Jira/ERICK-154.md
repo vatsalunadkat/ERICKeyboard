@@ -95,7 +95,7 @@ That does not mean shipping multilingual prediction here. It means avoiding anot
 - [ ] Users can distinguish completion, correction, and next-word suggestion behavior clearly enough to build trust
 - [x] Help or quickstart copy explains how ERICK prediction works in plain language
 - [x] At least one opt-in domain assistance path exists without requiring a network service
-- [ ] Learned prediction data remains local and compatible with future multi-language profile work
+- [x] Learned prediction data remains local and compatible with future multi-language profile work. ERICK sends it nowhere; a backup of the iPhone contains it, see the notes below
 - [x] Shared predictor behavior remains authoritative across Android and iOS
 - [x] The ticket does not introduce silent correction or automatic layout mutation
 
@@ -115,4 +115,4 @@ That does not mean shipping multilingual prediction here. It means avoiding anot
 - **Backup on iPhone:** the learned words, the blocked words and the recent emojis are in the App Group settings, and a backup of the iPhone, also in iCloud, contains them. This ticket does not change that. The iOS texts and the User Guide say it.
 - **Privacy texts:** both apps and the iOS keyboard show the same sentences, from `PrivacyTexts` in the shared module. `docs/privacy-policy.html` is not part of this ticket.
 - **Stored profile:** a language, a line, a section or a column from a newer version stays in the stored text when ERICK saves. A deleted word takes away an unknown line only when the first column of the line has the word, and never a line of `[meta]`.
-- The boxes above that are still open wait for a check by hand on both platforms: the look of the types and the screen readers, and a cloud backup and a direct transfer on Android.
+- The box that is still open needs people who use ERICK. Also not checked yet: the screen readers by ear, and a cloud backup and a direct transfer on Android.

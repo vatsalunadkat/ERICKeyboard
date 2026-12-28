@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | In Progress |
+| **Status** | Completed |
 | **Type** | Story |
 | **Priority** | Medium |
 | **Story Points** | 8 |
@@ -81,13 +81,13 @@ A new screen accessible from Settings showing all user-learned words for the act
 
 ## Acceptance Criteria
 
-- [ ] Users can view all learned words for the active language in a scrollable list
-- [ ] Users can delete individual learned words
-- [ ] Users can manually add new words to the dictionary
-- [ ] Users can export their learned dictionary as a JSON file
-- [ ] Users can import a dictionary file and merge it into their existing profile
-- [ ] Clear All action requires confirmation before executing
-- [ ] Feature works identically on Android and iOS
+- [x] Users can view all learned words for the active language in a scrollable list
+- [x] Users can delete individual learned words
+- [x] Users can manually add new words to the dictionary
+- [x] Users can export their learned dictionary as a JSON file
+- [x] Users can import a dictionary file and merge it into their existing profile
+- [x] Clear All action requires confirmation before executing
+- [x] Feature works identically on Android and iOS
 - [x] Learned profiles remain per-language isolated (editing English doesn't affect Spanish)
 - [x] No network access required — fully offline
 
@@ -102,7 +102,7 @@ A new screen accessible from Settings showing all user-learned words for the act
 - A deleted word also leaves its word pairs. A word in the built-in dictionary can still be suggested; Blocked Words stops that.
 - There is no screen for word pairs. The export and the import include them.
 - The screen is not in the iOS keyboard's own settings. The empty list on iOS says how to turn on Allow Full Access.
-- Boxes still open above wait for the iOS build and a check by hand on both platforms.
+- The boxes above are ticked from the tests, the code, and checks on the Android emulator and the iPhone simulator, on 2026-12-28. No real phone was used yet. A file that Android exported was not imported on an iPhone.
 
 ---
 

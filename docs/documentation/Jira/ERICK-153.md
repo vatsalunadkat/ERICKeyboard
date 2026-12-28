@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | In Progress |
+| **Status** | Completed |
 | **Type** | Story |
 | **Priority** | High |
 | **Story Points** | 8 |
@@ -95,13 +95,13 @@ After applying the wizard result, users must still be free to tweak individual s
 
 ## Acceptance Criteria
 
-- [ ] A `Setup Wizard` entry point exists inside Settings on Android and iOS
+- [x] A `Setup Wizard` entry point exists inside Settings on Android and iOS
 - [x] The wizard asks a small focused set of questions instead of dumping the full settings list again
 - [x] The wizard maps answers onto existing persisted settings rather than creating duplicate state
-- [ ] The user sees a summary before changes are applied
-- [ ] The resulting settings are written to platform storage and picked up by the keyboard normally
-- [ ] The wizard can be re-run later from Settings
-- [ ] Manual settings remain editable after the wizard runs
+- [x] The user sees a summary before changes are applied
+- [x] The resulting settings are written to platform storage and picked up by the keyboard normally
+- [x] The wizard can be re-run later from Settings
+- [x] Manual settings remain editable after the wizard runs
 - [x] The initial preset bundles cover at least touch-first, one-handed, controller-first, and accessibility-oriented users
 
 ---
@@ -115,4 +115,4 @@ After applying the wizard result, users must still be free to tweak individual s
 - **Colors:** "Colorblind-safe palette" turns the colorblind mode on. It keeps a stored safe palette, and replaces Pastel and a custom palette with Okabe-Ito. "Standard" only turns the mode off, when it was on.
 - **Controller:** the dead zone and the Y axis go to their defaults only for "Controller first" and "Both". iOS has no such settings, so its summary does not name them. No setting stores whether the user has a controller, so the wizard opens with "Touch first".
 - **iOS app settings:** the app now has the wizard, Dial Mode and Prediction Domain. Before, they were only in the settings of the keyboard.
-- The boxes above that are still open wait for a check by hand on both platforms.
+- The boxes above are ticked from the tests, the code, and checks on the Android emulator and the iPhone simulator, on 2026-12-28. No real phone was used yet.
