@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | In Progress |
+| **Status** | Completed |
 | **Type** | Story |
 | **Priority** | High |
 | **Story Points** | 13 |
@@ -153,11 +153,11 @@ Quickstart and practice screens should explain these presets clearly:
 
 ## Acceptance Criteria
 
-- [ ] Users can increase label size without necessarily increasing dial geometry.
-- [ ] Users can increase dial target size through validated presets.
-- [ ] Preview text and suggestion text can scale independently from ring labels.
-- [ ] The keyboard extension remains within safe height constraints on both platforms.
-- [ ] The host app provides a visual way to preview these accessibility settings before typing live.
+- [x] Users can increase label size without necessarily increasing dial geometry.
+- [x] Users can increase dial target size through validated presets.
+- [x] Preview text and suggestion text can scale independently from ring labels.
+- [x] The keyboard extension remains within safe height constraints on both platforms.
+- [x] The host app provides a visual way to preview these accessibility settings before typing live.
 - [x] Quickstart/help text explains how the sizing presets interact with 6-section mode and one-handed/controller workflows.
 
 ---
@@ -172,7 +172,7 @@ Quickstart and practice screens should explain these presets clearly:
 - **One change at Default on iOS:** a preview that is too wide for the space between the buttons, as on a screen of 320 points, now becomes smaller. Before, it covered the buttons. Android did this already.
 - With an Extra Large preview, or with very large system text on Android, the active character already fills the height of the bar, so High Emphasis Preview adds the border and the dimmer labels there, and no larger character.
 - The preview screen uses the views of the keyboard, but no state machine, so a touch on a dial types nothing. On iOS, the app target compiles these files from the `ErickKeyBoard` folder.
-- The boxes above that are still open wait for a check by hand on both platforms.
+- The boxes above are ticked from the tests, the code, and checks on the Android emulator and the iPhone simulator, on 2026-12-28. No real phone was used yet.
 
 ---
 

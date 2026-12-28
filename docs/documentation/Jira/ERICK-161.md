@@ -27,7 +27,7 @@ Implemented on Android, iOS, and the shared module as of 2026-05-17.
 - The release landed as `v2.2.0`, and the public release surfaces now carry a dedicated `v2.2.0` entry instead of overwriting the earlier `v2.0.0` multilingual release history.
 - Android post-implementation follow-up fixed the long-press tone picker so it no longer triggers a transient keyboard relayout and tightened the emoji-panel container styling so the category strip stays visually separate from the scrolling grid.
 - Local validation completed in this workspace: `cd android && .\gradlew.bat :shared:testAndroidHostTest`, `cd android && .\gradlew.bat assembleDebug`, and `cd android && .\gradlew.bat assembleSharedKeyboardXCFramework` all passed.
-- Remaining external validation: build the iOS app and keyboard extension on Apple hardware against the refreshed `SharedKeyboard.xcframework`.
+- The iOS app and keyboard extension build on Apple hardware against the refreshed `SharedKeyboard.xcframework`, also in the CI of each pull request that changes iOS or shared code.
 
 ---
 ## Goals
@@ -207,34 +207,34 @@ The shared module vendors a small JSON resource describing categories, ordering,
 | `README.md` | One sentence in the Features list mentioning the emoji keyboard with skin tones, recents, and the emoticons category |
 ---
 ## Acceptance Criteria
-- [ ] A new `KeyboardMode.EMOJI` value exists in `KeyboardContracts.kt` and is reported through `onModeChanged`.
-- [ ] A new `InputAction.TOGGLE_EMOJI` value exists in `KeyboardContracts.kt`. It is **not** assigned to any single-swipe direction.
-- [ ] `KeyboardStateMachine.toggleEmojiPanel()` enters EMOJI mode from any non-EMOJI mode, storing the prior mode in `preEmojiMode`.
-- [ ] Calling `toggleEmojiPanel()` while in EMOJI mode restores `preEmojiMode` (defaults to `NORMAL`).
-- [ ] Dial input (touch and controller) is ignored while `currentMode == EMOJI`. The word buffer is not cleared.
-- [ ] Suggestions are suppressed while `currentMode == EMOJI` and resume on exit.
-- [ ] The 6-section utility wheel mapping (`NE` Shift, `SE` Space, `S` Period, `SW` Enter, `NW` Backspace, `N` Symbols) is unchanged.
-- [ ] The 8-section single-swipe map is unchanged.
-- [ ] The Android preview bar shows the emoji button on the left, preview/suggestions in the middle, and the gear on the right. Total bar height is 40dp.
-- [ ] The iOS preview bar shows the emoji button on the left, preview/suggestions in the middle, and the gear on the right. Total bar height is 40pt.
-- [ ] The floating shift / caps / symbols / symbols-shifted badge appears centered below the preview bar between the dials, and only when the corresponding mode is active. It is hidden in NORMAL and EMOJI.
-- [ ] Total keyboard height is identical to today in NORMAL, SHIFTED, CAPS_LOCKED, SYMBOLS, SYMBOLS_SHIFTED, and EMOJI modes.
-- [ ] Tapping the emoji button on the preview bar opens the emoji panel. The button glyph changes to `ABC` while in EMOJI mode and tapping it returns to the previous mode.
-- [ ] The emoji panel shows 11 tabs in this order: `Recent`, `Smileys & Emotion`, `People & Body`, `Animals & Nature`, `Food & Drink`, `Travel & Places`, `Activities`, `Objects`, `Symbols`, `Flags`, `Emoticons`.
-- [ ] The standard Unicode categories follow `emoji-test.txt` ordering as of the vendored data version.
-- [ ] Tapping any emoji or emoticon commits its text and updates the recents tab so it appears at the front of `Recent` on the next render.
-- [ ] Long-press on a skin-tonable emoji shows a 6-option popover (default + 5 Fitzpatrick tones). Selecting a tone commits the modified codepoint sequence.
-- [ ] The bottom bar of the emoji panel has a working `ABC` button and a working `⌫` button. `⌫` reuses the existing accelerating backspace.
-- [ ] The `Emoticons` tab shows the curated ASCII / kaomoji set and tapping any entry commits the literal text.
-- [ ] Recents persist across keyboard re-creation and host-app restart on both platforms.
-- [ ] Recents are capped at 32 entries.
-- [ ] Custom layouts are unaffected. They remain disabled in 6-section mode.
-- [ ] Shared tests cover: enter/exit EMOJI mode, dial input ignored, suggestions suppressed, prior mode restoration including from CAPS_LOCKED and SYMBOLS.
-- [ ] Android shared tests pass: `cd android && .\gradlew.bat :shared:testAndroidHostTest`.
-- [ ] Android debug build passes: `cd android && .\gradlew.bat assembleDebug`.
-- [ ] Android XCFramework rebuild passes: `cd android && .\gradlew.bat assembleSharedKeyboardXCFramework`.
-- [ ] On Apple hardware, the iOS app and extension build clean against the refreshed `SharedKeyboard.xcframework`.
-- [ ] `User_Guide.md`, `APP_CONTEXT.md` (root + mirrored copy), `joystick_wireframe.drawio`, `CHANGELOG.md`, and `README.md` are updated as specified.
+- [x] A new `KeyboardMode.EMOJI` value exists in `KeyboardContracts.kt` and is reported through `onModeChanged`.
+- [x] A new `InputAction.TOGGLE_EMOJI` value exists in `KeyboardContracts.kt`. It is **not** assigned to any single-swipe direction.
+- [x] `KeyboardStateMachine.toggleEmojiPanel()` enters EMOJI mode from any non-EMOJI mode, storing the prior mode of the dials in `lastDialMode`.
+- [x] Calling `toggleEmojiPanel()` while in EMOJI mode restores `lastDialMode` (defaults to `NORMAL`). When the panel was opened from the number pad or the phrase wheel, it closes to the dials too.
+- [x] Dial input (touch and controller) is ignored while `currentMode == EMOJI`. The word buffer is not cleared.
+- [x] Suggestions are suppressed while `currentMode == EMOJI` and resume on exit.
+- [x] The 6-section utility wheel mapping (`NE` Shift, `SE` Space, `S` Period, `SW` Enter, `NW` Backspace, `N` Symbols) is unchanged.
+- [x] The 8-section single-swipe map is unchanged.
+- [x] The Android preview bar shows the emoji button on the left, preview/suggestions in the middle, and the gear on the right. Total bar height is 40dp.
+- [x] The iOS preview bar shows the emoji button on the left, preview/suggestions in the middle, and the gear on the right. Total bar height is 40pt.
+- [x] The floating shift / caps / symbols / symbols-shifted badge appears centered below the preview bar between the dials, and only when the corresponding mode is active. It is hidden in NORMAL and EMOJI.
+- [x] Total keyboard height is identical to today in NORMAL, SHIFTED, CAPS_LOCKED, SYMBOLS, SYMBOLS_SHIFTED, and EMOJI modes.
+- [x] Tapping the emoji button on the preview bar opens the emoji panel. The button glyph changes to `ABC` while in EMOJI mode and tapping it returns to the previous mode of the dials.
+- [x] The emoji panel shows 11 tabs in this order: `Recent`, `Smileys & Emotion`, `People & Body`, `Animals & Nature`, `Food & Drink`, `Travel & Places`, `Activities`, `Objects`, `Symbols`, `Flags`, `Emoticons`.
+- [x] The standard Unicode categories follow `emoji-test.txt` ordering as of the vendored data version (Unicode Emoji 17.0, compared on 2026-12-28: no emoji is missing and the order is the same).
+- [x] Tapping any emoji or emoticon commits its text and updates the recents tab so it appears at the front of `Recent` on the next render. In a password field or another private field, `Recent` stays as it is, on purpose.
+- [x] Long-press on a skin-tonable emoji shows a 6-option popover (default + 5 Fitzpatrick tones). Selecting a tone commits the modified codepoint sequence.
+- [x] The bottom bar of the emoji panel has a working `ABC` button and a working `⌫` button. `⌫` gets faster while the user holds it, with the timing of the backspace on the dials. Each platform has its own code for it.
+- [x] The `Emoticons` tab shows the curated ASCII / kaomoji set and tapping any entry commits the literal text.
+- [x] Recents persist across keyboard re-creation and host-app restart on both platforms. On iOS this needs Allow Full Access.
+- [x] Recents are capped at 32 entries.
+- [x] Custom layouts are unaffected. They remain disabled in 6-section mode.
+- [x] Shared tests cover: enter/exit EMOJI mode, dial input ignored, suggestions suppressed, prior mode restoration including from CAPS_LOCKED and SYMBOLS.
+- [x] Android shared tests pass: `cd android && .\gradlew.bat :shared:testAndroidHostTest`.
+- [x] Android debug build passes: `cd android && .\gradlew.bat assembleDebug`.
+- [x] Android XCFramework rebuild passes: `cd android && .\gradlew.bat assembleSharedKeyboardXCFramework`.
+- [x] On Apple hardware, the iOS app and extension build clean against the refreshed `SharedKeyboard.xcframework`.
+- [x] `User_Guide.md`, `APP_CONTEXT.md` (root + mirrored copy), `joystick_wireframe.drawio`, `CHANGELOG.md`, and `README.md` are updated as specified.
 ---
 ## Original Estimated Sub-Tasks
 | Sub-Task | Points | Description |

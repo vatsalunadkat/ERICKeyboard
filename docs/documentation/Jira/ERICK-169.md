@@ -123,10 +123,10 @@ Feedback
 - `KeyboardStateMachine` reports an invalid chord, a Shift or a mode change the user made, and each deletion through `KeyboardActionDelegate.onHapticFeedback`. It also reports a single deletion, as a utility key, so that a held backspace never vibrates twice.
 - Shift counts as a utility key, as in the table above; Caps Lock, Symbols and the emoji panel are mode changes. Before this ticket, none of them vibrated.
 - Held delete is a sixth row in the settings, which the sketch above does not show.
-- The error pattern is for a chord without a character. Other actions without an effect give no error, and ERICK has no blocked words.
+- The error pattern is for a chord without a character. Other actions without an effect give no error. A word from the blocklist (ERICK-164) gives none either, because the user can still type it.
 - On iOS the feedback generators of UIKit have no pulse length. The type selects the generator style and the level sets the intensity. An error is three heavy impacts, because the system's error notification has no strength.
 - The iOS host app has no feedback section, so the rows are only in the settings of the keyboard.
-- The shared tests prove the box that is ticked. The other boxes wait for a check by hand: an emulator and a simulator do not vibrate, so the feel needs an Android phone, an iPhone and a controller with rumble.
+- The ticked boxes are proven by the tests and the code. The other boxes wait for a check by hand: an emulator and a simulator do not vibrate, so the feel needs an Android phone, an iPhone and a controller with rumble.
 
 ---
 
