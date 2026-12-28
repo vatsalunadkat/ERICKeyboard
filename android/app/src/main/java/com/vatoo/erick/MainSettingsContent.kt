@@ -804,7 +804,7 @@ internal fun MainSettingsContent(
 
                 LayoutRadioOption(
                     title = t("General"),
-                    subtitle = t("Balanced everyday English suggestions."),
+                    subtitle = t("Balanced everyday suggestions."),
                     selected = predictionDomain == PreferencesManager.PREDICTION_DOMAIN_GENERAL,
                     enabled = true,
                     onClick = { scope.launch { preferencesManager.setPredictionDomain(PreferencesManager.PREDICTION_DOMAIN_GENERAL) } }
@@ -951,12 +951,12 @@ private fun bilingualLanguageDisplayName(keyboardLanguage: String): String {
 }
 
 private fun keyboardLanguageSelfDisplayName(keyboardLanguage: String): String = when (keyboardLanguage) {
-    PreferencesManager.LANGUAGE_SPANISH -> "Espanol"
-    PreferencesManager.LANGUAGE_PORTUGUESE -> "Portugues"
-    PreferencesManager.LANGUAGE_FRENCH -> "Francais"
+    PreferencesManager.LANGUAGE_SPANISH -> "Español"
+    PreferencesManager.LANGUAGE_PORTUGUESE -> "Português"
+    PreferencesManager.LANGUAGE_FRENCH -> "Français"
     PreferencesManager.LANGUAGE_GERMAN -> "Deutsch"
     PreferencesManager.LANGUAGE_ITALIAN -> "Italiano"
-    PreferencesManager.LANGUAGE_NORWEGIAN_BOKMAL -> "Norsk Bokmal"
+    PreferencesManager.LANGUAGE_NORWEGIAN_BOKMAL -> "Norsk Bokmål"
     PreferencesManager.LANGUAGE_DANISH -> "Dansk"
     PreferencesManager.LANGUAGE_SWEDISH -> "Svenska"
     PreferencesManager.LANGUAGE_FINNISH -> "Suomi"

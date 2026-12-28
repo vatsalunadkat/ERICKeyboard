@@ -315,7 +315,7 @@ struct SettingsView: View {
                 Text(erickText("Predictions stay on-device. Choose a domain pack if you want ERICK to favor a particular vocabulary family.", languageKey: keyboardLanguage))
                     .font(.caption)
                     .foregroundColor(.secondary)
-                predictionDomainOption(key: "general", title: "General", description: "Balanced everyday English suggestions.")
+                predictionDomainOption(key: "general", title: "General", description: "Balanced everyday suggestions.")
                 predictionDomainOption(key: "conversation", title: "Conversation", description: "Favor quick texting and casual chat vocabulary.")
                 predictionDomainOption(key: "productivity", title: "Productivity", description: "Favor work, planning, and follow-up vocabulary.")
                 predictionDomainOption(key: "accessibility", title: "Accessibility", description: "Favor supportive and assistive-communication vocabulary.")
@@ -510,7 +510,7 @@ private struct AppColorPaletteDefinitions {
         .init(name: "Yellow", hex: "#F0E442"),
         .init(name: "Dark Red", hex: "#CC3311"),
         .init(name: "Teal", hex: "#009988"),
-        .init(name: "Pink", hex: "#EE7733"),
+        .init(name: "Dark Orange", hex: "#EE7733"),
         .init(name: "Black", hex: "#000000")
     ]
 
@@ -518,8 +518,8 @@ private struct AppColorPaletteDefinitions {
         .init(name: "Blue", hex: "#0077BB"),
         .init(name: "Cyan", hex: "#33BBEE"),
         .init(name: "Teal", hex: "#009988"),
-        .init(name: "Yellow", hex: "#EE7733"),
-        .init(name: "Orange", hex: "#CC3311"),
+        .init(name: "Orange", hex: "#EE7733"),
+        .init(name: "Red", hex: "#CC3311"),
         .init(name: "Magenta", hex: "#EE3377"),
         .init(name: "Grey", hex: "#BBBBBB"),
         .init(name: "Black", hex: "#000000")
@@ -909,17 +909,17 @@ struct AppCustomLayoutEditorView: View {
 private func settingsLanguageSelfDisplayName(for keyboardLanguage: String) -> String {
     switch keyboardLanguage {
     case "spanish":
-        return "Espanol"
+        return "Español"
     case "portuguese":
-        return "Portugues"
+        return "Português"
     case "french":
-        return "Francais"
+        return "Français"
     case "german":
         return "Deutsch"
     case "italian":
         return "Italiano"
     case "norwegian_bokmal":
-        return "Norsk Bokmal"
+        return "Norsk Bokmål"
     case "danish":
         return "Dansk"
     case "swedish":

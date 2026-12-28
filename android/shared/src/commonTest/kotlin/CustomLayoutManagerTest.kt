@@ -4,7 +4,6 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
 
 class CustomLayoutManagerTest {
     private class MemoryStorage(var json: String = "") : CustomLayoutStorage {
@@ -245,9 +244,10 @@ class CustomLayoutManagerTest {
         )
         for (language in KeyboardLanguage.entries - KeyboardLanguage.ENGLISH) {
             for (text in problems.map { it.message } + "Layout not saved" + "Custom Layout" + "Swipe") {
+                // The Danish texts all use the English word "swipe", so this one is the same on purpose
+                if (language == KeyboardLanguage.DANISH && text == "Swipe") continue
                 val translation = ErickAppTranslations.text(language, text)
                 assertNotEquals(text, translation, "Missing translation for $language")
-                assertTrue(translation.all { it.code < 128 }, "Accent in the $language text: $translation")
             }
         }
         assertEquals(

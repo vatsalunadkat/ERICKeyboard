@@ -428,7 +428,7 @@ private fun KeyboardSetupStepCard(
                 Spacer(Modifier.width(12.dp))
                 Icon(
                     imageVector = if (isCompleted) Icons.Default.CheckCircle else Icons.Default.Close,
-                    contentDescription = if (isCompleted) "Completed" else "Not completed",
+                    contentDescription = erickText(LocalAppLanguageKey.current, if (isCompleted) "Completed" else "Not completed"),
                     tint = accentColor,
                     modifier = Modifier.size(28.dp)
                 )

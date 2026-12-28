@@ -3616,7 +3616,7 @@ class KeyboardStateMachineTest {
 
         // The user's own phrase is not translated, also when it is a word that the app translates
         assertEquals(
-            listOf("Space", "Brauche Heilung", "Gebt mir Deckung", "Wartet auf mich", "Folgt mir", "Zuruck"),
+            listOf("Space", "Brauche Heilung", "Gebt mir Deckung", "Wartet auf mich", "Folgt mir", "Zurück"),
             wheelLabels(stateMachine),
         )
         flick(stateMachine, Direction.N)

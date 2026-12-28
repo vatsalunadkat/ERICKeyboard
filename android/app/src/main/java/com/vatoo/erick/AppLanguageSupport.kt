@@ -47,6 +47,10 @@ fun erickText(languageKey: String, english: String): String {
     return ErickAppTranslations.text(languageKey.toKeyboardLanguage(), english)
 }
 
+/** What TalkBack says for the arrow of a card. The place of the translated [title] is not the same in every language. */
+fun expandLabel(languageKey: String, title: String, expanded: Boolean): String =
+    erickText(languageKey, if (expanded) "Collapse {title}" else "Expand {title}").replace("{title}", title)
+
 fun recoverableEnglishTitle(languageKey: String, english: String): String {
     val localized = erickText(languageKey, english)
     return if (languageKey == PreferencesManager.LANGUAGE_ENGLISH || localized.equals(english, ignoreCase = true)) {
@@ -62,7 +66,7 @@ fun englishLanguageDisplayName(languageKey: String): String = when (languageKey)
     PreferencesManager.LANGUAGE_FRENCH -> "French"
     PreferencesManager.LANGUAGE_GERMAN -> "German"
     PreferencesManager.LANGUAGE_ITALIAN -> "Italian"
-    PreferencesManager.LANGUAGE_NORWEGIAN_BOKMAL -> "Norwegian Bokmal"
+    PreferencesManager.LANGUAGE_NORWEGIAN_BOKMAL -> "Norwegian Bokmål"
     PreferencesManager.LANGUAGE_DANISH -> "Danish"
     PreferencesManager.LANGUAGE_SWEDISH -> "Swedish"
     PreferencesManager.LANGUAGE_FINNISH -> "Finnish"

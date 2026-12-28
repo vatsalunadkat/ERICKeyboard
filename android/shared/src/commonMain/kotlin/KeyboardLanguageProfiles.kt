@@ -101,7 +101,7 @@ object KeyboardLanguageProfiles {
             defaultSuggestions = listOf("Ciao", "Grazie", "Io")
         ),
         KeyboardLanguage.NORWEGIAN_BOKMAL to KeyboardLanguageProfile(
-            displayName = "Norwegian Bokmal",
+            displayName = "Norwegian Bokmål",
             languageCode = "nb",
             logical8Extras = listOf("æ", "ø", "å", "é"),
             symbols6Extras = listOf("æ", "ø", "å", "é"),

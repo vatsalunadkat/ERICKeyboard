@@ -49,7 +49,7 @@ func extensionEnglishLanguageDisplayName(for keyboardLanguage: String) -> String
     case "italian":
         return "Italian"
     case "norwegian_bokmal":
-        return "Norwegian Bokmal"
+        return "Norwegian Bokmål"
     case "danish":
         return "Danish"
     case "swedish":
@@ -70,17 +70,17 @@ func bilingualExtensionLanguageDisplayName(for keyboardLanguage: String) -> Stri
 func extensionLanguageSelfDisplayName(for keyboardLanguage: String) -> String {
     switch keyboardLanguage {
     case "spanish":
-        return "Espanol"
+        return "Español"
     case "portuguese":
-        return "Portugues"
+        return "Português"
     case "french":
-        return "Francais"
+        return "Français"
     case "german":
         return "Deutsch"
     case "italian":
         return "Italiano"
     case "norwegian_bokmal":
-        return "Norsk Bokmal"
+        return "Norsk Bokmål"
     case "danish":
         return "Dansk"
     case "swedish":

@@ -323,7 +323,7 @@ private fun ExpandableHelpCard(
                 IconButton(onClick = onToggle) {
                     Icon(
                         imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = if (expanded) "Collapse $title" else "Expand $title"
+                        contentDescription = expandLabel(LocalAppLanguageKey.current, title, expanded)
                     )
                 }
             }

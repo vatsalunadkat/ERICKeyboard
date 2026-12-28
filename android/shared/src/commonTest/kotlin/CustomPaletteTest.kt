@@ -150,7 +150,6 @@ class CustomPaletteTest {
             if (language to text != KeyboardLanguage.SPANISH to "Color") {
                 assertNotEquals(text, translation, "Missing translation for $language")
             }
-            assertTrue(translation.all { it.code < 128 }, "Accent in the $language text: $translation")
         }
     }
 }

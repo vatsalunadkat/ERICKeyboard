@@ -1090,17 +1090,17 @@ private func practiceSectionModels(for languageKey: String) -> [PracticeSectionM
 private func keyboardLanguageSelfDisplayName(_ keyboardLanguage: String) -> String {
     switch keyboardLanguage {
     case "spanish":
-        return "Espanol"
+        return "Español"
     case "portuguese":
-        return "Portugues"
+        return "Português"
     case "french":
-        return "Francais"
+        return "Français"
     case "german":
         return "Deutsch"
     case "italian":
         return "Italiano"
     case "norwegian_bokmal":
-        return "Norsk Bokmal"
+        return "Norsk Bokmål"
     case "danish":
         return "Dansk"
     case "swedish":

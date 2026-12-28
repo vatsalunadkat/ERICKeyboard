@@ -108,6 +108,32 @@ class PracticeLessonsTest {
         }
     }
 
+    /** The Symbols lesson is the first one that opens Symbols, so a letter such as "å" cannot be in a drill before it. */
+    @Test
+    fun noDrillBeforeTheSymbolsLessonNeedsSymbols() = runTest {
+        val errors = mutableListOf<String>()
+        for (language in KeyboardLanguage.entries) for (lesson in lessons(language).takeWhile { it.id != "symbols" }) {
+            for (sixSectionDial in listOf(true, false)) {
+                val setup = lesson.setup!!.copy(sixSectionDial = sixSectionDial)
+                val typist = Typist(setup, language, this, opensSymbols = false)
+                for (target in lesson.exercises.map { it.targetText }) {
+                    val typed = typist.type(target)
+                    if (!typed.equals(target, ignoreCase = true)) {
+                        errors += "$language ${lesson.id}, 6 sections $sixSectionDial: \"$target\" gives \"$typed\""
+                    }
+                }
+            }
+        }
+        assertTrue(errors.isEmpty(), errors.joinToString("\n"))
+    }
+
+    @Test
+    fun everyDrillIsShortInEveryLanguage() {
+        for (language in KeyboardLanguage.entries) for (exercise in lessons(language).flatMap { it.exercises }) {
+            assertTrue(exercise.targetText.length <= 8, "$language: ${exercise.targetText}")
+        }
+    }
+
     @Test
     fun theNamedSwipesDoWhatTheTextSays() {
         val keyboard = KeyboardLogic().apply { dialSectionMode = DialSectionMode.SIX_SECTION }
@@ -196,7 +222,12 @@ class PracticeLessonsTest {
                 .flatMap { listOf(it.title, it.summary, it.details, it.tryNext) }
 
     /** Types like a user of the lesson: only swipes, and Symbols when the dials do not show the character. */
-    private class Typist(setup: PracticeLessonSetup, language: KeyboardLanguage, scope: CoroutineScope) {
+    private class Typist(
+        setup: PracticeLessonSetup,
+        language: KeyboardLanguage,
+        scope: CoroutineScope,
+        private val opensSymbols: Boolean = true,
+    ) {
         private val delegate = TextDelegate()
         private val stateMachine = KeyboardStateMachine(delegate, scope).apply {
             setKeyboardLanguage(language)
@@ -224,7 +255,7 @@ class PracticeLessonsTest {
 
         private fun chord(char: Char) {
             var position = find(char)
-            if (position == null && isSixSection) {
+            if (position == null && isSixSection && opensSymbols) {
                 swipe(Direction.N, isLeft = false)
                 position = find(char)
             }

@@ -514,7 +514,7 @@ struct SettingsView: View {
 
                         PredictionDomainRadioOption(
                             title: t("General"),
-                            description: t("Balanced everyday English suggestions."),
+                            description: t("Balanced everyday suggestions."),
                             selected: predictionDomain == "general",
                             action: { predictionDomain = "general" }
                         )

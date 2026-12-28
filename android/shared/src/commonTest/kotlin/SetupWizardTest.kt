@@ -369,6 +369,6 @@ class SetupWizardTest {
         }
         // The same word in most of the languages
         assertEquals("Vakio", ErickAppTranslations.text(KeyboardLanguage.FINNISH, "Standard"))
-        assertEquals("Estandar", ErickAppTranslations.text(KeyboardLanguage.SPANISH, "Standard"))
+        assertEquals("Estándar", ErickAppTranslations.text(KeyboardLanguage.SPANISH, "Standard"))
     }
 }
