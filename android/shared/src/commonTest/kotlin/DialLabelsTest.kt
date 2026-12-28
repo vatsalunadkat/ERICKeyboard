@@ -9,6 +9,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** What the dials and the preview show, against what the state machine types for the same swipes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -117,6 +118,77 @@ class DialLabelsTest {
         assertEquals(listOf("#+=", "Caps Off", "Space", ">", "New Line", "Backspace"), labels(KeyboardMode.CAPS_LOCKED))
         assertEquals(listOf("ABC", "Shift", "Space", ".", "Enter", "Backspace"), labels(KeyboardMode.SYMBOLS))
         assertEquals(listOf("ABC", "Shift", "Space", ".", "New Line", "Backspace"), labels(KeyboardMode.SYMBOLS_SHIFTED))
+    }
+
+    @Test
+    fun everyActionHasItsEnglishName() {
+        assertEquals(
+            mapOf(
+                InputAction.SPACE to "Space", InputAction.ENTER to "Enter", InputAction.BACKSPACE to "Backspace",
+                InputAction.DELETE_FORWARD to "Delete Forward", InputAction.DELETE_WORD to "Delete Word",
+                InputAction.TOGGLE_SHIFT to "Shift", InputAction.TOGGLE_CAPS to "Caps",
+                InputAction.TOGGLE_SYMBOLS to "#+=", InputAction.TOGGLE_EMOJI to "Emoji",
+                InputAction.MOVE_HOME to "Home", InputAction.MOVE_END to "End",
+                InputAction.DPAD_UP to "Move Up", InputAction.DPAD_DOWN to "Move Down",
+                InputAction.DPAD_LEFT to "Move Left", InputAction.DPAD_RIGHT to "Move Right",
+                InputAction.PAGE_UP to "Page Up", InputAction.PAGE_DOWN to "Page Down", InputAction.TAB to "Tab",
+            ),
+            InputAction.entries.associateWith { logic.getSingleSwipeLabel(Direction.N, KeyboardMode.NORMAL, layoutWith(it)) }
+        )
+    }
+
+    @Test
+    fun actionsHaveTheirNameInTheLanguageOfTheKeyboard() {
+        val wrong = mutableListOf<String>()
+        for (language in KeyboardLanguage.entries - KeyboardLanguage.ENGLISH) forEachActionLabel { name, label ->
+            logic.activeLanguage = KeyboardLanguage.ENGLISH
+            val english = label()
+            logic.activeLanguage = language
+            val shown = label().replace(SOFT_HYPHEN, "")
+            // These two show what the dial types next, and are the same in every language
+            if (english == "ABC" || english.none { it.isLetter() }) {
+                assertEquals(english, shown, "$language $name")
+                return@forEachActionLabel
+            }
+            // Some languages use the English word, for example "Shift" in Danish. Then their entry says so.
+            val translation = ErickAppTranslations.allTexts[english]?.get(language)
+            if (translation == null || !shown.equals(translation, ignoreCase = true)) {
+                wrong += "$language $name: '$shown', and the translation of '$english' is '$translation'"
+            }
+            if (!shown.first().isUpperCase()) wrong += "$language $name: '$shown' starts with a small letter"
+        }
+        assertTrue(wrong.isEmpty(), wrong.distinct().joinToString("\n"))
+    }
+
+    @Test
+    fun actionDialSpeaksGerman() {
+        logic.activeLanguage = KeyboardLanguage.GERMAN
+        fun labels(mode: KeyboardMode) =
+            logic.getDirections().map { logic.getSingleSwipeLabel(it, mode).replace(SOFT_HYPHEN, "") }
+
+        assertEquals(
+            listOf("Pos1", ",", "Leerzeichen", ".", "Enter", "Umschalt", "Rücktaste", "Feststelltaste"),
+            labels(KeyboardMode.NORMAL)
+        )
+        assertEquals(
+            listOf("Ende", "<", "Leerzeichen", ">", "Neue Zeile", "Umschalt", "Rücktaste", "Feststelltaste aus"),
+            labels(KeyboardMode.CAPS_LOCKED)
+        )
+    }
+
+    /** A dial has room for about ten letters beside each other, so a longer word needs a place to break. */
+    @Test
+    fun longWordsOnTheBuiltInDialsCanBreak() {
+        val tooLong = mutableSetOf<String>()
+        for (language in KeyboardLanguage.entries) for (sections in DialSectionMode.entries) {
+            logic.activeLanguage = language
+            logic.dialSectionMode = sections
+            for (mode in KeyboardMode.entries) for (direction in logic.getDirections()) {
+                val parts = logic.getSingleSwipeLabel(direction, mode).split(" ", SOFT_HYPHEN)
+                tooLong += parts.filter { it.length > 10 }.map { "$language: $it" }
+            }
+        }
+        assertEquals(emptySet(), tooLong)
     }
 
     @Test
@@ -312,6 +384,27 @@ class DialLabelsTest {
         delegate.takeTypedText()
     }
 
+    /** Runs [check] with the label of each action, on the built-in dials and in a custom layout, in each mode. */
+    private fun forEachActionLabel(check: (name: String, label: () -> String) -> Unit) {
+        for (sections in DialSectionMode.entries) for (mode in KeyboardMode.entries) {
+            logic.dialSectionMode = sections
+            for (direction in logic.getDirections()) {
+                if (logic.getSingleSwipeResult(direction, mode) !is InputAction) continue
+                check("$sections $mode $direction") { logic.getSingleSwipeLabel(direction, mode) }
+            }
+            for (action in InputAction.entries) {
+                val custom = layoutWith(action)
+                check("$sections $mode $action") { logic.getSingleSwipeLabel(Direction.N, mode, custom) }
+            }
+        }
+    }
+
+    /** A custom layout for the current number of sections, with [action] at the top. */
+    private fun layoutWith(action: InputAction): CustomLayout {
+        val swipes = mapOf<Direction, SingleSwipeBinding>(Direction.N to SingleSwipeBinding.Action(action))
+        return customLayout(logic.getDirections()).copy(singleSwipeNormalMap = swipes, singleSwipeShiftedMap = swipes)
+    }
+
     private fun setSections(machine: KeyboardStateMachine, sections: DialSectionMode) {
         machine.setDialSectionMode(sections)
         logic.dialSectionMode = sections
@@ -359,6 +452,10 @@ class DialLabelsTest {
             singleSwipeShiftedMap = swipes("s", InputAction.DELETE_FORWARD),
             sectionCount = directions.size
         )
+    }
+
+    private companion object {
+        const val SOFT_HYPHEN = "\u00AD"
     }
 
     private class TypedTextDelegate : KeyboardActionDelegate {

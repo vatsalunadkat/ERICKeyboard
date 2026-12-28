@@ -202,7 +202,7 @@ struct PracticeHubView: View {
                 .cornerRadius(16)
 
                 if keyboardLanguage != "english" {
-                    let languageLabel = keyboardLanguageSelfDisplayName(keyboardLanguage)
+                    let languageLabel = sharedKeyboardLanguage(for: keyboardLanguage).ownName
                     VStack(alignment: .leading, spacing: 8) {
                         Text("\(languageLabel) \(erickText("typing tip", languageKey: keyboardLanguage))")
                             .font(.headline)
@@ -262,12 +262,14 @@ struct PracticeHubView: View {
                                                 .font(.title3)
                                         }
                                         .buttonStyle(.plain)
+                                        .accessibilityLabel(erickText("Lesson help", languageKey: keyboardLanguage))
                                     }
 
                                     HStack(spacing: 8) {
                                         if completedLessons.contains(lesson.id) {
                                             Image(systemName: "checkmark.circle.fill")
                                                 .foregroundColor(.green)
+                                                .accessibilityHidden(true)
                                         }
                                         Text(statusText(for: lesson.id, languageKey: keyboardLanguage))
                                             .font(.caption)
@@ -534,21 +536,28 @@ private struct PracticeLessonContent: View {
                         if let exercise = currentExercise {
                             Text(exercise.coaching)
                                 .foregroundColor(.secondary)
-                            Text(exercise.targetText)
-                                .font(.largeTitle)
-                                .fontWeight(.bold)
                         }
 
-                        TextField(erickText("Type the drill target here", languageKey: keyboardLanguage), text: $typedText)
-                            .textFieldStyle(.roundedBorder)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .focused($practiceFieldFocused)
+                        VStack(alignment: .leading, spacing: 12) {
+                            if let exercise = currentExercise {
+                                Text(exercise.targetText)
+                                    .font(.largeTitle)
+                                    .fontWeight(.bold)
+                            }
+
+                            TextField(erickText("Type the drill target here", languageKey: keyboardLanguage), text: $typedText)
+                                .textFieldStyle(.roundedBorder)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .focused($practiceFieldFocused)
+                        }
+                        .id(TypingTargetScroll.targetId)
 
                         if let recentCompletionLabel {
                             HStack(spacing: 8) {
                                 Image(systemName: "checkmark.circle.fill")
                                     .foregroundStyle(.green)
+                                    .accessibilityHidden(true)
                                 Text(recentCompletionLabel)
                                     .font(.subheadline)
                                     .fontWeight(.medium)
@@ -676,6 +685,7 @@ private struct PracticeLessonContent: View {
             }
             .padding()
         }
+        .modifier(TypingTargetScroll(isTyping: practiceFieldFocused, target: currentExercise?.id))
         .navigationTitle(lesson.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -683,6 +693,7 @@ private struct PracticeLessonContent: View {
                 NavigationLink(destination: SettingsView()) {
                     Image(systemName: "gearshape")
                 }
+                .accessibilityLabel(erickText("Settings", languageKey: keyboardLanguage))
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
@@ -690,6 +701,7 @@ private struct PracticeLessonContent: View {
                 } label: {
                     Image(systemName: "questionmark.circle")
                 }
+                .accessibilityLabel(erickText("Lesson help", languageKey: keyboardLanguage))
             }
         }
         .sheet(isPresented: $showHelpSheet) {
@@ -811,6 +823,31 @@ private struct PracticeLessonContent: View {
 
 }
 
+/// Keeps the target and the typed text in view. The keyboard can become taller while the user types, for example when
+/// the user changes from another keyboard to ERICK. A new target also comes into view.
+struct TypingTargetScroll: ViewModifier {
+    static let targetId = "typing-target"
+    let isTyping: Bool
+    /// Changes with each new target
+    let target: AnyHashable?
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { proxy in
+            content
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidChangeFrameNotification)) { _ in
+                    showTarget(proxy)
+                }
+                .onChange(of: target) { showTarget(proxy) }
+        }
+    }
+
+    private func showTarget(_ proxy: ScrollViewProxy) {
+        guard isTyping else { return }
+        // At the top, so that the first letters are in view also when a large text needs more than the free space
+        withAnimation { proxy.scrollTo(Self.targetId, anchor: .top) }
+    }
+}
+
 private func formatLessonSetup(_ setup: PracticeLessonSetup, languageKey: String) -> String {
     let dialLabel = setup.sixSectionDial ? erickText("6-section", languageKey: languageKey) : erickText("8-section", languageKey: languageKey)
     let layoutLabel: String
@@ -861,6 +898,7 @@ private struct LessonHelpSheet: View {
                     ForEach(Array(lesson.instructions.enumerated()), id: \.offset) { _, instruction in
                         Text("• \(instruction)")
                             .font(.subheadline)
+                            .accessibilityLabel(instruction)
                     }
                     Text(lesson.successHint)
                         .font(.footnote)
@@ -1053,31 +1091,6 @@ private func practiceSectionModels(for languageKey: String) -> [PracticeSectionM
             summary: erickText("Open-ended practice for when the guided drills already feel easy.", languageKey: languageKey)
         )
     ]
-}
-
-private func keyboardLanguageSelfDisplayName(_ keyboardLanguage: String) -> String {
-    switch keyboardLanguage {
-    case "spanish":
-        return "Espanol"
-    case "portuguese":
-        return "Portugues"
-    case "french":
-        return "Francais"
-    case "german":
-        return "Deutsch"
-    case "italian":
-        return "Italiano"
-    case "norwegian_bokmal":
-        return "Norsk Bokmal"
-    case "danish":
-        return "Dansk"
-    case "swedish":
-        return "Svenska"
-    case "finnish":
-        return "Suomi"
-    default:
-        return "English"
-    }
 }
 
 private func nextIncompleteExerciseIndex(

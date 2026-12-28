@@ -23,22 +23,38 @@ enum class LayoutType {
 
 // 2.6 Input mode definitions
 enum class InputMode {
-    INSTANT,   // Default — chord fires on first dial release
-    CONFIRM,   // Chord fires only when both dials return to center
-    ASSISTED   // Lock left direction for one-handed typing
+    INSTANT,   // Quick Type, the default: types when the user lets go of the action dial
+    CONFIRM,   // Steady Type: types when the user lets go of one dial, and waits until both are in the center
+    ASSISTED   // One-Handed: the group of the letter dial stays locked
 }
 
-enum class KeyboardLanguage {
-    ENGLISH,
-    SPANISH,
-    PORTUGUESE,
-    FRENCH,
-    GERMAN,
-    ITALIAN,
-    NORWEGIAN_BOKMAL,
-    DANISH,
-    SWEDISH,
-    FINNISH
+/**
+ * The one list of languages, in the order of the settings. A platform stores [key], so a key never changes.
+ * [settingsText] is the English text of the line in the settings, with a translation in [ErickAppTranslations].
+ */
+enum class KeyboardLanguage(
+    val key: String,
+    val ownName: String,
+    val englishName: String,
+    val settingsText: String
+) {
+    ENGLISH("english", "English", "English", "Full logical and efficiency support."),
+    SPANISH("spanish", "Español", "Spanish", "Includes accented vowels, ü, ñ, and inverted punctuation."),
+    PORTUGUESE("portuguese", "Português", "Portuguese", "Includes accented vowels, tilde vowels, and ç."),
+    FRENCH("french", "Français", "French", "Includes accents, cedilla, and apostrophe-heavy prediction data."),
+    GERMAN("german", "Deutsch", "German", "Includes umlauts and ß."),
+    ITALIAN("italian", "Italiano", "Italian", "Includes accented vowels and Italian prediction data."),
+    NORWEGIAN_BOKMAL("norwegian_bokmal", "Norsk Bokmål", "Norwegian Bokmål", "Scandinavian profile with æ, ø, and å."),
+    DANISH("danish", "Dansk", "Danish", "Scandinavian profile with æ, ø, and å."),
+    SWEDISH("swedish", "Svenska", "Swedish", "Scandinavian profile with å, ä, and ö."),
+    FINNISH("finnish", "Suomi", "Finnish", "Includes ä and ö with Finnish prediction data.");
+
+    /** Both names, for example "Deutsch (German)". */
+    val displayName: String = if (ownName == englishName) englishName else "$ownName ($englishName)"
+
+    companion object {
+        fun fromKey(key: String?): KeyboardLanguage = entries.firstOrNull { it.key == key } ?: ENGLISH
+    }
 }
 
 enum class PredictionDomain {

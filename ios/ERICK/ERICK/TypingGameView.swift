@@ -58,55 +58,63 @@ struct TypingGameView: View {
         ZStack {
             bgColor.ignoresSafeArea()
             
-            VStack(spacing: 16) {
-                statsBar
+            GeometryReader { space in
+                ScrollView {
+                    VStack(spacing: 16) {
+                        statsBar
                 
-                quoteCard
+                        quoteCard
+                            .id(TypingTargetScroll.targetId)
                 
-                // Invisible text input to capture keyboard input
-                TextField("", text: Binding(
-                    get: { typedText },
-                    set: { newValue in
-                        processInput(newValue)
-                    }
-                ))
-                .focused($isInputFocused)
-                .frame(width: 1, height: 1)
-                .opacity(0.01)
+                        // Invisible text input to capture keyboard input
+                        TextField("", text: Binding(
+                            get: { typedText },
+                            set: { newValue in
+                                processInput(newValue)
+                            }
+                        ))
+                        .focused($isInputFocused)
+                        .frame(width: 1, height: 1)
+                        .opacity(0.01)
 
-                HStack(spacing: 12) {
-                    Button(action: skipQuote) {
-                        Text(erickText("Skip Quote", languageKey: keyboardLanguage))
-                            .font(.subheadline)
-                            .foregroundColor(.accentColor)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(Color.accentColor, lineWidth: 1)
-                            )
-                    }
+                        HStack(spacing: 12) {
+                            Button(action: skipQuote) {
+                                Text(erickText("Skip Quote", languageKey: keyboardLanguage))
+                                    .font(.subheadline)
+                                    .foregroundColor(.accentColor)
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 8)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 8)
+                                            .stroke(Color.accentColor, lineWidth: 1)
+                                    )
+                            }
 
-                    Button(action: restartSession) {
-                        Text(erickText("Restart Session", languageKey: keyboardLanguage))
+                            Button(action: restartSession) {
+                                Text(erickText("Restart Session", languageKey: keyboardLanguage))
+                                    .font(.subheadline)
+                                    .foregroundColor(.accentColor)
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 8)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 8)
+                                            .stroke(Color.accentColor, lineWidth: 1)
+                                    )
+                            }
+                        }
+                        .padding(.bottom, 8)
+
+                        Text(erickText("Start typing when you are ready.", languageKey: keyboardLanguage))
                             .font(.subheadline)
-                            .foregroundColor(.accentColor)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(Color.accentColor, lineWidth: 1)
-                            )
+                            .foregroundColor(.secondary)
+                            .padding(.bottom, 24)
                     }
+                    .padding(.horizontal, 20)
+                    // In the middle when there is room for everything
+                    .frame(maxWidth: .infinity, minHeight: space.size.height)
                 }
-                .padding(.bottom, 8)
-
-                Text(erickText("Start typing when you are ready.", languageKey: keyboardLanguage))
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                    .padding(.bottom, 24)
             }
-            .padding(.horizontal, 20)
+            .modifier(TypingTargetScroll(isTyping: isInputFocused, target: [currentQuoteIndex] + quoteOrder))
 
             if showCelebration {
                 VStack(spacing: 10) {
@@ -131,6 +139,7 @@ struct TypingGameView: View {
                 } label: {
                     Image(systemName: "questionmark.circle")
                 }
+                .accessibilityLabel(erickText("How quote practice works", languageKey: keyboardLanguage))
             }
         }
         .sheet(isPresented: $showHelpSheet) {
@@ -217,6 +226,7 @@ struct TypingGameView: View {
             Image(systemName: "sparkles")
                 .font(.headline)
                 .foregroundColor(.accentColor)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(erickText("Perfect quote", languageKey: keyboardLanguage))

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | In Progress |
+| **Status** | Completed |
 | **Type** | Story |
 | **Priority** | Low |
 | **Story Points** | 5 |
@@ -84,13 +84,13 @@ Both Android and iOS should support the same blocklist behavior and management U
 ## Acceptance Criteria
 
 - [x] Blocked words never appear in any suggestion type (completion, correction, next-word, default)
-- [ ] Users can block a word directly from the suggestion bar via long-press or swipe
-- [ ] Users can view and manage their blocklist in settings
-- [ ] Users can manually add words to the blocklist
-- [ ] Users can unblock previously blocked words
-- [ ] Blocklist persists across keyboard restarts and device reboots
+- [x] Users can block a word directly from the suggestion bar via long-press or swipe
+- [x] Users can view and manage their blocklist in settings
+- [x] Users can manually add words to the blocklist
+- [x] Users can unblock previously blocked words
+- [x] Blocklist persists across keyboard restarts and device reboots. On iOS, a word that the user blocks in the suggestion bar needs Allow Full Access for this
 - [x] Blocking is case-insensitive ("Hello" blocks "hello", "HELLO", etc.)
-- [ ] Works identically on Android and iOS
+- [x] Works identically on Android and iOS
 - [x] Blocked words are still typeable via chords — only suggestions are suppressed
 
 ---
@@ -104,7 +104,7 @@ Both Android and iOS should support the same blocklist behavior and management U
 - A blocked word that is a typo gets corrections, although the learned dictionary contains it.
 - `getSuggestions` used to drop its corrections when they did not fill all places. Blocking one word could then remove two, so it now returns what it has.
 - The iOS keyboard's own settings can unblock and clear, but not add: a keyboard cannot type into its own text field.
-- Boxes still open above wait for the iOS build and a check by hand on both platforms.
+- The boxes above are ticked from the tests, the code, and checks on the Android emulator and the iPhone simulator, on 2026-12-28. No real phone was used yet.
 
 ---
 

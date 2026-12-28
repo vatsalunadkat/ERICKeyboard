@@ -16,29 +16,51 @@ internal fun fittedTextSize(
     preferredSizes: List<Float>
 ): Float {
     val measuringPaint = Paint(basePaint)
-
-    for (size in preferredSizes) {
+    return fittedTextSize(maxWidth, maxHeight, preferredSizes) { size ->
         measuringPaint.textSize = size
         val widestLine = lines.maxOfOrNull { measuringPaint.measureText(it) } ?: 0f
-        val totalHeight = measuringPaint.fontSpacing * 0.9f * lines.size.coerceAtLeast(1)
-        if (widestLine <= maxWidth && totalHeight <= maxHeight) {
-            return size
-        }
+        widestLine to measuringPaint.fontSpacing * 0.9f * lines.size.coerceAtLeast(1)
     }
-
-    return preferredSizes.last()
 }
 
+/**
+ * The first of [preferredSizes] at which a text fits, or a smaller size when even the last one is too large.
+ * [measure] gives the width and the height of the text at a size.
+ */
+internal fun fittedTextSize(
+    maxWidth: Float,
+    maxHeight: Float,
+    preferredSizes: List<Float>,
+    measure: (Float) -> Pair<Float, Float>
+): Float {
+    preferredSizes.firstOrNull { size ->
+        val (width, height) = measure(size)
+        width <= maxWidth && height <= maxHeight
+    }?.let { return it }
+
+    val smallest = preferredSizes.last()
+    val (width, height) = measure(smallest)
+    return smallest * minOf(maxWidth / width, maxHeight / height)
+}
+
+/**
+ * One or two lines. The label breaks at the space or the soft hyphen that keeps its longest line the shortest,
+ * see [com.vatoo.erick.shared.KeyboardLogic.getSingleSwipeLabel].
+ */
 internal fun getRightDialLabelLines(label: String): List<String> {
-    return when (label) {
-        "Backspace" -> listOf("Back", "space")
-        "New Line" -> listOf("New", "Line")
-        "Caps Off" -> listOf("Caps", "Off")
-        else -> label.split(" ").filter { it.isNotBlank() }.ifEmpty {
-            if (label.isNotBlank()) listOf(label) else emptyList()
-        }
+    if (label.isBlank()) return emptyList()
+    // Without a hyphen, as English always had it
+    if (label == "Backspace") return listOf("Back", "space")
+
+    val text = label.trim()
+    val twoLines = text.indices.filter { text[it] == ' ' || text[it] == SOFT_HYPHEN }.map { index ->
+        val end = if (text[index] == SOFT_HYPHEN) "-" else ""
+        listOf(text.take(index) + end, text.drop(index + 1)).map { it.replace(SOFT_HYPHEN.toString(), "") }
     }
+    return twoLines.minByOrNull { lines -> lines.maxOf { it.length } } ?: listOf(text)
 }
+
+private const val SOFT_HYPHEN = '\u00AD'
 
 internal fun fittedSingleLineTextSize(
     text: String,

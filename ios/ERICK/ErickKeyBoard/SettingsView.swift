@@ -55,6 +55,7 @@ struct SettingsView: View {
                         .font(.title3)
                         .padding()
                 }
+                .accessibilityLabel(erickText("Return to keyboard", languageKey: keyboardLanguage))
                 Text(recoverableEnglishTitle(for: keyboardLanguage, english: "Keyboard Settings"))
                     .font(.headline)
                 Spacer()
@@ -174,16 +175,9 @@ struct SettingsView: View {
                                 .padding(.bottom, 4)
                         }
 
-                        settingsRadioRow(label: bilingualExtensionLanguageDisplayName(for: "english"), selected: keyboardLanguage == "english") { keyboardLanguage = "english" }
-                        settingsRadioRow(label: bilingualExtensionLanguageDisplayName(for: "spanish"), selected: keyboardLanguage == "spanish") { keyboardLanguage = "spanish" }
-                        settingsRadioRow(label: bilingualExtensionLanguageDisplayName(for: "portuguese"), selected: keyboardLanguage == "portuguese") { keyboardLanguage = "portuguese" }
-                        settingsRadioRow(label: bilingualExtensionLanguageDisplayName(for: "french"), selected: keyboardLanguage == "french") { keyboardLanguage = "french" }
-                        settingsRadioRow(label: bilingualExtensionLanguageDisplayName(for: "german"), selected: keyboardLanguage == "german") { keyboardLanguage = "german" }
-                        settingsRadioRow(label: bilingualExtensionLanguageDisplayName(for: "italian"), selected: keyboardLanguage == "italian") { keyboardLanguage = "italian" }
-                        settingsRadioRow(label: bilingualExtensionLanguageDisplayName(for: "norwegian_bokmal"), selected: keyboardLanguage == "norwegian_bokmal") { keyboardLanguage = "norwegian_bokmal" }
-                        settingsRadioRow(label: bilingualExtensionLanguageDisplayName(for: "danish"), selected: keyboardLanguage == "danish") { keyboardLanguage = "danish" }
-                        settingsRadioRow(label: bilingualExtensionLanguageDisplayName(for: "swedish"), selected: keyboardLanguage == "swedish") { keyboardLanguage = "swedish" }
-                        settingsRadioRow(label: bilingualExtensionLanguageDisplayName(for: "finnish"), selected: keyboardLanguage == "finnish") { keyboardLanguage = "finnish" }
+                        ForEach(KeyboardLanguage.entries, id: \.key) { language in
+                            settingsRadioRow(label: language.displayName, selected: keyboardLanguage == language.key) { keyboardLanguage = language.key }
+                        }
                     }
                 }
 
@@ -514,7 +508,7 @@ struct SettingsView: View {
 
                         PredictionDomainRadioOption(
                             title: t("General"),
-                            description: t("Balanced everyday English suggestions."),
+                            description: t("Balanced everyday suggestions."),
                             selected: predictionDomain == "general",
                             action: { predictionDomain = "general" }
                         )
@@ -669,6 +663,7 @@ struct SettingsView: View {
 // MARK: - Collapsible Settings Section
 
 private struct CollapsibleSettingsSection<Content: View>: View {
+    @AppStorage("keyboard_language", store: SettingsView.appGroupDefaults) private var keyboardLanguage: String = "english"
     let title: String
     let isExpanded: Bool
     let onToggle: () -> Void
@@ -685,6 +680,7 @@ private struct CollapsibleSettingsSection<Content: View>: View {
                     Image(systemName: "chevron.down")
                         .rotationEffect(.degrees(isExpanded ? 180 : 0))
                         .foregroundColor(.accentColor)
+                        .accessibilityLabel(erickText(isExpanded ? "Collapse" : "Expand", languageKey: keyboardLanguage))
                         .animation(.easeInOut(duration: 0.2), value: isExpanded)
                 }
                 .padding(.horizontal, 12)

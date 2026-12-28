@@ -540,6 +540,35 @@ class KeyboardStateMachineTest {
         assertEquals("Morgen", stateMachine.currentSuggestions.first())
     }
 
+    @Test
+    fun aTapKeepsTheCapitalThatTheUserTyped() = runTest {
+        for ((typed, textAfterTap) in listOf("Hel" to "Hello ", "HEL" to "HELLO ", "Teh" to "The ")) {
+            val delegate = RecordingDelegate(textBeforeCursor = typed)
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.refreshCurrentWord()
+
+            assertTrue(textAfterTap.trim() in stateMachine.currentSuggestions, "\"$typed\"")
+            delegate.tapSuggestion(stateMachine, textAfterTap.trim())
+
+            assertEquals(textAfterTap, delegate.textBeforeCursor)
+            val learnedWord = textAfterTap.trim().lowercase()
+            assertTrue("[words]\n$learnedWord\t2\t0\n" in delegate.storedProfile(KeyboardLanguage.ENGLISH))
+        }
+    }
+
+    @Test
+    fun aWordInCapitalsIsLearnedAsTheSameWord() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "STRA")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setKeyboardLanguage(KeyboardLanguage.GERMAN)
+        stateMachine.refreshCurrentWord()
+
+        delegate.tapSuggestion(stateMachine, stateMachine.currentSuggestions.first())
+
+        assertEquals("STRAẞE ", delegate.textBeforeCursor)
+        assertEquals("[words]\nstraße\t2\t0\n[bigrams]\n", delegate.storedProfile(KeyboardLanguage.GERMAN))
+    }
+
     /** Types [word] with the chords of the logical layout. */
     private fun typeWord(stateMachine: KeyboardStateMachine, word: String) {
         val logic = KeyboardLogic()
@@ -702,6 +731,109 @@ class KeyboardStateMachineTest {
 
         assertEquals(listOf("a"), delegate.committedTexts)
         assertEquals(Direction.NONE, stateMachine.lockedLeftDir)
+    }
+
+    @Test
+    fun bothSticksThatComeBackTogetherTypeTheLetter() = runForEachModeAndHand { delegate, stateMachine, leftHanded, case ->
+        moveSticks(stateMachine, leftHanded, letter = Direction.N, action = Direction.E)
+        centerSticks(stateMachine)
+
+        assertEquals(listOf("c"), delegate.committedTexts, case)
+        assertEquals(emptyList(), delegate.inputActions, case)
+        assertEquals(Direction.NONE, stateMachine.lockedLeftDir, case)
+    }
+
+    @Test
+    fun anActionStickThatComesBackWhileTheLetterStickGoesOutStaysAnAction() = runForEachModeAndHand { delegate, stateMachine, leftHanded, case ->
+        moveSticks(stateMachine, leftHanded, action = Direction.E)
+        moveSticks(stateMachine, leftHanded, letter = Direction.N)
+        assertEquals(listOf(InputAction.SPACE), delegate.inputActions, case)
+        assertEquals(emptyList(), delegate.committedTexts, case)
+
+        // The letter that the user starts here is not lost
+        moveSticks(stateMachine, leftHanded, letter = Direction.N, action = Direction.E)
+        centerSticks(stateMachine)
+        assertEquals(listOf("c"), delegate.committedTexts, case)
+    }
+
+    @Test
+    fun aLetterStickThatComesBackLetsAHeldBackspaceStartInTheSameReport() = runTest {
+        for (leftHanded in listOf(false, true)) {
+            val delegate = RecordingDelegate(textBeforeCursor = "a".repeat(50))
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setLeftHandedMode(leftHanded)
+
+            moveSticks(stateMachine, leftHanded, letter = Direction.N)
+            moveSticks(stateMachine, leftHanded, action = Direction.W)
+            advanceTimeBy(1000)
+            runCurrent()
+
+            assertTrue(delegate.textBeforeCursor.length < 49, "left-handed: $leftHanded")
+            centerSticks(stateMachine)
+        }
+    }
+
+    @Test
+    fun oneHandedKeepsNoLockWhenTheLetterIsTypedBeforeTheLetterDialComesBack() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setInputMode(InputMode.ASSISTED)
+
+        moveSticks(stateMachine, leftHanded = false, letter = Direction.N, action = Direction.E)
+        moveSticks(stateMachine, leftHanded = false, letter = Direction.N)
+        centerSticks(stateMachine)
+        assertEquals(Direction.NONE, stateMachine.lockedLeftDir)
+
+        pressLeft(stateMachine, x = 0f, y = -100f)
+        rightSwipe(stateMachine, x = 100f, y = 0f)
+        releaseLeft(stateMachine)
+        assertEquals(Direction.NONE, stateMachine.lockedLeftDir)
+        assertEquals(listOf("c", "c"), delegate.committedTexts)
+    }
+
+    @Test
+    fun oneHandedLocksTheNextGroupWhileTheActionDialIsStillOut() = runTest {
+        for (goesThroughTheCenter in listOf(true, false)) {
+            val delegate = RecordingDelegate()
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setInputMode(InputMode.ASSISTED)
+
+            moveSticks(stateMachine, leftHanded = false, letter = Direction.N, action = Direction.E)
+            if (goesThroughTheCenter) {
+                moveSticks(stateMachine, leftHanded = false, action = Direction.E)
+            } else {
+                moveSticks(stateMachine, leftHanded = false, letter = Direction.N)
+            }
+            assertEquals(listOf("c"), delegate.committedTexts)
+
+            moveSticks(stateMachine, leftHanded = false, letter = Direction.E, action = Direction.E)
+            moveSticks(stateMachine, leftHanded = false, letter = Direction.E)
+            centerSticks(stateMachine)
+            assertEquals(Direction.E, stateMachine.lockedLeftDir, "through the center: $goesThroughTheCenter")
+        }
+    }
+
+    @Test
+    fun oneHandedLocksTheSameGroupAgainAfterAPanelOrANewInputMode() = runTest {
+        val interruptions = mapOf<String, (KeyboardStateMachine) -> Unit>(
+            "panel" to {
+                it.toggleEmojiPanel()
+                centerSticks(it)
+                it.toggleEmojiPanel()
+            },
+            "input mode" to { it.setInputMode(InputMode.ASSISTED) }
+        )
+        for ((name, interrupt) in interruptions) {
+            val stateMachine = KeyboardStateMachine(RecordingDelegate(), this)
+            stateMachine.setInputMode(InputMode.ASSISTED)
+            moveSticks(stateMachine, leftHanded = false, letter = Direction.N, action = Direction.E)
+            moveSticks(stateMachine, leftHanded = false, letter = Direction.N)
+
+            interrupt(stateMachine)
+            moveSticks(stateMachine, leftHanded = false, letter = Direction.N)
+            centerSticks(stateMachine)
+            assertEquals(Direction.N, stateMachine.lockedLeftDir, name)
+        }
     }
 
     @Test
@@ -1747,7 +1879,7 @@ class KeyboardStateMachineTest {
             listOf(
                 Suggestion("water", SuggestionType.COMPLETION, typedLength = 3),
                 Suggestion("at", SuggestionType.CORRECTION),
-                Suggestion("way", SuggestionType.CORRECTION)
+                Suggestion("what", SuggestionType.CORRECTION)
             ),
             delegate.typedSuggestions
         )
@@ -1813,6 +1945,158 @@ class KeyboardStateMachineTest {
             stateMachine.refreshCurrentWord()
             assertEquals(suggestions, stateMachine.currentSuggestions, text)
         }
+    }
+
+    @Test
+    fun nextWordsTakeTheCapitalsOfShiftAndCapsLock() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "see the ")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        delegate.tapSuggestion(stateMachine, "kitchen")
+        assertEquals(listOf("the", "be", "to"), stateMachine.currentSuggestions)
+
+        swipeShift(stateMachine)
+        assertEquals(listOf("The", "Be", "To"), stateMachine.currentSuggestions)
+        assertEquals(stateMachine.currentSuggestions, delegate.suggestionsSnapshots.last())
+        swipeShift(stateMachine)
+        assertEquals(listOf("the", "be", "to"), stateMachine.currentSuggestions)
+        swipeCapsLock(stateMachine)
+        assertEquals(listOf("THE", "BE", "TO"), stateMachine.currentSuggestions)
+        swipeCapsLock(stateMachine)
+        assertEquals(listOf("the", "be", "to"), stateMachine.currentSuggestions)
+    }
+
+    @Test
+    fun aNextWordUsesUpAShiftButNotCapsLock() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "see the ")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        delegate.tapSuggestion(stateMachine, "kitchen")
+
+        swipeShift(stateMachine)
+        delegate.tapSuggestion(stateMachine, "The")
+        assertEquals("see the kitchen The", delegate.textBeforeCursor)
+        assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
+        assertTrue(stateMachine.currentSuggestions.all { it == it.lowercase() }, "${stateMachine.currentSuggestions}")
+
+        swipeCapsLock(stateMachine)
+        delegate.tapSuggestion(stateMachine, stateMachine.currentSuggestions.first())
+        assertEquals(KeyboardMode.CAPS_LOCKED, stateMachine.currentMode)
+        assertTrue(stateMachine.currentSuggestions.all { it == it.uppercase() }, "${stateMachine.currentSuggestions}")
+        assertTrue(learnedWords(delegate).all { it == it.lowercase() }, "${learnedWords(delegate)}")
+    }
+
+    @Test
+    fun aCompletionDoesNotUseUpAShift() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "kitch")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.refreshCurrentWord()
+        swipeShift(stateMachine)
+        delegate.tapSuggestion(stateMachine, "kitchen")
+        assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode)
+        assertEquals(listOf("The", "Be", "To"), stateMachine.currentSuggestions)
+    }
+
+    @Test
+    fun capsLockBeforeSymbolsKeepsTheCapitalsOfTheNextWords() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "see the ")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        delegate.tapSuggestion(stateMachine, "kitchen")
+        swipeCapsLock(stateMachine)
+        stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+        swipeSymbols(stateMachine)
+        assertEquals(KeyboardMode.SYMBOLS, stateMachine.currentMode)
+        assertEquals(listOf("THE", "BE", "TO"), stateMachine.currentSuggestions)
+        swipeSymbols(stateMachine)
+        assertEquals(KeyboardMode.CAPS_LOCKED, stateMachine.currentMode)
+        assertEquals(listOf("THE", "BE", "TO"), stateMachine.currentSuggestions)
+    }
+
+    @Test
+    fun aNextWordUsesUpAShiftFromBeforeSymbols() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "see the ")
+        val stateMachine = stateMachineInSymbolsAfterShift(delegate)
+        assertEquals(listOf("The", "Be", "To"), stateMachine.currentSuggestions)
+
+        delegate.tapSuggestion(stateMachine, "The")
+        assertEquals(KeyboardMode.SYMBOLS, stateMachine.currentMode)
+        assertTrue(stateMachine.currentSuggestions.all { it == it.lowercase() }, "${stateMachine.currentSuggestions}")
+        swipeSymbols(stateMachine)
+        assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
+    }
+
+    @Test
+    fun aNewFieldShowsNextWordsWithoutTheShiftFromBeforeSymbols() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "see the ")
+        val stateMachine = stateMachineInSymbolsAfterShift(delegate)
+        goToField(stateMachine, delegate, "see ")
+        assertEquals(KeyboardMode.SYMBOLS, stateMachine.currentMode)
+        assertTrue(stateMachine.currentSuggestions.isNotEmpty())
+        assertTrue(stateMachine.currentSuggestions.all { it == it.lowercase() }, "${stateMachine.currentSuggestions}")
+    }
+
+    private fun TestScope.stateMachineInSymbolsAfterShift(delegate: RecordingDelegate): KeyboardStateMachine {
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        delegate.tapSuggestion(stateMachine, "kitchen")
+        swipeShift(stateMachine)
+        stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+        swipeSymbols(stateMachine)
+        return stateMachine
+    }
+
+    @Test
+    fun capsLockGivesCapitalsAfterOneTypedLetter() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "H")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.refreshCurrentWord()
+        val words = stateMachine.currentSuggestions
+        assertEquals("Have", words.first())
+
+        swipeCapsLock(stateMachine)
+        assertEquals(words.map { it.uppercase() }, stateMachine.currentSuggestions)
+        swipeCapsLock(stateMachine)
+        assertEquals(words, stateMachine.currentSuggestions)
+    }
+
+    @Test
+    fun capsLockDoesNotChangeTheSuggestionsOfSmallLetters() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "hel")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.refreshCurrentWord()
+        val words = stateMachine.currentSuggestions
+        swipeCapsLock(stateMachine)
+        assertEquals(words, stateMachine.currentSuggestions)
+    }
+
+    @Test
+    fun theCapitalsOfTheNextWordsAreRightBehindAPanel() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "see the ")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        delegate.tapSuggestion(stateMachine, "kitchen")
+        swipeCapsLock(stateMachine)
+        stateMachine.toggleNumpad()
+        assertEquals(emptyList(), stateMachine.currentSuggestions)
+        stateMachine.toggleNumpad()
+        assertEquals(listOf("THE", "BE", "TO"), stateMachine.currentSuggestions)
+    }
+
+    @Test
+    fun aShiftInAPasswordShowsNoWords() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.setPrivateField(true)
+        swipeShift(stateMachine)
+        swipeCapsLock(stateMachine)
+        assertEquals(emptyList(), stateMachine.currentSuggestions)
+    }
+
+    @Test
+    fun aRefreshDoesNotSendTheSameNextWordsAgainInCapsLock() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "see the ")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        swipeCapsLock(stateMachine)
+        stateMachine.refreshCurrentWord()
+        val updates = delegate.suggestionsSnapshots.size
+        stateMachine.refreshCurrentWord()
+        assertEquals(updates, delegate.suggestionsSnapshots.size)
     }
 
     @Test
@@ -2471,6 +2755,10 @@ class KeyboardStateMachineTest {
         }
     }
 
+    private fun swipeShift(stateMachine: KeyboardStateMachine) = rightSwipe(stateMachine, x = -100f, y = 100f)
+
+    private fun swipeCapsLock(stateMachine: KeyboardStateMachine) = rightSwipe(stateMachine, x = -100f, y = -100f)
+
     private fun swipeSymbols(stateMachine: KeyboardStateMachine) {
         rightSwipe(stateMachine, x = -100f, y = -173.20508f)
     }
@@ -3054,6 +3342,177 @@ class KeyboardStateMachineTest {
     }
 
     @Test
+    fun aNewFieldEndsAShiftThatTheUserSet() = runTest {
+        // Whether Auto-Capitalize is on, the text of the next field, and the mode there
+        val cases = listOf(
+            Triple(false, "", KeyboardMode.NORMAL),
+            Triple(false, "Hi", KeyboardMode.NORMAL),
+            Triple(true, "Hi", KeyboardMode.NORMAL),
+            Triple(true, "", KeyboardMode.SHIFTED),
+        )
+        for ((autoCapitalize, nextText, expected) in cases) {
+            val delegate = RecordingDelegate(textBeforeCursor = "Hi")
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setAutoCapitalizationEnabled(autoCapitalize)
+            rightSwipe(stateMachine, x = -100f, y = 100f)
+            assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode)
+
+            goToField(stateMachine, delegate, nextText)
+            assertEquals(expected, stateMachine.currentMode, "$autoCapitalize, \"$nextText\"")
+
+            // A Shift there is an automatic one
+            stateMachine.setAutoCapitalizationEnabled(false)
+            assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode, "$autoCapitalize, \"$nextText\"")
+        }
+    }
+
+    @Test
+    fun aShiftThatTheUserSetStaysWhenTheSameFieldRestarts() = runTest {
+        for (text in listOf("", "Hi")) {
+            val stateMachine = KeyboardStateMachine(RecordingDelegate(textBeforeCursor = text), this)
+            stateMachine.setAutoCapitalizationEnabled(false)
+            rightSwipe(stateMachine, x = -100f, y = 100f)
+
+            stateMachine.refreshCurrentWord()
+            stateMachine.refreshAutoCapitalization()
+
+            assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode, text)
+        }
+    }
+
+    @Test
+    fun aShiftThatTheUserTurnedOffComesBackInTheNextEmptyField() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        stateMachine.refreshAutoCapitalization()
+        rightSwipe(stateMachine, x = -100f, y = 100f)
+        stateMachine.refreshAutoCapitalization()
+        assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
+
+        goToField(stateMachine, delegate, "")
+
+        assertEquals(KeyboardMode.SHIFTED, stateMachine.currentMode)
+    }
+
+    @Test
+    fun capsLockStaysInANewField() = runTest {
+        val delegate = RecordingDelegate()
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        rightSwipe(stateMachine, x = -100f, y = -100f)
+
+        for (text in listOf("", "Hi")) {
+            goToField(stateMachine, delegate, text)
+            assertEquals(KeyboardMode.CAPS_LOCKED, stateMachine.currentMode, text)
+        }
+    }
+
+    @Test
+    fun aNewFieldKeepsSymbolsButNotTheShiftBeforeOrInThem() = runTest {
+        for ((nextText, lettersMode) in listOf("" to KeyboardMode.SHIFTED, "Hi" to KeyboardMode.NORMAL)) {
+            val delegate = RecordingDelegate(textBeforeCursor = "Hi")
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+            rightSwipe(stateMachine, x = 100f, y = -173.20508f)
+            swipeSymbols(stateMachine)
+            rightSwipe(stateMachine, x = 100f, y = -173.20508f)
+            assertEquals(KeyboardMode.SYMBOLS_SHIFTED, stateMachine.currentMode)
+
+            goToField(stateMachine, delegate, nextText)
+            assertEquals(KeyboardMode.SYMBOLS, stateMachine.currentMode, nextText)
+
+            swipeSymbols(stateMachine)
+            assertEquals(lettersMode, stateMachine.currentMode, nextText)
+        }
+    }
+
+    @Test
+    fun theTextOfANewFieldDecidesAfterSymbols() = runTest {
+        // The text of the first field, whether the user turns its automatic Shift off, and the text of the next field
+        val cases = listOf(
+            Triple("", true, "") to KeyboardMode.SHIFTED,
+            Triple("Hi", false, "") to KeyboardMode.SHIFTED,
+            Triple("Hi", false, "Hello") to KeyboardMode.NORMAL,
+        )
+        for ((case, expected) in cases) {
+            val (firstText, turnsShiftOff, nextText) = case
+            val delegate = RecordingDelegate(textBeforeCursor = firstText)
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+            stateMachine.refreshAutoCapitalization()
+            if (turnsShiftOff) rightSwipe(stateMachine, x = 100f, y = -173.20508f)
+            assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode, "$case")
+
+            swipeSymbols(stateMachine)
+            goToField(stateMachine, delegate, nextText)
+            assertEquals(KeyboardMode.SYMBOLS, stateMachine.currentMode, "$case")
+            swipeSymbols(stateMachine)
+
+            assertEquals(expected, stateMachine.currentMode, "$case")
+        }
+    }
+
+    @Test
+    fun capsLockBeforeSymbolsStaysInANewField() = runTest {
+        for (nextText in listOf("", "Hi")) {
+            val delegate = RecordingDelegate(textBeforeCursor = "Hi")
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            // Only the 8 sections have a swipe for Caps Lock
+            rightSwipe(stateMachine, x = -100f, y = -100f)
+            stateMachine.setDialSectionMode(DialSectionMode.SIX_SECTION)
+            swipeSymbols(stateMachine)
+
+            goToField(stateMachine, delegate, nextText)
+            swipeSymbols(stateMachine)
+
+            assertEquals(KeyboardMode.CAPS_LOCKED, stateMachine.currentMode, nextText)
+        }
+    }
+
+    @Test
+    fun aNewFieldEndsAShiftBehindAPanel() = runTest {
+        val delegate = RecordingDelegate(textBeforeCursor = "Hi")
+        val stateMachine = KeyboardStateMachine(delegate, this)
+        rightSwipe(stateMachine, x = -100f, y = 100f)
+        stateMachine.toggleNumpad()
+
+        goToField(stateMachine, delegate, "Hello")
+        assertEquals(KeyboardMode.NUMPAD, stateMachine.currentMode)
+        stateMachine.toggleNumpad()
+
+        assertEquals(KeyboardMode.NORMAL, stateMachine.currentMode)
+    }
+
+    /** The calls of Android's onStartInput for another field. */
+    private fun goToField(stateMachine: KeyboardStateMachine, delegate: RecordingDelegate, text: String) {
+        delegate.textBeforeCursor = text
+        stateMachine.startNewField()
+        stateMachine.refreshAutoCapitalization()
+    }
+
+    @Test
+    fun aLockStaysWhenThePhoneTurns() = runTest {
+        val stateMachine = KeyboardStateMachine(RecordingDelegate(textBeforeCursor = "Hi"), this)
+        stateMachine.setInputMode(InputMode.ASSISTED)
+        pressLeft(stateMachine, x = 0f, y = -100f)
+        releaseLeft(stateMachine)
+        val letters = stateMachine.getCharactersForDirection(stateMachine.letterDirection)
+
+        // Android restarts the input, can hide the keyboard for a moment, and the app starts its field again
+        stateMachine.refreshCurrentWord()
+        stateMachine.refreshAutoCapitalization()
+        stateMachine.closeGamerWheel()
+        stateMachine.cancelSticks()
+        stateMachine.cancelTouch(isLeft = true)
+        stateMachine.cancelTouch(isLeft = false)
+        stateMachine.startNewField()
+        stateMachine.refreshPredictionProfile()
+        stateMachine.refreshAutoCapitalization()
+
+        assertEquals(Direction.N, stateMachine.letterDirection)
+        assertEquals(letters, stateMachine.getCharactersForDirection(stateMachine.letterDirection))
+    }
+
+    @Test
     fun aNewFieldEndsTheMarkOfADeletedWord() = runTest {
         val delegate = RecordingDelegate()
         val stateMachine = stateMachineHoldingDeletedA(delegate)
@@ -3313,7 +3772,7 @@ class KeyboardStateMachineTest {
 
         // The user's own phrase is not translated, also when it is a word that the app translates
         assertEquals(
-            listOf("Space", "Brauche Heilung", "Gebt mir Deckung", "Wartet auf mich", "Folgt mir", "Zuruck"),
+            listOf("Space", "Brauche Heilung", "Gebt mir Deckung", "Wartet auf mich", "Folgt mir", "Zurück"),
             wheelLabels(stateMachine),
         )
         flick(stateMachine, Direction.N)
@@ -3859,6 +4318,37 @@ class KeyboardStateMachineTest {
     }
 
     private fun centerSticks(stateMachine: KeyboardStateMachine) = stateMachine.handleControllerInput(0f, 0f, 0f, 0f)
+
+    /** One report of a controller. The letter stick is the right one in left-handed mode. */
+    private fun moveSticks(
+        stateMachine: KeyboardStateMachine,
+        leftHanded: Boolean,
+        letter: Direction = Direction.NONE,
+        action: Direction = Direction.NONE
+    ) {
+        val (leftX, leftY) = stickPosition(if (leftHanded) action else letter)
+        val (rightX, rightY) = stickPosition(if (leftHanded) letter else action)
+        stateMachine.handleControllerInput(leftX, leftY, rightX, rightY)
+    }
+
+    private fun stickPosition(direction: Direction): Pair<Float, Float> = when (direction) {
+        Direction.N -> 0f to -1f
+        Direction.E -> 1f to 0f
+        Direction.W -> -1f to 0f
+        else -> 0f to 0f
+    }
+
+    private fun runForEachModeAndHand(
+        test: TestScope.(RecordingDelegate, KeyboardStateMachine, leftHanded: Boolean, case: String) -> Unit
+    ) = runTest {
+        for (inputMode in InputMode.entries) for (leftHanded in listOf(false, true)) {
+            val delegate = RecordingDelegate(textBeforeCursor = "x")
+            val stateMachine = KeyboardStateMachine(delegate, this)
+            stateMachine.setInputMode(inputMode)
+            stateMachine.setLeftHandedMode(leftHanded)
+            test(delegate, stateMachine, leftHanded, "$inputMode, left-handed: $leftHanded")
+        }
+    }
 
     /** The middle of a field, 100 from the center. */
     private fun wheelPosition(direction: Direction): Pair<Float, Float> = when (direction) {

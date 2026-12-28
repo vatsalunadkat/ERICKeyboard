@@ -51,7 +51,7 @@ import com.vatoo.erick.shared.CustomLayoutSerializer
 import com.vatoo.erick.shared.Direction
 import com.vatoo.erick.shared.InputAction
 import com.vatoo.erick.shared.SingleSwipeBinding
-import com.vatoo.erick.shared.firstWholeCharacter
+import com.vatoo.erick.shared.replacedCharacter
 
 private val ALL_DIRECTIONS = listOf(
     Direction.N, Direction.NE, Direction.E, Direction.SE,
@@ -255,9 +255,8 @@ private fun ChordMapEditor(
                                 OutlinedTextField(
                                     value = chars.getOrElse(i) { "" },
                                     onValueChange = { newVal ->
-                                        val filtered = firstWholeCharacter(newVal)
                                         val mutable = chars.toMutableList()
-                                        mutable[i] = filtered
+                                        mutable[i] = replacedCharacter(chars.getOrElse(i) { "" }, newVal)
                                         onChanged(dir, mutable)
                                     },
                                     singleLine = true,
@@ -364,7 +363,7 @@ private fun SwipeBindingPickerDialog(
                 Text(erickText(appLanguage, "Type a character:"), style = MaterialTheme.typography.labelMedium)
                 OutlinedTextField(
                     value = charInput,
-                    onValueChange = { charInput = firstWholeCharacter(it) },
+                    onValueChange = { charInput = replacedCharacter(charInput, it) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

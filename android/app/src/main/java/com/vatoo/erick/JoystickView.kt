@@ -286,7 +286,7 @@ class JoystickView @JvmOverloads constructor(
                 directions = directions,
                 directions6 = directions6Drawing,
                 activeDirection = activeDirection,
-                actionFor = { dialAction(letterLogic, sixSectionMode, it, keyboardMode, customLayout) },
+                actionFor = { dialAction(letterLogic, sixSectionMode, keyboardLanguage, it, keyboardMode, customLayout) },
                 colorPaletteType = colorPaletteType,
                 activeSegmentPaint = activeSegmentPaint,
                 rightSegmentLinePaint = rightSegmentLinePaint,

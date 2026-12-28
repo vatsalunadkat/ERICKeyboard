@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | In Progress |
+| **Status** | Completed |
 | **Type** | Story |
 | **Priority** | Low |
 | **Story Points** | 3 |
@@ -82,14 +82,14 @@ Extend the existing theme selector (System / Light / Dark) with a fourth option:
 
 ## Acceptance Criteria
 
-- [ ] New "AMOLED Black" option appears in the theme selector on both platforms
-- [ ] All keyboard surfaces use pure `#000000` black when AMOLED theme is active
-- [ ] Direction colors and palette colors remain visible and accessible against the black background
-- [ ] Emoji panel respects the AMOLED theme
-- [ ] Top bar, suggestion strip, and floating badge respect the AMOLED theme
-- [ ] Setting persists across keyboard restarts
-- [ ] Works with all 7 colorblind palettes plus custom palettes
-- [ ] No regressions to existing System/Light/Dark themes
+- [x] New "AMOLED Black" option appears in the theme selector on both platforms
+- [x] The keyboard background, the top bar, and the outer dial area use pure `#000000` black when AMOLED theme is active. The inner dial, the preview, the suggestion bar, and the buttons with a surface of their own are near-black, so that the user can see them. The rim of the dials and the lines between the directions stay white
+- [ ] Direction colors and palette colors remain visible and accessible against the black background (accepted limit: the white lines and the labels show each direction, but the dark blue of the Default palette has a contrast of only about 1.6 to 1 with black, and one direction is black. Another palette helps)
+- [x] Emoji panel respects the AMOLED theme
+- [x] Top bar, suggestion strip, and floating badge respect the AMOLED theme
+- [x] Setting persists across keyboard restarts
+- [x] Works with all 7 palettes: Default, the 4 colorblind palettes, Pastel, and Custom
+- [x] No regressions to existing System/Light/Dark themes
 
 ---
 

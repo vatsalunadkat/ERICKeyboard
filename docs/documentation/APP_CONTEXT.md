@@ -51,7 +51,7 @@ ERICK is a cross-platform keyboard system for Android and iOS that replaces rows
 │  │  WordPredictionEngine                           │    │
 │  │  - Trie-based word completions                  │    │
 │  │  - Bigram next-word predictions                 │    │
-│  │  - Levenshtein edit-distance autocorrect        │    │
+│  │  - Edit-distance autocorrect (also swaps)       │    │
 │  │  - ~700 word dictionary with frequency tiers    │    │
 │  │  - Learned word profile + persisted bigrams     │    │
 │  └─────────────────────────────────────────────────┘    │
@@ -340,7 +340,7 @@ classDiagram
         +colorPalette: Flow~String~
         +leftHanded: Flow~Boolean~
         +customLayoutId: Flow~String~
-        +createCustomLayoutStorage(): CustomLayoutStorage
+        +createCustomLayoutStorage(): AndroidCustomLayoutStorage
     }
 
     MyInputMethodService ..|> KeyboardActionDelegate : implements
@@ -536,7 +536,7 @@ Located in `android/shared/src/commonMain/kotlin/`
 - `fireChord()`: Resolves and commits the active chord
 - `acceptSuggestion(suggestion, textBeforeCursor, textAfterCursor)`: Replaces partial word with tapped suggestion. If the text before the cursor does not end with that word, it deletes nothing and adds the suggestion as a new word, with a space behind it when another word follows
 - `refreshCurrentWord()`: Compares the word buffer with the word before the cursor and, when they differ, takes that word and does not learn the old one. While the user holds Backspace, what is left of the typed word still counts as typed. A word that comes only from the text is not learned until the user types a letter into it: it gives next-word suggestions, but starts no learned pair. When the app gives no answer (`getCurrentWordPrefix` returns null), nothing changes. Android calls it from `onUpdateSelection` and when the input of a field restarts; iOS from `textDidChange`, after each emoji and after each deletion, because iOS does not call `textDidChange` for the keyboard's own text. A limit: when the user goes to another field of the same web page, Safari does not always report it, and the keyboard then still reads the text of the old field. Before a tapped suggestion deletes a word, `KeyboardViewController.acceptAfterCursorCheck` therefore moves the cursor one letter to the left, because iOS then reads the text again (about 20 ms on the simulator, at most 300 ms), and back. `CursorCheck` looks whether the same word still stands before the cursor. If not, `forgetCurrentWord()` clears the word buffer, so the suggestion deletes nothing. For 300 ms after that, the keyboard ignores the late reports of iOS, and then reads the text once. Not covered: when the user types on in the new field, the two half words can be learned as one. When the cursor stands behind the first letter of the new field, the keyboard cannot know whether the cursor moved, and adds the word before that letter. When a new touch comes before the answer of iOS, the keyboard trusts the old text
-- `startNewField()`: Forgets the word, the word before it and the mark of a deleted word, and takes the word before the cursor. Android calls it from `onStartInput` when another field starts
+- `startNewField()`: Forgets the word, the word before it and the mark of a deleted word, and takes the word before the cursor. It also ends a Shift that the user set by hand; Caps Lock and Symbols stay. Android calls it from `onStartInput` when another field starts. A restart (`restarting`) counts as the same field, and so does the first start of an editor within 3 seconds after a rotation, when the app and the field id are the same (`FieldStarts.kt`). A limit: Android also reports a restart when the user goes to another field of the same web page. iOS does not call it, because it has no sure sign of a new field
 - `areBothDialsAtHome()`: Returns true when no dials are active (for showing suggestions)
 - `updateSuggestions()`: Queries predictor and notifies delegate
 
@@ -556,6 +556,7 @@ Located in `android/shared/src/commonMain/kotlin/`
 - `KeyboardActionDelegate`: Platform callback for key events (`commitText`, `sendInputAction`, `replaceTextBeforeCursor`, `onModeChanged`, `onHapticFeedback`, `onSuggestionsUpdated`, `getCurrentWordPrefix`)
 - `Direction`: 8-way directional enum (N, NE, E, SE, S, SW, W, NW, NONE); 6-section mode uses N, NE, SE, S, SW, NW (no E, W)
 - `DialSectionMode`: Dial geometry mode (EIGHT_SECTION / SIX_SECTION)
+- `KeyboardLanguage`: The one list of languages, with the stored key, the names, and the line in the settings of each one
 - `KeyboardMode`: Keyboard mode (NORMAL, SHIFTED, CAPS_LOCKED, SYMBOLS, SYMBOLS_SHIFTED, EMOJI, NUMPAD, GAMER)
 - `InputAction`: System actions (BACKSPACE, SPACE, ENTER, cursor moves, TOGGLE_SYMBOLS, TOGGLE_EMOJI, etc.). The emoji toggle is exposed through platform chrome rather than any dial binding.
 - `LayoutType`: Layout selection (LOGICAL, EFFICIENCY, CUSTOM)
@@ -569,7 +570,7 @@ Located in `android/shared/src/commonMain/kotlin/WordPredictionEngine.kt`
 
 **Features**:
 - **Word Completions**: All words with the prefix, sorted by frequency (e.g., "ca" → "can", "call", "case")
-- **Spelling Corrections**: Levenshtein edit distance with trie pruning (max distance 1 for the suggestions)
+- **Spelling Corrections**: Edit distance with trie pruning: a missing, extra or wrong letter, or two swapped neighbors, is one mistake (max distance 1 for the suggestions). A learned word outside the word list can be a typo: until it has three uses, it keeps its corrections, and in the corrections of another word only one such word comes before the second real word (`USES_OF_A_KNOWN_WORD`; a tap on a suggestion counts as two uses)
 - **Bigram Next-Word Predictions**: ~70 common word pairs (e.g., "my" → "name", "name" → "is")
 - **Default Suggestions**: Common sentence starters ("I", "The", "Hello") at the start of a sentence
 - **Common Words**: The most frequent words of the language, for a place inside a sentence where no next word is known
@@ -595,7 +596,7 @@ Located in `android/shared/src/commonMain/kotlin/CustomLayout.kt` and `CustomLay
 - **`CustomLayout`** (data class): Holds a named layout with separate normal/shifted maps for single-swipe and chord bindings
 - **`SingleSwipeBinding`** (sealed class): Represents either a character or an InputAction for a single-swipe direction
 - **`CustomLayoutManager`**: CRUD operations for custom layouts, backed by a `CustomLayoutStorage` interface
-- **`CustomLayoutStorage`** (interface): Platform-specific persistence - implemented by `AndroidCustomLayoutStorage` (SharedPreferences) and `IOSCustomLayoutStorage` (App Group UserDefaults)
+- **`CustomLayoutStorage`** (interface): Platform-specific persistence - implemented by `AndroidCustomLayoutStorage` (SharedPreferences; its `changes` tell the open keyboard about an edit or a deletion) and `IOSCustomLayoutStorage` (App Group UserDefaults)
 - **`CustomLayoutSerializer`** (object): JSON serialization/deserialization of `CustomLayout` objects
 
 ### 3. Android Implementation
@@ -706,7 +707,7 @@ Located in `ios/ERICK/`
 **Responsibilities**:
 - Hosts SwiftUI keyboard UI via `UIHostingController`
 - Connects to text fields via `textDocumentProxy`
-- Integrates `KeyboardStateMachine` from SharedKeyboard.xcframework
+- Integrates `KeyboardStateMachine` from SharedKeyboard.xcframework. The state machine keeps its delegate, so it gets a `WeakKeyboardDelegate` and not the controller itself: otherwise iOS could never free an old keyboard
 - Physical controller support via `GCController` notifications
 - Forwards joystick directions to shared state machine
 
@@ -814,9 +815,9 @@ The state machine prevents accidental inputs and ensures proper chord completion
 `KeyboardStateMachine` shifts the next letter at the start of a sentence. The feature is on by default and has a toggle in settings on both platforms.
 
 - **When it shifts**: the text before the cursor (the last 128 characters, read through `KeyboardActionDelegate.getTextBeforeCursor`) is empty, ends with a newline, holds only whitespace other than a newline (spaces, tabs), or ends with `.`, `!`, or `?` followed by such whitespace (`shouldAutoCapitalize`). A newline followed by spaces or tabs is not a sentence start: the rule trims trailing whitespace but keeps newlines, so an indented new line gets no shift. The punctuation alone, with nothing after it, is enough in the checks after a Space, Enter, or Backspace action, when the setting is switched on, and in every `refreshAutoCapitalization()` call. The state machine's own check right after it commits text (a typed character or an accepted suggestion) is stricter and needs the whitespace.
-- **What it changes**: only `NORMAL` to `SHIFTED`. It never acts in `CAPS_LOCKED`, `SYMBOLS`, or `SYMBOLS_SHIFTED`. In `EMOJI`, `NUMPAD` and `GAMER` it changes the mode the dials return to. A shift it applied before `SYMBOLS` comes back with the letters only when the context still calls for it (`hadAutoShiftBeforeSymbols`).
+- **What it changes**: only `NORMAL` to `SHIFTED`. It never acts in `CAPS_LOCKED`, `SYMBOLS`, or `SYMBOLS_SHIFTED`. In `EMOJI`, `NUMPAD` and `GAMER` it changes the mode the dials return to. A shift it applied before `SYMBOLS` comes back with the letters only when the context still calls for it (`hadAutoShiftBeforeSymbols`). When a new field started in Symbols, the text there decides, unless Caps Lock was on before.
 - **Taking it back**: a shift it applied (`autoShiftActive`) returns to `NORMAL` once the capital letter is committed, or as soon as the context no longer calls for a capital.
-- **Manual override**: when the user turns off a shift that auto-capitalization applied, the state machine remembers that context (`autoShiftSuppressedContext`) and does not shift there again until the context changes.
+- **Manual override**: when the user turns off a shift that auto-capitalization applied, the state machine remembers that context (`autoShiftSuppressedContext`) and does not shift there again until the context changes or another field starts (`startNewField()`).
 - **Setting**: `auto_capitalization`, default on. Android stores it in DataStore (`PreferencesManager.autoCapitalization`), and `MyInputMethodService` passes it to `setAutoCapitalizationEnabled`. iOS stores it in the App Group defaults from both `SettingsView.swift` files, and `KeyboardViewController` passes it on.
 - **Passwords**: the platform turns the rule off in a password field (`applyAutoCapitalization` in both files). Each call to `setAutoCapitalizationEnabled` forgets the manual override, so Android calls it only when the value changes. iOS also calls it each time the keyboard opens, but in `textDidChange` only when the value changes. A field that only asks for no learning keeps the rule.
 - **Platform refresh**: the platform layers call `refreshAutoCapitalization()` themselves. Android calls it in `MyInputMethodService` from `onStartInput`, `onStartInputView`, and `onSuggestionTapped`. iOS calls it in `KeyboardViewController` from `viewWillAppear`, `textDidChange`, and `onSuggestionTapped`.
@@ -869,6 +870,7 @@ With the `haptic_feedback` switch on, each action gives the vibration of its typ
 
 The suggestion bar shows what a tap does: a completion has its new letters in bold, a correction has a line under it, and a next word has no mark.
 
+- **Capitals**: `withCapitalsOf` in `Suggestion.kt` gives a completion or a correction the capitals of the typed letters, with "ẞ" for "ß". ERICK learns the word in small letters as before. With Caps Lock, one typed letter is enough for a word in capitals. A next word gets the capitals of the mode. `KeyboardStateMachine` keeps the words of the bar without capitals in `suggestedWords`, and `withCapitals` adds them, again after each change of the mode. A tap on a next word uses up a Shift, also one from before Symbols.
 - **The type**: `KeyboardStateMachine` gives the platform a list of `Suggestion(text, type, typedLength)` in `onSuggestionsUpdated`. `suggestionFor` in `Suggestion.kt` compares the word with the typed letters. A longer word that starts with them, apart from accents and capitals, is a completion, and any other is a correction, also when only an accent changes. A word that changes only capitals is a completion without new letters, so it has no mark. `typedLength` counts the letters that stay regular, with an elision such as "l'". `WordPredictionEngine` still works with texts only.
 - **Drawing**: `SuggestionText.kt` on Android uses spans, and `KeyboardSuggestionBar` on iOS joins two `Text` views. The bar always uses the system font. `TextFit.scale` gets the width with the bold letters and a `minScale` of 0, so a word always fits in its cell. On iOS, `minimumScaleFactor` does the rest, because the system font sets small letters further apart.
 - **Screen readers**: they say the type and the word. `SuggestionType.textKey` finds the text in `ErickAppTranslations`.
@@ -923,7 +925,7 @@ The Learned Words screen, under Prediction in the settings, shows the learned wo
 - **Pure functions**: `LearnedWords` works on the stored text. A platform reads the text, calls a function, and stores the result, so both platforms follow the same rules. A word that the user enters follows the rule of the blocked words (`normalizeEnteredWord` in `WordText.kt`).
 - **Storage**: Android keeps the text in the SharedPreferences file `prediction_profile`, key `serialized_prediction_profile` (`PredictionProfileStore.kt`, for the keyboard and the screen). iOS keeps it in the App Group, key `prediction_profile`.
 - **The keyboard and the screen**: the keyboard holds the profiles in memory. Before it learns a word or changes the language, and when it opens, `KeyboardStateMachine` reads the stored text again. If another part changed it, the keyboard loads it into a new engine, so it never writes a deleted word back. If the user deleted the word that the keyboard still holds as typed text, the keyboard keeps the text but does not learn that word at the next finished word; after that it learns it as usual. The keyboard does not learn a word of more than 64 characters. After each save it reads the text back: where the platform cannot save (iOS without Full Access, the diagnostics screen on Android), the old text does not count as a change.
-- **Private fields**: the platform calls `setPrivateField` when the field changes (`applyPrivateField` in `MyInputMethodService.kt` and `KeyboardViewController.swift`). In a private field, `KeyboardStateMachine` keeps the word buffer empty, learns nothing, and shows no suggestions. The start and the end of a private field clear the word buffer and `lastCompletedWord`, so no text goes from one field into the learned words of the next. The platform leaves an emoji from such a field out of the recent ones: Android reads `isPrivateField`, and iOS reads `isLearningAllowed`. On Android, a field is private when it is a password or has `IME_FLAG_NO_PERSONALIZED_LEARNING` (`FieldPrivacy.kt`). When the input restarts, a private field that has text stays private, because "Show password" changes the type while the password is still there. The price: on one web page, after a password, the text fields that have text also count as password fields, until the user goes to an empty field. The same happens in apps that draw all fields in one view. The limit: when an app shows the password before the user types it, and uses a normal text type, ERICK cannot know that it is a password. On iOS, a field is private when `isSecureTextEntry` is true or `textContentType` is a password. iOS shows its own keyboard in a secure field, and also in a shown password that has the content type of a password. If an app or a web page sets no content type, ERICK opens there. In a UIKit field that was secure before, iOS then reports autocorrection and spell checking as off, and `applyPrivateField` calls `setFieldAllowsLearning(false)`: `KeyboardStateMachine` learns nothing and the controller leaves emojis out of the recent ones, but the state machine keeps the word buffer and still shows suggestions, because other fields can have the same settings. A SwiftUI field with `autocorrectionDisabled()` and a web field with `autocorrect=off` and `spellcheck=false` also report both as off. In any other web field, and in an app that puts a normal field in the place of the secure one (usual in SwiftUI), iOS gives no sign that the text is a password. When Safari does not report another field of the same page, the setting of the old field stays until the next report.
+- **Private fields**: the platform calls `setPrivateField` when the field changes (`applyPrivateField` in `MyInputMethodService.kt` and `KeyboardViewController.swift`). In a private field, `KeyboardStateMachine` keeps the word buffer empty, learns nothing, and shows no suggestions. The start and the end of a private field clear the word buffer and `lastCompletedWord`, so no text goes from one field into the learned words of the next. The platform leaves an emoji from such a field out of the recent ones: Android reads `isPrivateField`, and iOS reads `isLearningAllowed`. On Android, a field is private when it is a password or has `IME_FLAG_NO_PERSONALIZED_LEARNING` (`FieldPrivacy.kt`). When the input restarts, or when the same field starts again after a rotation (`FieldStarts`), a private field that has text stays private, because "Show password" changes the type while the password is still there. The price: on one web page, after a password, the text fields that have text also count as password fields, until the user goes to an empty field. The same happens in apps that draw all fields in one view. The limit: when an app shows the password before the user types it, and uses a normal text type, ERICK cannot know that it is a password. On iOS, a field is private when `isSecureTextEntry` is true or `textContentType` is a password. iOS shows its own keyboard in a secure field, and also in a shown password that has the content type of a password. If an app or a web page sets no content type, ERICK opens there. In a UIKit field that was secure before, iOS then reports autocorrection and spell checking as off, and `applyPrivateField` calls `setFieldAllowsLearning(false)`: `KeyboardStateMachine` learns nothing and the controller leaves emojis out of the recent ones, but the state machine keeps the word buffer and still shows suggestions, because other fields can have the same settings. A SwiftUI field with `autocorrectionDisabled()` and a web field with `autocorrect=off` and `spellcheck=false` also report both as off. In any other web field, and in an app that puts a normal field in the place of the secure one (usual in SwiftUI), iOS gives no sign that the text is a password. When Safari does not report another field of the same page, the setting of the old field stays until the next report.
 - **Import**: the file names its language, and the words go there. The higher count wins, a set "added" flag stays set, and a count stops at 1000000. ERICK skips an entry that is not valid, a word of more than 64 characters, and a pair with a word that the file does not list. It refuses broken JSON, another format, a newer version, an unknown language, and a file larger than 5 MB, and then changes nothing.
 - **Export**: the file is plain text. Android writes it to the cache folder `learned_words`, the only folder that its `FileProvider` shares, and deletes it at the next visit to the screen. iOS deletes it when the share sheet closes.
 - **Order**: the file uses the plain order of the characters. Each platform sorts the shown list with its own rules for the chosen language, so that a word with an accent stands where a reader expects it.
@@ -948,6 +950,7 @@ Four settings under Accessibility: label size, preview and suggestion size, dial
 
 - **Presets**: `DisplaySizePresets.kt` in the shared module owns the storage keys and the numbers of `TextSizePreset` and `DialSizePreset`. An unknown key gives Default.
 - **Labels**: `DialLabelFit` finds the largest scale at which the outline of a label stays inside its own segment. A segment is wider near the rim, so a label may also move outward. A label is never smaller than at Default. The platforms measure the outline and keep the result, because the dials draw at each move of a thumb.
+- **Names of the actions**: `KeyboardLogic.getSingleSwipeLabel` gives them in `activeLanguage`, from `ErickAppTranslations`. A soft hyphen in a name is a place where a line may end. Each platform makes one or two lines and, where the name is still too long, a smaller text. Only then is a label smaller than its Default size.
 - **Top bar**: it stays 40 high. `TextFit` gives the largest text that fits, for the live preview, each suggestion, and the block question, and never less than at Default. Two texts can be smaller (`minScale`): a suggestion, so that a word is never cut off, and the block question in gamer mode, where the wheel button takes a part of the bar. On Android it measures in pixels after the system font size.
 - **Dials**: a larger dial fills more of its frame, and gets a part of the empty space around it. On Android, `DialAreaLayout` takes the same amount from the padding above and below the dials, so the keyboard keeps its height. On iOS, `DialRowFit` in the shared module places the dials. Where the height is the limit, a larger dial size keeps the size of the one before it, and never makes a dial smaller. The thumb and its largest movement follow the size of the dial.
 - **High emphasis**: `HighEmphasis` gives the colors of the dimmed segments and labels. A dimmed label keeps a contrast of 3:1 to its segment, in every palette.
@@ -963,7 +966,7 @@ The host apps have a quickstart and a list of practice lessons in a recommended 
 - **Progress**: the stored progress has the ids of the lessons, so an id must not change. `existingIds` leaves out the ids of lessons that no longer exist.
 - **The settings of a lesson**: `LessonSettings.kt` in the shared module decides, and the platforms only store. While a lesson is open, the key `lesson_settings` holds the id of the lesson, the user's settings and those of the lesson. At the end, a setting that still has the value of the lesson gets the user's value back, and one that the user changed stays. The id makes the end of a lesson do nothing when another one is already open.
 - **A pause**: when the screen of a lesson stops, `LessonSettings.pause` gives a `LessonPause` with the settings that the user and the lesson have at that time, and the screen holds it. When the same screen comes back, `start` treats each setting that is different from the pause as a change by the user, and the lesson does not replace it. On iOS a pause does not count when another lesson was open since then: the lesson then sets all its settings again, and what the user changed comes back at its end.
-- **Android**: a lesson starts in `ON_START` and ends in `ON_STOP` or when its screen closes. The writes run in `ErickApplication.lessonSettingsScope`, which outlives the screen, and each one is one DataStore edit. `ErickApplication` gives leftover settings back when the process starts, also when only the keyboard starts it. Before the first unlock of the phone the store cannot be read, so it waits for `ACTION_USER_UNLOCKED`.
+- **Android**: a lesson starts in `ON_START` and ends in `ON_STOP` or when its screen closes. The writes run in `ErickApplication.lessonSettingsScope`, which outlives the screen, and each one is one DataStore edit. `ErickApplication` gives leftover settings back when the process starts, also when only the keyboard starts it. The app never starts before the first unlock of the phone, when no store can be read: no part of it is `directBootAware`. Until then, Android shows a system keyboard.
 - **iOS**: a lesson starts and ends with its view and with `scenePhase`. `LessonSettingsStore` stores the user's settings before those of the lesson replace them, and `ERICKApp` gives leftover settings back. iOS shows the next lesson before the last one goes away, so `start` first gives the user's settings back and then begins the next lesson. An open `PracticeLessonView` keeps its lesson, also when the screen below it offers another one. The keyboard reads the settings when it opens, and `SettingsObserver` tells it about a change while it is open.
 - **Tests**: `PracticeLessonsTest.kt` types each drill with `KeyboardStateMachine` on the dials of its lesson, in each language. It also checks that each named swipe does what the texts say, and `LessonSettingsTest.kt` covers the settings.
 
@@ -1052,6 +1055,19 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
    - Android instrumentation tests for UI
    - Manual testing on physical device or emulator
 
+### Adding a New Language
+
+`KeyboardLanguage` in `KeyboardContracts.kt` is the one list of languages. Both apps and the iOS keyboard build their settings from it, in its order, so a new language needs no change in the Kotlin code of the Android app or in the Swift code. Steps 1 to 5 are in `android/shared/src/commonMain/kotlin/`:
+
+1. `KeyboardContracts.kt`: one entry in `KeyboardLanguage`, with the stored key, its own name, its English name, and the English text of its line in the settings. The stored key never changes, because the phone keeps it. `PredictionProfileBundle` and the learned words file store the name of the entry, such as `GERMAN`, so that name never changes either
+2. `KeyboardLanguageProfiles.kt`: its locale tag, its special letters, and its default suggestions
+3. `words/`: a file with its words and next words, and its line in `LanguageWords.of`
+4. `GamerPhrases.kt`: its default phrases
+5. `ErickAppTranslations.kt`: the translation of every text into the new language, and the new settings line in all languages
+6. `android/shared/src/commonTest/kotlin/`: the new language in the written-out lists of `KeyboardLanguageTest`, `DialCharactersTest`, `LanguageSuggestionsTest`, and `ErickAppTranslationsTest`. The other shared tests loop over the list, so a missing part of steps 1 to 5 fails the build or a test
+7. The iOS framework: run `./gradlew assembleSharedKeyboardXCFramework` in `android/`, and replace the folder `ios/ERICK/SharedKeyboard.xcframework` with `android/shared/build/XCFrameworks/release/SharedKeyboard.xcframework`. Do not copy it into the old folder. Without this step, the iOS build still passes, but the iPhone does not offer the language
+8. The texts that name all languages: `README.md`, `docs/documentation/User_Guide.md` (the list, the table of special letters, and the values of the learned words file), `docs/documentation/Play_Store_Copy.md`, and `docs/index.html`
+
 ### Version History
 
 - **v0.7.4-beta** (Current):
@@ -1079,7 +1095,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
   - Comprehensive documentation updates
 
 - **v0.4.0-alpha**:
-  - Word prediction & autocorrect (trie, bigrams, Levenshtein)
+  - Word prediction & autocorrect (trie, bigrams, edit distance)
   - Next-word and sentence-level predictions
   - Accelerating backspace
   - Always-on suggestion bar with smart space insertion
@@ -1090,7 +1106,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
   - Custom Layout Creator with chord editor and color indicators
   - Preview bar with animated capsule and color-coded characters
   - Light/Dark mode + System theme support
-  - Accessibility fonts (OpenDyslexic, Atkinson Hyperlegible)
+  - Accessibility fonts (Verdana, Georgia, OpenDyslexic)
   - Shift / CapsLock indicators
   - Left-handed mode
   - Colorblind mode with 6 palettes
@@ -1208,6 +1224,7 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
 ### iOS Source Files
 - `ios/ERICK/ErickKeyBoard/KeyboardViewController.swift` - Keyboard extension entry point (KeyboardViewModel, KeyboardContainerView, EmojiPanelView)
 - `ios/ERICK/ErickKeyBoard/KeyboardContainerView.swift` - SwiftUI top bar, floating mode badge, and joystick, emoji panel, number pad or phrase wheel swap
+- `ios/ERICK/ErickKeyBoard/WeakKeyboardDelegate.swift` - The weak link from the state machine to the keyboard
 - `ios/ERICK/ErickKeyBoard/KeyboardViewModel.swift` - Extension view state including current keyboard mode and recent emojis
 - `ios/ERICK/ErickKeyBoard/JoystickView.swift` - SwiftUI joystick (WheelDirection, WheelMode)
 - `ios/ERICK/ErickKeyBoard/KeyboardDialRow.swift` - Both dials and the space around them, also for the preview in the host app

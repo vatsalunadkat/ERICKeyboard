@@ -134,7 +134,8 @@ enum LeftWheelSharedMapping {
     }
 }
 
-private struct RightWheelAction {
+private struct RightWheelAction: Hashable {
+    /// A soft hyphen (U+00AD) in it is a place where a line may end.
     let title: String
     let systemImage: String?
 }
@@ -142,8 +143,9 @@ private struct RightWheelAction {
 private enum RightWheelSharedMapping {
     private static let keyboardLogic = KeyboardLogic()
 
-    static func action(for direction: WheelDirection, mode: WheelMode, sixSection: Bool, customLayout: CustomLayout?) -> RightWheelAction {
+    static func action(for direction: WheelDirection, mode: WheelMode, sixSection: Bool, customLayout: CustomLayout?, language: KeyboardLanguage) -> RightWheelAction {
         keyboardLogic.dialSectionMode = sixSection ? .sixSection : .eightSection
+        keyboardLogic.activeLanguage = language
         let sharedDirection = LeftWheelSharedMapping.sharedDirection(for: direction)
         let sharedMode = LeftWheelSharedMapping.sharedMode(for: mode)
         let result = keyboardLogic.getSingleSwipeResult(dir: sharedDirection, mode: sharedMode, customLayout: customLayout)
@@ -206,7 +208,7 @@ struct JoystickView: View {
 
             ZStack {
                 if isRightSide {
-                    RightWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, sixSectionMode: sixSectionMode, colorPaletteKey: colorPaletteKey, paletteRefreshToken: paletteRefreshToken, fontPreference: fontPreference, customLayout: customLayout, isPureBlack: isPureBlack, labelScale: CGFloat(labelSize.labelScale), highEmphasis: highEmphasis)
+                    RightWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, sixSectionMode: sixSectionMode, keyboardLanguage: keyboardLanguage, colorPaletteKey: colorPaletteKey, paletteRefreshToken: paletteRefreshToken, fontPreference: fontPreference, customLayout: customLayout, isPureBlack: isPureBlack, labelScale: CGFloat(labelSize.labelScale), highEmphasis: highEmphasis)
                 } else {
                     LeftWheelBackground(activeDirection: activeDirection, keyboardMode: keyboardMode, layoutType: layoutType, sixSectionMode: sixSectionMode, keyboardLanguage: keyboardLanguage, colorPaletteKey: colorPaletteKey, paletteRefreshToken: paletteRefreshToken, fontPreference: fontPreference, customLayout: customLayout, isPureBlack: isPureBlack, labelScale: CGFloat(labelSize.labelScale), highEmphasis: highEmphasis)
                 }
@@ -671,6 +673,7 @@ private struct RightWheelBackground: View {
     let activeDirection: WheelDirection
     let keyboardMode: WheelMode
     var sixSectionMode: Bool = false
+    var keyboardLanguage: KeyboardLanguage = .english
     var colorPaletteKey: String = "default"
     var paletteRefreshToken: Int = 0
     var fontPreference: String = "system"
@@ -721,7 +724,7 @@ private struct RightWheelBackground: View {
                     .fill(Color.white)
 
                 ForEach(dirs, id: \.self) { direction in
-                    let action = RightWheelSharedMapping.action(for: direction, mode: keyboardMode, sixSection: sixSectionMode, customLayout: customLayout)
+                    let action = RightWheelSharedMapping.action(for: direction, mode: keyboardMode, sixSection: sixSectionMode, customLayout: customLayout, language: keyboardLanguage)
                     let selected = activeDirection == direction
                     let dimmed = activeDirection != .none && !selected
                     let center = sixSectionMode ? direction.centerAngleDegrees6 : direction.centerAngleDegrees
@@ -747,10 +750,12 @@ private struct RightWheelBackground: View {
                         ? Color(hex: HighEmphasis.shared.dimmedLabelHex(segmentHex: sectorHex))
                         : ColorPaletteDefinitions.contrastTextColor(hex: sectorHex, paletteKey: colorPaletteKey)
                     let labelBaseSize = size * (sixSectionMode ? 0.20 : 0.17)
-                    let label = placement(of: action, labelSize: labelBaseSize, size: size, center: center, sweep: 2 * (halfAngle - sectorGap))
+                    let sector = ActionSector(wheelRadius: size / 2, center: center, sweep: 2 * (halfAngle - sectorGap))
+                    let label = placement(of: action, labelSize: labelBaseSize, sector: sector)
                     RightActionLabel(
                         action: action,
                         size: labelBaseSize,
+                        sector: sector,
                         scale: label.scale,
                         textColor: labelColor
                     )
@@ -772,40 +777,63 @@ private struct RightWheelBackground: View {
         }
     }
 
-    private static let labelRadiusRatio: CGFloat = 0.67
+    static let labelRadiusRatio: CGFloat = 0.67
+    /// The thumb covers the center of the wheel.
+    static let thumbRatio: CGFloat = 0.24
     private static let labelGap: CGFloat = 1
 
     /// The icon and the text grow together, as far as their sector allows.
     private func placement(
         of action: RightWheelAction,
         labelSize: CGFloat,
-        size: CGFloat,
-        center: Double,
-        sweep: Double
+        sector: ActionSector
     ) -> (scale: CGFloat, radiusRatio: CGFloat) {
         guard labelScale > 1 else { return (1, Self.labelRadiusRatio) }
         let placement = LabelPlacements.placement(
             of: "\(action.systemImage ?? "")/\(action.title)",
             font: nil,
             labelScale: labelScale,
-            segment: DialSegment(
-                // The thumb fills 0.24 of the wheel, and the white border starts at 0.976
-                innerRadius: Float(size / 2 * 0.24 + Self.labelGap),
-                outerRadius: Float(size / 2 * (1 - JoystickView.borderRatio) - Self.labelGap),
-                centerAngleDegrees: Float(center),
-                sweepDegrees: Float(sweep),
-                centerRadius: Float(size / 2 * Self.labelRadiusRatio),
-                sideGap: Float(Self.labelGap)
-            ),
-            outline: RightActionLabel(action: action, size: labelSize).boxAtDefault
+            segment: sector.segment(gap: Self.labelGap),
+            outline: RightActionLabel(action: action, size: labelSize, sector: sector).boxAtDefault
         )
-        return (CGFloat(placement.scale), CGFloat(placement.centerRadius) / (size / 2))
+        return (CGFloat(placement.scale), CGFloat(placement.centerRadius) / sector.wheelRadius)
+    }
+}
+
+/// The part of the action dial that belongs to one label. Angles are in degrees.
+private struct ActionSector: Hashable {
+    let wheelRadius: CGFloat
+    let center: Double
+    let sweep: Double
+
+    /// The empty space around the letters of a line may go this far over the edge.
+    private static let tolerance: CGFloat = 0.5
+
+    /// The space for the label, with `gap` free along each edge.
+    func segment(gap: CGFloat) -> DialSegment {
+        DialSegment(
+            innerRadius: Float(wheelRadius * RightWheelBackground.thumbRatio + gap),
+            outerRadius: Float(wheelRadius * (1 - JoystickView.borderRatio) - gap),
+            centerAngleDegrees: Float(center),
+            sweepDegrees: Float(sweep),
+            centerRadius: Float(wheelRadius * RightWheelBackground.labelRadiusRatio),
+            sideGap: Float(gap)
+        )
+    }
+
+    /// Whether a box in the middle of the sector stays inside it.
+    func contains(width: CGFloat, height: CGFloat) -> Bool {
+        DialLabelFit.shared.fits(
+            outline: DialLabelFit.shared.box(width: Float(width), height: Float(height)),
+            segment: segment(gap: -Self.tolerance)
+        )
     }
 }
 
 private struct RightActionLabel: View {
     let action: RightWheelAction
     let size: CGFloat
+    let sector: ActionSector
     var scale: CGFloat = 1
     var textColor: Color = .white
 
@@ -813,8 +841,90 @@ private struct RightActionLabel: View {
         action.systemImage == nil && action.title.count == 1
     }
 
-    private var textSize: CGFloat {
-        isCharacter ? size * 0.7 : (action.title.count > 3 ? size * 0.24 : size * 0.34)
+    /// The title without its soft hyphens.
+    private var plainTitle: String { Self.withoutSoftHyphens(action.title) }
+
+    private var largestTextSize: CGFloat {
+        isCharacter ? size * 0.7 : (plainTitle.count > 3 ? size * 0.24 : size * 0.34)
+    }
+
+    private struct TitleKey: Hashable {
+        let action: RightWheelAction
+        let size: CGFloat
+        let sector: ActionSector
+    }
+
+    // The dials draw all labels again at each move of a thumb
+    private static var fittedTitles: [TitleKey: (lines: [String], textSize: CGFloat)] = [:]
+
+    /// The lines of the title, and the largest text size at which they stay inside the sector.
+    private var fittedTitle: (lines: [String], textSize: CGFloat) {
+        if isCharacter { return ([action.title], largestTextSize) }
+        let key = TitleKey(action: action, size: size, sector: sector)
+        if let fitted = Self.fittedTitles[key] { return fitted }
+
+        var lines = [plainTitle]
+        var fit = textScale(of: lines)
+        // Two lines only when they make the text clearly larger
+        if fit < 0.95, let twoLines = twoLines, textScale(of: twoLines) > fit {
+            lines = twoLines
+            fit = textScale(of: twoLines)
+        }
+        if Self.fittedTitles.count >= 200 { Self.fittedTitles.removeAll() }
+        Self.fittedTitles[key] = (lines, largestTextSize * fit)
+        return (lines, largestTextSize * fit)
+    }
+
+    /// The title breaks at the space or the soft hyphen that keeps its longest line the shortest.
+    private var twoLines: [String]? {
+        let title = action.title
+        return title.indices
+            .filter { title[$0] == " " || title[$0] == Self.softHyphen }
+            .map { index in
+                [
+                    Self.withoutSoftHyphens(String(title[..<index])) + (title[index] == " " ? "" : "-"),
+                    Self.withoutSoftHyphens(String(title[title.index(after: index)...])),
+                ]
+            }
+            .min { max($0[0].count, $0[1].count) < max($1[0].count, $1[1].count) }
+    }
+
+    private func textScale(of lines: [String]) -> CGFloat {
+        let box = textBox(of: lines, textSize: largestTextSize)
+        let icon = iconBox
+        var scale: CGFloat = 1
+        while scale > Self.smallestTextScale {
+            let width = box.width * scale
+            if width <= maxWidth,
+               sector.contains(width: max(width, icon.width), height: box.height * scale + icon.height) {
+                return scale
+            }
+            scale -= 0.01
+        }
+        return Self.smallestTextScale
+    }
+
+    private func textBox(of lines: [String], textSize: CGFloat) -> CGSize {
+        let font = KeyboardFonts.uiFont(preference: "system", size: textSize)
+        return CGSize(
+            width: lines.map { KeyboardFonts.width(of: $0, font: font) }.max() ?? 0,
+            height: font.lineHeight * CGFloat(lines.count)
+        )
+    }
+
+    /// The icon and the space below it.
+    private var iconBox: CGSize {
+        guard let systemImage = action.systemImage,
+              let icon = UIImage(systemName: systemImage, withConfiguration: UIImage.SymbolConfiguration(pointSize: iconSize, weight: .bold))
+        else { return .zero }
+        return CGSize(width: icon.size.width, height: icon.size.height + spacing)
+    }
+
+    private static let smallestTextScale: CGFloat = 0.45
+    private static let softHyphen: Character = "\u{AD}"
+
+    private static func withoutSoftHyphens(_ text: String) -> String {
+        text.filter { $0 != softHyphen }
     }
 
     private var iconSize: CGFloat { size * 0.44 }
@@ -823,29 +933,30 @@ private struct RightActionLabel: View {
 
     /// The space of the icon and the text together, at a `scale` of 1.
     var boxAtDefault: [LabelPoint] {
-        let font = KeyboardFonts.uiFont(preference: "system", size: textSize)
-        var width = KeyboardFonts.width(of: action.title, font: font)
-        var height = font.lineHeight
-        if let systemImage = action.systemImage,
-           let icon = UIImage(systemName: systemImage, withConfiguration: UIImage.SymbolConfiguration(pointSize: iconSize, weight: .bold)) {
-            width = max(width, icon.size.width)
-            height += icon.size.height + spacing
-        }
-        return DialLabelFit.shared.box(width: Float(min(width, maxWidth)), height: Float(height))
+        let title = fittedTitle
+        let text = textBox(of: title.lines, textSize: title.textSize)
+        let icon = iconBox
+        return DialLabelFit.shared.box(
+            width: Float(min(max(text.width, icon.width), maxWidth)),
+            height: Float(text.height + icon.height)
+        )
     }
 
     var body: some View {
+        let title = fittedTitle
         VStack(spacing: spacing * scale) {
             if let systemImage = action.systemImage {
                 Image(systemName: systemImage)
                     .font(.system(size: iconSize * scale, weight: .bold))
+                    .accessibilityHidden(true)
             }
 
-            Text(action.title)
-                .font(.system(size: textSize * scale, weight: .bold, design: .rounded))
+            Text(title.lines.joined(separator: "\n"))
+                .font(.system(size: title.textSize * scale, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.45)
-                .lineLimit(2)
+                .minimumScaleFactor(Self.smallestTextScale)
+                .lineLimit(title.lines.count)
+                .accessibilityLabel(plainTitle)
         }
         .foregroundStyle(textColor)
         .shadow(color: .black.opacity(0.22), radius: 1, y: 1)

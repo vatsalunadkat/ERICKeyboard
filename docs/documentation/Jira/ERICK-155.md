@@ -77,10 +77,10 @@ Validation should cover touch and controller typing in both 8-section and 6-sect
 
 ## Acceptance Criteria
 
-- [ ] The first supported Portuguese target is explicitly documented
+- [x] The first supported Portuguese target is explicitly documented
 - [x] Portuguese is selectable without overwriting English or Spanish learned prediction data
 - [x] Portuguese logical typing works in both 8-section and 6-section modes
 - [x] `ã`, `õ`, accented vowels, and `ç` are enterable without regressing the shipped utility mapping
 - [x] Portuguese prediction uses Portuguese dictionary and bigram data
-- [ ] Help or learning surfaces explain the Portuguese-specific character path clearly enough to discover
+- [ ] Help or learning surfaces explain the Portuguese-specific character path clearly enough to discover (the help and the User Guide explain it; nobody tried it with a user yet)
 - [x] Shared tests cover Portuguese profile selection, typing, and prediction isolation

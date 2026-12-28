@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Backlog |
+| **Status** | In Progress |
 | **Type** | Story |
 | **Priority** | Medium |
 | **Story Points** | 13 |
@@ -195,20 +195,20 @@ Later languages should follow the same shared-profile path instead of inventing 
 
 ## Acceptance Criteria
 
-- [ ] A language selector is available in settings on both Android and iOS
-- [ ] English remains the default language
-- [ ] Spanish is available as the first non-English profile
-- [ ] The active keyboard reads the selected language from shared platform storage on both Android and iOS
+- [x] A language selector is available in settings on both Android and iOS
+- [x] English remains the default language
+- [x] Spanish is available as the first non-English profile
+- [x] The active keyboard reads the selected language from shared platform storage on both Android and iOS
 - [x] Spanish logical typing works in both 8-section and 6-section modes
 - [x] Spanish prediction uses Spanish base dictionary data and Spanish default suggestions
 - [x] Learned prediction history is isolated per language and survives language switching
 - [x] `ñ`, accented vowels, `ü`, `¿`, and `¡` are enterable without regressing the shipped 6-section utility wheel mapping
-- [ ] The accent / diacritic path is documented or shown clearly enough that a user can discover it without guessing
-- [ ] Switching languages reloads suggestions and layout data without restarting the app
-- [ ] Existing English behavior does not regress
-- [ ] Quickstart, practice, help, and user-guide content are updated anywhere language-specific examples are exposed
+- [ ] The accent / diacritic path is documented or shown clearly enough that a user can discover it without guessing (the User Guide has a table for each language; nobody tried it with a user yet)
+- [x] Switching languages reloads suggestions and layout data without restarting the app
+- [x] Existing English behavior does not regress
+- [x] Quickstart, practice, help, and user-guide content are updated anywhere language-specific examples are exposed
 - [ ] Shared tests cover per-language profile selection and learned-profile isolation, and manual validation covers touch, controller, and accessibility-sensitive settings after language switching
-- [ ] Adding a future language only requires a new shared profile and its resources, not a platform rewrite
+- [x] Adding a future language only requires a new shared profile and its resources, not a platform rewrite
 
 ---
 

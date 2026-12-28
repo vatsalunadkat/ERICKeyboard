@@ -139,7 +139,7 @@ In the default Logical layout, characters are arranged alphabetically:
 | **Shifted** | UPPERCASE (A–Z) | symbols (! @ # $ % ^ & * ( )) | Single-swipe SW |
 | **Caps Lock** | UPPERCASE (A–Z) | digits (0–9) | Single-swipe NW |
 
-- **Shift** auto-resets after one chord (type one uppercase letter, then returns to normal).
+- **Shift** auto-resets after one chord (type one uppercase letter, then returns to normal). On Android, a new text field also starts without the Shift that you set by hand, and Caps Lock stays.
 - **Auto-Capitalize** shifts automatically after sentence-ending punctuation plus space, after Enter, and at the start of empty text fields, but never in a password. You can turn it off in Settings → Input Mode.
 - **Caps Lock** persists until toggled off with another NW single-swipe.
 - In 6-section mode, Caps Lock is not on the single-swipe wheel; see the Dial Mode section below.
@@ -333,12 +333,14 @@ Your own saved layout. You can create and switch between custom layouts in setti
 
 ## Language Profiles
 
-ERICK currently ships shared keyboard-language profiles for **English**, **Spanish**, **Portuguese**, **French**, **German**, **Italian**, **Norwegian Bokmal**, **Danish**, **Swedish**, and **Finnish**.
+ERICK currently ships shared keyboard-language profiles for **English**, **Spanish**, **Portuguese**, **French**, **German**, **Italian**, **Norwegian Bokmål**, **Danish**, **Swedish**, and **Finnish**.
 
 1. Open the ERICK app or keyboard settings.
 2. Navigate to the **Language** section.
 3. Select the language you want to type with.
 4. The keyboard updates immediately on both Android and iOS.
+
+The names of the actions on the right dial, such as Space and Backspace, are in this language too, also with a custom layout. In German, for example, the dial says "Leerzeichen" and "Rücktaste". A long name has two lines or smaller letters, so that it stays inside its segment.
 
 Current behavior:
 
@@ -348,7 +350,7 @@ Current behavior:
 - In **6-section** mode, extra language characters live in the **Symbols** layer (swipe up-left with the right dial) so the shipped utility wheel stays unchanged.
 - With a built-in layout, every language types each sign of a computer keyboard, with 8 and with 6 sections.
 - **Portuguese** is Brazilian Portuguese: the suggestions use words such as "celular", "trem" and "ônibus".
-- Each language has its own suggestions. In **German**, the nouns in ERICK's own word list are suggested with a capital, for example "Straße"; words that ERICK learned from you show in small letters. In **French** and **Italian**, a suggestion such as "l'" gets no space behind it, so you can type the next word directly, and ERICK completes and learns that word on its own.
+- Each language has its own suggestions. In **German**, the nouns in ERICK's own word list are suggested with a capital, for example "Straße"; words that ERICK learned from you show in small letters, unless you type a capital. In **French** and **Italian**, a suggestion such as "l'" gets no space behind it, so you can type the next word directly, and ERICK completes and learns that word on its own.
 - Learned predictions are stored separately per language, so switching languages does not overwrite your English history.
 - The host app, settings, quickstart, practice lessons, help, and quote-practice UI follow the selected keyboard language on both Android and iOS.
 
@@ -356,7 +358,7 @@ Current behavior:
 
 To open Symbols, swipe up-left with the right dial alone. The key shows `#+=`. Then swipe the left dial and the right dial as the first column says. For a capital letter, swipe Shift (up-right) first. An empty cell means that the language has no special letter there.
 
-| Left, then right | Spanish | Portuguese | French | German | Italian | Norwegian Bokmal | Danish | Swedish | Finnish |
+| Left, then right | Spanish | Portuguese | French | German | Italian | Norwegian Bokmål | Danish | Swedish | Finnish |
 |---|---|---|---|---|---|---|---|---|---|
 | Up-left, up-right |  |  | ç Ç |  |  |  |  |  |  |
 | Up-left, right |  | ú Ú | ü Ü |  |  |  |  |  |  |
@@ -465,8 +467,10 @@ A **suggestion bar** displays up to 3 word suggestions above the dials. Suggesti
 ### Types of Suggestions
 
 1. **Completions** - Words that start with what you have typed so far (e.g., typing "hel" → "hello", "help"). The letters that you typed are regular, and the new letters are **bold**.
-2. **Corrections** - Words that differ from yours in one letter (e.g., typing "helo" → "hello"), or only in one accent (e.g., "manana" → "mañana"). ERICK shows them when there are fewer than three completions. A correction has a line under it. When only small and capital letters change, the word has no mark.
+2. **Corrections** - Words that differ from yours in one letter (e.g., typing "helo" → "hello"), in two swapped letters (e.g., "teh" → "the"), or only in one accent (e.g., "manana" → "mañana"). ERICK shows them when there are fewer than three completions. A correction has a line under it. When only small and capital letters change, the word has no mark. ERICK also learns a word with a typing error, but it goes on offering the correction until you used that word a few times. The same applies to a word that you add yourself.
 3. **Next words** - After a complete word, the words that often follow it (e.g., after "I" → "am", "have", "was"). They have no mark. When ERICK knows no next word, it shows common words of the language, such as "the". At the start of a sentence, it shows words that often start one, such as "Hello", also behind an opening sign such as "¿" or a quote. Some apps do not tell ERICK what is before the cursor. There it always shows the words for the start of a sentence.
+
+**Capitals:** completions and corrections take the capitals that you typed. "Hel" offers "Hello", and "HEL" offers "HELLO". With Caps Lock on, "H" offers "HELLO" too. Next words take the capitals of Shift and Caps Lock: with Shift on, the first letter is a capital, and with Caps Lock on, all letters are. A tap on a next word turns Shift off, as a letter does.
 
 With a screen reader, each suggestion says its type and its word, for example "Correction, their".
 
@@ -551,6 +555,8 @@ The order of the fields does not matter, and ERICK ignores fields that it does n
 2. Choose one of:
    - **Create Blank** - starts with the Logical layout as a template.
    - **Duplicate from Built-In** - clone either Logical or Efficiency as a starting point.
+
+   A copy of Logical has the special letters of the language that you type in, for example `ä`, `ö`, `ü` and `ß` in German. The layout keeps these letters when you change the language later.
 3. **Name your layout** (1–30 characters).
 
 ### Editing a Layout
@@ -596,7 +602,7 @@ The wizard opens with the answers that fit your settings. **Text size** has no a
 
 ### Language
 
-- Switch between English, Spanish, Portuguese, French, German, Italian, Norwegian Bokmal, Danish, Swedish, and Finnish
+- Switch between English, Spanish, Portuguese, French, German, Italian, Norwegian Bokmål, Danish, Swedish, and Finnish
 - Language entries and key settings titles keep the English name in parentheses so you can recover from an accidental language switch
 - Non-English languages currently use logical-first maps with extra characters routed through language-aware logical or symbols slots
 - Learned predictions stay isolated per language
@@ -627,7 +633,7 @@ The wizard opens with the answers that fit your settings. **Text size** has no a
   - **Blur** goes from 0 to 20 and starts at 0. It makes a busy photo calmer.
   - **Remove Image** deletes ERICK's copy of the photo and brings back the normal background.
   - The photo also replaces the black background of the AMOLED Black theme. It does not show in the ERICK app itself.
-- **Font**: System Default, OpenDyslexic, Verdana, Georgia, Atkinson Hyperlegible (iOS only)
+- **Font**: System Default, Verdana, Georgia, OpenDyslexic
 - **Custom Colors**: **Pastel**, with softer colors, or **Create Your Own**, a palette with your own eight colors, one for each direction of the dial. With 6 sections, the editor shows the six colors that the dial uses, with their directions, and the other two stay stored
   - Tap **Edit Colors**, choose a direction, and change its color: on Android with the sliders, on iPhone with the color picker, and on both with a hex color or with R, G and B from 0 to 255. **Save** stores the colors, and Back leaves the old ones.
   - On iPhone, change the colors in the ERICK app: a keyboard cannot type into its own fields. In the keyboard's own settings you choose the palette.
@@ -724,7 +730,7 @@ ERICK includes:
 - **Text and dial sizes** - larger labels, preview, suggestions, and dials, each on its own, and a high emphasis preview
 - **Left-handed mode** - mirrors the joystick layout so the character dial sits under the dominant thumb
 - **Colorblind-safe palettes** - 4 palettes designed for different types of color vision, plus Pastel and a custom palette editor
-- **Dyslexia-friendly fonts** - OpenDyslexic (both platforms), Atkinson Hyperlegible (iOS)
+- **Dyslexia-friendly fonts** - OpenDyslexic (both platforms)
 - **Controller support** - physical game controller input for users who cannot use touchscreens
 - **One-handed typing mode** - lock one dial and type entirely with the other
 - **Haptic feedback** - optional vibration with its own pattern and strength for each type of action, so you can tell them apart by feel
@@ -776,6 +782,10 @@ If you choose a background image, ERICK keeps a small copy of that one photo on 
 ---
 
 ## Troubleshooting
+
+### Another keyboard on the lock screen after a restart (Android)
+
+After you restart your phone, Android shows a system keyboard for your password. This is normal: Android opens the settings of ERICK only after the first unlock. ERICK is back as soon as you unlock the phone.
 
 ### The keyboard does not appear
 

@@ -123,11 +123,7 @@ fun BenefitsOverviewSection(
                 IconButton(onClick = { expanded = !expanded }) {
                     Icon(
                         imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = if (expanded) {
-                            "${erickText(appLanguage, "Collapse")} ${erickText(appLanguage, title)}"
-                        } else {
-                            "${erickText(appLanguage, "Expand")} ${erickText(appLanguage, title)}"
-                        }
+                        contentDescription = expandLabel(appLanguage, erickText(appLanguage, title), expanded)
                     )
                 }
             }

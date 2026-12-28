@@ -3,7 +3,7 @@ import SwiftUI
 import Combine
 import SharedKeyboard
 
-struct KeyboardPreviewItem: Identifiable {
+struct KeyboardPreviewItem: Identifiable, Equatable {
     let id: Int
     let direction: WheelDirection
     let text: String
@@ -86,6 +86,16 @@ class KeyboardViewModel: ObservableObject {
     @Published var previewSize: TextSizePreset = .default_
     @Published var dialSize: DialSizePreset = .default_
     @Published var highEmphasisPreview: Bool = false
+
+    /// `@Published` draws the keyboard again also for an equal value, and a controller sends its values 60 times a second.
+    func update<Value: Equatable>(_ keyPath: ReferenceWritableKeyPath<KeyboardViewModel, Value>, to value: Value) {
+        if self[keyPath: keyPath] != value { self[keyPath: keyPath] = value }
+    }
+
+    func updateControllerSticks(left: (x: Float, y: Float), right: (x: Float, y: Float)) {
+        if leftControllerStickNormalized != left { leftControllerStickNormalized = left }
+        if rightControllerStickNormalized != right { rightControllerStickNormalized = right }
+    }
 
     func applyDisplaySizes(from defaults: UserDefaults) {
         labelSize = TextSizePreset.companion.fromKey(key: defaults.string(forKey: "label_size"))

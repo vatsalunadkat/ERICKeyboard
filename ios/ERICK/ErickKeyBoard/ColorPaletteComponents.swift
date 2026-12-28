@@ -36,7 +36,7 @@ struct ColorPaletteDefinitions {
         .init(name: "Yellow", hex: "#F0E442"),
         .init(name: "Dark Red", hex: "#CC3311"),
         .init(name: "Teal", hex: "#009988"),
-        .init(name: "Pink", hex: "#EE7733"),
+        .init(name: "Dark Orange", hex: "#EE7733"),
         .init(name: "Black", hex: "#000000")
     ]
 
@@ -44,8 +44,8 @@ struct ColorPaletteDefinitions {
         .init(name: "Blue", hex: "#0077BB"),
         .init(name: "Cyan", hex: "#33BBEE"),
         .init(name: "Teal", hex: "#009988"),
-        .init(name: "Yellow", hex: "#EE7733"),
-        .init(name: "Orange", hex: "#CC3311"),
+        .init(name: "Orange", hex: "#EE7733"),
+        .init(name: "Red", hex: "#CC3311"),
         .init(name: "Magenta", hex: "#EE3377"),
         .init(name: "Grey", hex: "#BBBBBB"),
         .init(name: "Black", hex: "#000000")
@@ -139,14 +139,14 @@ struct ColorPaletteDefinitions {
         .init(name: "Yellow", hex: "#F0E442"),
         .init(name: "Dark Red", hex: "#CC3311"),
         .init(name: "Teal", hex: "#009988"),
-        .init(name: "Pink", hex: "#EE7733")
+        .init(name: "Dark Orange", hex: "#EE7733")
     ]
 
     static let protanopia6: [ColorPaletteEntry] = [
         .init(name: "Blue", hex: "#0077BB"),
         .init(name: "Cyan", hex: "#33BBEE"),
-        .init(name: "Yellow", hex: "#EE7733"),
-        .init(name: "Orange", hex: "#CC3311"),
+        .init(name: "Orange", hex: "#EE7733"),
+        .init(name: "Red", hex: "#CC3311"),
         .init(name: "Magenta", hex: "#EE3377"),
         .init(name: "Grey", hex: "#BBBBBB")
     ]

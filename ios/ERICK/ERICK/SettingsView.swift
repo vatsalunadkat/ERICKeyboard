@@ -4,7 +4,6 @@ import SharedKeyboard
 struct SettingsView: View {
     static let appGroupDefaults = UserDefaults(suiteName: "group.com.vatoo.erick") ?? .standard
 
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @StateObject private var backgroundImage = BackgroundImageModel()
 
@@ -43,16 +42,9 @@ struct SettingsView: View {
                 footer: Text(erickText("English keeps the dedicated efficiency layout. The other supported languages currently use language-aware logical maps and symbol overlays.", languageKey: keyboardLanguage) + (layoutType == "custom" && !sixSectionDial ? "" : "\n" + erickText("With 8 sections, the special letters are on the letter dials. With 6 sections, they are in Symbols: swipe up and left with the right dial.", languageKey: keyboardLanguage)))
             ) {
                 Picker(erickText("Language", languageKey: keyboardLanguage), selection: $keyboardLanguage) {
-                    Text(bilingualSettingsLanguageDisplayName(for: "english")).tag("english")
-                    Text(bilingualSettingsLanguageDisplayName(for: "spanish")).tag("spanish")
-                    Text(bilingualSettingsLanguageDisplayName(for: "portuguese")).tag("portuguese")
-                    Text(bilingualSettingsLanguageDisplayName(for: "french")).tag("french")
-                    Text(bilingualSettingsLanguageDisplayName(for: "german")).tag("german")
-                    Text(bilingualSettingsLanguageDisplayName(for: "italian")).tag("italian")
-                    Text(bilingualSettingsLanguageDisplayName(for: "norwegian_bokmal")).tag("norwegian_bokmal")
-                    Text(bilingualSettingsLanguageDisplayName(for: "danish")).tag("danish")
-                    Text(bilingualSettingsLanguageDisplayName(for: "swedish")).tag("swedish")
-                    Text(bilingualSettingsLanguageDisplayName(for: "finnish")).tag("finnish")
+                    ForEach(KeyboardLanguage.entries, id: \.key) { language in
+                        Text(language.displayName).tag(language.key)
+                    }
                 }
             }
 
@@ -316,7 +308,7 @@ struct SettingsView: View {
                 Text(erickText("Predictions stay on-device. Choose a domain pack if you want ERICK to favor a particular vocabulary family.", languageKey: keyboardLanguage))
                     .font(.caption)
                     .foregroundColor(.secondary)
-                predictionDomainOption(key: "general", title: "General", description: "Balanced everyday English suggestions.")
+                predictionDomainOption(key: "general", title: "General", description: "Balanced everyday suggestions.")
                 predictionDomainOption(key: "conversation", title: "Conversation", description: "Favor quick texting and casual chat vocabulary.")
                 predictionDomainOption(key: "productivity", title: "Productivity", description: "Favor work, planning, and follow-up vocabulary.")
                 predictionDomainOption(key: "accessibility", title: "Accessibility", description: "Favor supportive and assistive-communication vocabulary.")
@@ -339,6 +331,7 @@ struct SettingsView: View {
                         Image(systemName: "chevron.right")
                             .font(.caption)
                             .foregroundColor(.secondary)
+                            .accessibilityHidden(true)
                     }
                 }
             }
@@ -346,13 +339,6 @@ struct SettingsView: View {
         .modifier(BackgroundImageUpdates(model: backgroundImage, languageKey: keyboardLanguage))
         .navigationTitle(recoverableEnglishTitle(for: keyboardLanguage, english: "Keyboard Settings"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button(erickText("Back", languageKey: keyboardLanguage)) {
-                    dismiss()
-                }
-            }
-        }
         .onAppear {
             reloadCustomLayouts()
             darkTheme = themeMode == "dark" || themeMode == "amoled"
@@ -458,6 +444,7 @@ private struct SettingsBulletRow: View {
         HStack(alignment: .top, spacing: 10) {
             Text("•")
                 .fontWeight(.bold)
+                .accessibilityHidden(true)
             Text(text)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -518,7 +505,7 @@ private struct AppColorPaletteDefinitions {
         .init(name: "Yellow", hex: "#F0E442"),
         .init(name: "Dark Red", hex: "#CC3311"),
         .init(name: "Teal", hex: "#009988"),
-        .init(name: "Pink", hex: "#EE7733"),
+        .init(name: "Dark Orange", hex: "#EE7733"),
         .init(name: "Black", hex: "#000000")
     ]
 
@@ -526,8 +513,8 @@ private struct AppColorPaletteDefinitions {
         .init(name: "Blue", hex: "#0077BB"),
         .init(name: "Cyan", hex: "#33BBEE"),
         .init(name: "Teal", hex: "#009988"),
-        .init(name: "Yellow", hex: "#EE7733"),
-        .init(name: "Orange", hex: "#CC3311"),
+        .init(name: "Orange", hex: "#EE7733"),
+        .init(name: "Red", hex: "#CC3311"),
         .init(name: "Magenta", hex: "#EE3377"),
         .init(name: "Grey", hex: "#BBBBBB"),
         .init(name: "Black", hex: "#000000")
@@ -689,6 +676,7 @@ struct AppCustomLayoutListView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
+                .accessibilityLabel(erickText("Add", languageKey: keyboardLanguage))
             }
         }
         .onAppear { reloadLayouts() }
@@ -912,37 +900,6 @@ struct AppCustomLayoutEditorView: View {
             }
         }
     }
-}
-
-private func settingsLanguageSelfDisplayName(for keyboardLanguage: String) -> String {
-    switch keyboardLanguage {
-    case "spanish":
-        return "Espanol"
-    case "portuguese":
-        return "Portugues"
-    case "french":
-        return "Francais"
-    case "german":
-        return "Deutsch"
-    case "italian":
-        return "Italiano"
-    case "norwegian_bokmal":
-        return "Norsk Bokmal"
-    case "danish":
-        return "Dansk"
-    case "swedish":
-        return "Svenska"
-    case "finnish":
-        return "Suomi"
-    default:
-        return "English"
-    }
-}
-
-func bilingualSettingsLanguageDisplayName(for keyboardLanguage: String) -> String {
-    let selfName = settingsLanguageSelfDisplayName(for: keyboardLanguage)
-    let englishName = englishLanguageDisplayName(for: keyboardLanguage)
-    return selfName.caseInsensitiveCompare(englishName) == .orderedSame ? englishName : "\(selfName) (\(englishName))"
 }
 
 /// One place of a custom layout. A new character replaces the old one, and the field shows only the one that ERICK keeps.

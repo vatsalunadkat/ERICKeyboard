@@ -62,7 +62,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         // Kotlin global functions are auto-namespaced under a 'Kt' suffix in Swift
 //        stateMachine = // Swift now naturally calls the secondary constructor we wrote
         // Use the Kotlin factory (KeyboardFactory) to create the engine
-        stateMachine = KeyboardFactory.shared.createEngine(delegate: self)
+        stateMachine = KeyboardFactory.shared.createEngine(delegate: WeakKeyboardDelegate(self))
         
         // Read layout preference and apply to the state machine
         applyLayoutPreference()
@@ -146,6 +146,12 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         startControllerBridgePolling()
     }
     
+    /// The run loop keeps each timer until it is invalidated, also when the keyboard was loaded and never shown.
+    deinit {
+        localControllerTimer?.invalidate()
+        controllerBridgeTimer?.invalidate()
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         isKeyboardVisible = false
@@ -211,8 +217,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
             self.localControllerTimer = nil
             self.prevLocalLeftActive = false
             self.prevLocalRightActive = false
-            self.viewModel.leftControllerStickNormalized = (0, 0)
-            self.viewModel.rightControllerStickNormalized = (0, 0)
+            self.viewModel.updateControllerSticks(left: (0, 0), right: (0, 0))
             self.cancelControllerSticks()
         }
     }
@@ -247,8 +252,10 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         }
     }
 
+    /// Only for the visible keyboard: a controller can also connect while iOS keeps a hidden one in memory.
     private func startLocalControllerPolling() {
         localControllerTimer?.invalidate()
+        guard isKeyboardVisible else { return }
         localControllerTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
             self?.pollLocalController()
         }
@@ -263,10 +270,10 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         let rx = extended.rightThumbstick.xAxis.value
         let ry = extended.rightThumbstick.yAxis.value
 
-        let leftNorm = normalizedControllerStick(x: lx, y: ly)
-        let rightNorm = normalizedControllerStick(x: rx, y: ry)
-        viewModel.leftControllerStickNormalized = leftNorm
-        viewModel.rightControllerStickNormalized = rightNorm
+        viewModel.updateControllerSticks(
+            left: normalizedControllerStick(x: lx, y: ly),
+            right: normalizedControllerStick(x: rx, y: ry)
+        )
 
         dispatchControllerInput(leftX: lx, leftY: ly, rightX: rx, rightY: ry)
 
@@ -420,8 +427,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         let isStale = ts.map { now - $0 >= Self.controllerBridgeStaleInterval } ?? true
         if isStale {
             if prevBridgeLeftActive || prevBridgeRightActive {
-                viewModel.leftControllerStickNormalized = (0, 0)
-                viewModel.rightControllerStickNormalized = (0, 0)
+                viewModel.updateControllerSticks(left: (0, 0), right: (0, 0))
                 cancelControllerSticks()
             }
             prevBridgeLeftActive = false
@@ -439,8 +445,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         let leftActive = abs(lnx) > 0.01 || abs(lny) > 0.01
         let rightActive = abs(rnx) > 0.01 || abs(rny) > 0.01
 
-        viewModel.leftControllerStickNormalized = (lnx, lny)
-        viewModel.rightControllerStickNormalized = (rnx, rny)
+        viewModel.updateControllerSticks(left: (lnx, lny), right: (rnx, rny))
 
         // Route through the KMP state machine's dedicated controller handler
         // Note: bridge values are already dead-zone-filtered and normalized [0..1]
@@ -810,7 +815,7 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
 
     private func dismissBlockPrompt() {
         blockedMessageToken = UUID()
-        viewModel.blockPrompt = nil
+        viewModel.update(\.blockPrompt, to: nil)
     }
 
     private static let appGroupDefaults = UserDefaults(suiteName: "group.com.vatoo.erick") ?? .standard
@@ -1172,17 +1177,17 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
         let mode = wheelMode(for: stateMachine.currentMode)
         let letterDirection = wheelDirection(for: stateMachine.letterDirection)
         let actionDirection = wheelDirection(for: stateMachine.actionDirection)
-        viewModel.previewText = stateMachine.getPreviewText()
-        viewModel.leftDirection = viewModel.isLeftHanded ? actionDirection : letterDirection
-        viewModel.rightDirection = viewModel.isLeftHanded ? letterDirection : actionDirection
+        viewModel.update(\.previewText, to: stateMachine.getPreviewText())
+        viewModel.update(\.leftDirection, to: viewModel.isLeftHanded ? actionDirection : letterDirection)
+        viewModel.update(\.rightDirection, to: viewModel.isLeftHanded ? letterDirection : actionDirection)
         refreshGamerWheel(isOpen: mode == .gamer)
-        viewModel.keyboardMode = mode
-        viewModel.colorPaletteKey = currentColorPaletteKey
-        viewModel.bothDialsAtHome = stateMachine.areBothDialsAtHome()
+        viewModel.update(\.keyboardMode, to: mode)
+        viewModel.update(\.colorPaletteKey, to: currentColorPaletteKey)
+        viewModel.update(\.bothDialsAtHome, to: stateMachine.areBothDialsAtHome())
         if !viewModel.bothDialsAtHome || mode.isPanel {
             dismissBlockPrompt()
         }
-        viewModel.suggestionContextLabel = suggestionContextLabel(for: viewModel.suggestions)
+        viewModel.update(\.suggestionContextLabel, to: suggestionContextLabel(for: viewModel.suggestions))
         updatePreviewState(mode: mode, letterDirection: letterDirection, actionDirection: actionDirection)
     }
 
@@ -1207,18 +1212,18 @@ class KeyboardViewController: UIInputViewController, KeyboardActionDelegate, UIG
     private func updatePreviewState(mode: WheelMode, letterDirection: WheelDirection, actionDirection: WheelDirection) {
         if viewModel.bothDialsAtHome {
             // Also with a locked group: the suggestions keep their place until a dial moves
-            viewModel.previewItems = []
-            viewModel.highlightedPreviewIndex = nil
+            viewModel.update(\.previewItems, to: [])
+            viewModel.update(\.highlightedPreviewIndex, to: nil)
         } else if letterDirection != .none {
             // Left-dial hold, or a locked group: show characters for that group
             let items = previewItems(for: letterDirection, mode: mode)
-            viewModel.previewItems = items
+            viewModel.update(\.previewItems, to: items)
             let activeDirection = wheelDirection(for: stateMachine.activeCharacterDirection)
-            viewModel.highlightedPreviewIndex = items.firstIndex(where: { $0.direction == activeDirection })
+            viewModel.update(\.highlightedPreviewIndex, to: items.firstIndex(where: { $0.direction == activeDirection }))
         } else {
             // Right-dial-only hold: show character at this position across all left-dial groups
-            viewModel.previewItems = rightDialPreviewItems(for: actionDirection, mode: mode)
-            viewModel.highlightedPreviewIndex = nil
+            viewModel.update(\.previewItems, to: rightDialPreviewItems(for: actionDirection, mode: mode))
+            viewModel.update(\.highlightedPreviewIndex, to: nil)
         }
     }
 

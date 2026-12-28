@@ -94,7 +94,7 @@ Both Android and iOS should exhibit identical timing behavior since the logic li
 - [x] Default is ON for new installs
 - [x] Works in both 8-section and 6-section modes
 - [x] Works with all three input modes (Quick Type, Steady Type, One-Handed)
-- [ ] Works identically on Android and iOS
+- [ ] Works identically on Android and iOS (the rule is shared code with tests; two Space swipes in 300 ms are too fast for the automated swipes on the iPhone simulator, so this needs an iPhone)
 - [x] Does not interfere with accelerating backspace or other timing-sensitive features
 
 ---
@@ -107,7 +107,7 @@ Both Android and iOS should exhibit identical timing behavior since the logic li
 - The feature is off in password, email and web address fields, where it could change a password without the user seeing it.
 - Each platform makes the change in one call, `KeyboardActionDelegate.replaceTextBeforeCursor`.
 - `double_space_period` has no stored value for people who update, so the feature is on for them too.
-- Checked by hand on an Android emulator (API 36), in a contact form and in Chrome. The iOS app builds. The box still open above waits for a check by hand on iOS.
+- Checked by hand on an Android emulator (API 36), in a contact form and in Chrome. No real phone was used yet.
 
 ---
 

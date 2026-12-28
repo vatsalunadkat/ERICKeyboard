@@ -36,12 +36,14 @@ import kotlinx.coroutines.flow.onEach
 import android.content.Intent
 import android.media.AudioManager
 import android.os.Build
+import android.os.SystemClock
 import android.os.Vibrator
 import android.widget.ImageButton
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
@@ -140,6 +142,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     private var autoCapitalizationApplied: Boolean = true
     private var doubleSpacePeriodPreference: Boolean = true
     private var gamerMode: Boolean = false
+    private lateinit var fieldStarts: FieldStarts
     private val controllerButtonPresses = ControllerButtonPresses()
     private val vibrator: Vibrator by lazy { phoneVibrator() }
     private val audioManager: AudioManager by lazy {
@@ -149,6 +152,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
     override fun onCreate() {
         super.onCreate()
+        fieldStarts = FieldStarts(resources.configuration.orientation)
         // When the IME is created, initialize the state machine and pass this as the delegate
         stateMachine = KeyboardStateMachine(this, serviceScope)
         stateMachine.setControllerDeadZone(controllerDeadZone)
@@ -157,11 +161,14 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
         // Listen for layout preference changes and switch layouts in real-time (uses the same PreferencesManager as SettingsScreen)
         preferencesManager = PreferencesManager(this)
         recentEmojisProvider = RecentEmojisProviderImpl(preferencesManager, serviceScope)
-        customLayoutManager = CustomLayoutManager(preferencesManager.createCustomLayoutStorage())
+        val customLayoutStorage = preferencesManager.createCustomLayoutStorage()
+        customLayoutManager = CustomLayoutManager(customLayoutStorage)
         customLayoutManager.loadAll()
 
-        // Combine layout type and custom layout ID so we can apply both together
-        preferencesManager.layoutType.combine(preferencesManager.customLayoutId) { layout, customId ->
+        // Combine layout type and custom layout ID so we can apply both together, also after an edit or a deletion
+        combine(
+            preferencesManager.layoutType, preferencesManager.customLayoutId, customLayoutStorage.changes
+        ) { layout, customId, _ ->
             Pair(layout, customId)
         }.onEach { (layout, customId) ->
             val layoutType = layoutTypeFor(layout)
@@ -308,18 +315,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
         preferencesManager.keyboardLanguage.onEach { languageKey ->
             currentLanguageKey = languageKey
-            val keyboardLanguage = when (languageKey) {
-                PreferencesManager.LANGUAGE_SPANISH -> KeyboardLanguage.SPANISH
-                PreferencesManager.LANGUAGE_PORTUGUESE -> KeyboardLanguage.PORTUGUESE
-                PreferencesManager.LANGUAGE_FRENCH -> KeyboardLanguage.FRENCH
-                PreferencesManager.LANGUAGE_GERMAN -> KeyboardLanguage.GERMAN
-                PreferencesManager.LANGUAGE_ITALIAN -> KeyboardLanguage.ITALIAN
-                PreferencesManager.LANGUAGE_NORWEGIAN_BOKMAL -> KeyboardLanguage.NORWEGIAN_BOKMAL
-                PreferencesManager.LANGUAGE_DANISH -> KeyboardLanguage.DANISH
-                PreferencesManager.LANGUAGE_SWEDISH -> KeyboardLanguage.SWEDISH
-                PreferencesManager.LANGUAGE_FINNISH -> KeyboardLanguage.FINNISH
-                else -> KeyboardLanguage.ENGLISH
-            }
+            val keyboardLanguage = languageKey.toKeyboardLanguage()
             stateMachine.setKeyboardLanguage(keyboardLanguage)
             if (::leftJoystick.isInitialized) leftJoystick.keyboardLanguage = keyboardLanguage
             if (::rightJoystick.isInitialized) rightJoystick.keyboardLanguage = keyboardLanguage
@@ -1086,7 +1082,10 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             showBlockPrompt()
             return
         }
-        val showSuggestions = stateMachine.areBothDialsAtHome() && pendingSuggestions.isNotEmpty()
+        // A locked group keeps its preview, also when an app reports its text late, for example after a rotation
+        val showSuggestions = stateMachine.areBothDialsAtHome() &&
+            stateMachine.letterDirection == Direction.NONE &&
+            pendingSuggestions.isNotEmpty()
         if (showSuggestions) {
             previewCapsule.visibility = View.GONE
             suggestionBar.visibility = View.VISIBLE
@@ -1347,14 +1346,16 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
     }
 
     /** ERICK learns nothing in a password, or in a field that asks for that, such as one in a private browser tab. */
-    private fun applyPrivateField(restarting: Boolean) {
+    private fun applyPrivateField(isSameField: Boolean, restarting: Boolean) {
         val inputType = currentInputEditorInfo?.inputType ?: 0
         val imeOptions = currentInputEditorInfo?.imeOptions ?: 0
         val wasPrivate = stateMachine.isPrivateField
-        val hasText = restarting && wasPrivate && fieldMayHaveText()
-        isPasswordField = isPasswordType(inputType) || staysProtected(isPasswordField, restarting, hasText)
+        // After a rotation, a start without an editor can come before the field, and it knows nothing about the text
+        val isStartWithoutEditor = !restarting && inputType == InputType.TYPE_NULL
+        val hasText = isSameField && wasPrivate && (isStartWithoutEditor || fieldMayHaveText())
+        isPasswordField = isPasswordType(inputType) || staysProtected(isPasswordField, isSameField, hasText)
         stateMachine.setPrivateField(
-            isPrivateType(inputType, imeOptions) || staysProtected(wasPrivate, restarting, hasText)
+            isPrivateType(inputType, imeOptions) || staysProtected(wasPrivate, isSameField, hasText)
         )
     }
 
@@ -1387,13 +1388,31 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
             ((inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT &&
                 (inputType and InputType.TYPE_MASK_VARIATION) in ADDRESS_VARIATIONS)
 
+    /** Call it once for each start of a field. */
+    private fun isNewField(restarting: Boolean): Boolean {
+        val info = currentInputEditorInfo
+        return fieldStarts.isNewField(
+            packageName = info?.packageName,
+            fieldId = info?.fieldId ?: 0,
+            hasEditor = info != null && info.inputType != InputType.TYPE_NULL,
+            restarting = restarting,
+            nowMs = SystemClock.elapsedRealtime(),
+        )
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        fieldStarts.onOrientation(newConfig.orientation, SystemClock.elapsedRealtime())
+        super.onConfigurationChanged(newConfig)
+    }
+
     // --- Prevent fullscreen extract mode (four-layer firewall — keep as-is) ---
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         attribute?.let { it.imeOptions = it.imeOptions or EditorInfo.IME_FLAG_NO_EXTRACT_UI }
         super.onStartInput(attribute, restarting)
         if (::stateMachine.isInitialized) {
-            applyPrivateField(restarting)
-            if (restarting) stateMachine.refreshCurrentWord() else stateMachine.startNewField()
+            val isNewField = isNewField(restarting)
+            applyPrivateField(isSameField = !isNewField, restarting)
+            if (isNewField) stateMachine.startNewField() else stateMachine.refreshCurrentWord()
             applyAutoCapitalization()
             applyDoubleSpacePeriod()
             stateMachine.refreshAutoCapitalization()

@@ -106,6 +106,10 @@ class WordPredictionEngine {
 
     private fun isInWordList(lower: String): Boolean = findNode(lower)?.isInWordList == true
 
+    /** ERICK also learns a typo, so a word that is not in the word list counts only after some uses. A tap is two. */
+    private fun isKnownWord(lower: String): Boolean =
+        isInWordList(lower) || (learned.wordCounts[lower] ?: 0) >= USES_OF_A_KNOWN_WORD
+
     private fun findNode(lower: String): TrieNode? {
         var node = root
         for (ch in lower) {
@@ -193,56 +197,96 @@ class WordPredictionEngine {
     // ── Autocorrect / spelling correction ──
 
     /**
-     * Returns up to [limit] spelling corrections for [word] using
-     * Levenshtein edit distance (max distance = [maxDistance]).
+     * Returns up to [limit] spelling corrections for [word] with at most [maxDistance] mistakes: a letter that is
+     * missing, extra or wrong, or two letters next to each other that are swapped (edit distance).
      * Only returns corrections that are different from the input word.
      */
     fun getCorrections(word: String, limit: Int = 3, maxDistance: Int = 2, previousWord: String = ""): List<String> {
         if (word.isBlank()) return emptyList()
         val lower = word.lowercase().trim()
-
-        // If the word is already correct, no corrections needed. A blocked word may be a learned typo.
-        if (contains(lower) && !isBlocked(lower)) return emptyList()
-
-        val candidates = mutableListOf<Pair<String, Int>>() // word -> frequency
-        collectCorrectionCandidates(root, StringBuilder(), lower, maxDistance, candidates)
-
-        return candidates
-            .sortedWith(
-                compareBy<Pair<String, Int>> { editDistance(it.first, lower) }
-                    .thenByDescending { scoreWordCandidate(it.first, it.second, exactMatch = false) }
-                    .thenBy { it.first.length }
-                    .thenBy { it.first }
-            )
-            .map { it.first }
-            .filter { it != lower }
-            .take(limit)
-            .map { displayForm(it, previousWord) }
+        return rankedCorrections(lower, maxDistance).take(limit).map { displayForm(it, previousWord) }
     }
 
+    /** All corrections of [lower] that are [possible] in their place. A word that is not must not change the order. */
+    private fun rankedCorrections(
+        lower: String,
+        maxDistance: Int,
+        possible: (String) -> Boolean = { true }
+    ): List<String> {
+        // If the word is already correct, no corrections needed. A blocked word may be a learned typo.
+        if (isKnownWord(lower) && !isBlocked(lower)) return emptyList()
+
+        val candidates = mutableListOf<CorrectionCandidate>()
+        collectCorrectionCandidates(root, StringBuilder(), lower, IntArray(lower.length + 1) { it }, null, maxDistance, candidates)
+
+        val ranked = candidates.filter { it.word != lower && possible(it.word) }.sortedWith(
+            compareBy<CorrectionCandidate> { it.distance }
+                .thenByDescending { scoreWordCandidate(it.word, it.frequency, exactMatch = false) }
+                .thenBy { it.word.length }
+                .thenBy { it.word }
+        )
+        return ranked.groupBy { it.distance }.values
+            .flatMap(::withOneLearnedWordInFront)
+            .map { it.word }
+    }
+
+    /**
+     * A learned word has a high score, but it can be a typo itself. So the best real word comes first, and only one
+     * learned word comes before the other real words: "the" keeps its place, and so does a name that the user added.
+     */
+    private fun withOneLearnedWordInFront(ranked: List<CorrectionCandidate>): List<CorrectionCandidate> {
+        val (realWords, learnedWords) = ranked.partition { isKnownWord(it.word) }
+        return realWords.take(1) + learnedWords.take(1) + realWords.drop(1) + learnedWords.drop(1)
+    }
+
+    private class CorrectionCandidate(val word: String, val frequency: Int, val distance: Int)
+
+    /**
+     * [distances] is the last row of the edit distance table: the distance from [current] to each start of [target].
+     * [earlier] is the row before it, without the last letter of [current].
+     * A longer word has at least the smallest distance of the last row, so the search can stop where that is too many.
+     * A swap does not change this: it adds one to the row before, and no row is more than one above the row before it.
+     */
     private fun collectCorrectionCandidates(
         node: TrieNode,
         current: StringBuilder,
         target: String,
+        distances: IntArray,
+        earlier: IntArray?,
         maxDistance: Int,
-        results: MutableList<Pair<String, Int>>
+        results: MutableList<CorrectionCandidate>
     ) {
-        if (node.isWord) {
-            val dist = editDistance(current.toString(), target)
-            if (dist <= maxDistance && !isBlocked(current.toString())) {
-                results.add(current.toString() to node.frequency)
-            }
+        if (node.isWord && distances.last() <= maxDistance && !isBlocked(current.toString())) {
+            results.add(CorrectionCandidate(current.toString(), node.frequency, distances.last()))
         }
 
-        // Prune: if the current path is already too far from the target, stop
-        val minPossibleDist = minEditDistanceBound(current.toString(), target)
-        if (minPossibleDist > maxDistance) return
+        if (distances.min() > maxDistance) return
 
+        val lastLetter = current.lastOrNull()
         for ((ch, child) in node.children) {
             current.append(ch)
-            collectCorrectionCandidates(child, current, target, maxDistance, results)
+            val next = nextDistances(distances, ch, target)
+            if (earlier != null) allowSwap(next, earlier, lastLetter, ch, target)
+            collectCorrectionCandidates(child, current, target, next, distances, maxDistance, results)
             current.deleteAt(current.length - 1)
         }
+    }
+
+    /** Where [target] has [lastLetter] and [letter] in the other order, both together are one mistake. */
+    private fun allowSwap(next: IntArray, earlier: IntArray, lastLetter: Char?, letter: Char, target: String) {
+        for (i in 1..target.lastIndex) {
+            if (target[i - 1] == letter && target[i] == lastLetter) next[i + 1] = minOf(next[i + 1], earlier[i - 1] + 1)
+        }
+    }
+
+    private fun nextDistances(previous: IntArray, letter: Char, target: String): IntArray {
+        val next = IntArray(previous.size)
+        next[0] = previous[0] + 1
+        for (i in target.indices) {
+            val replaced = previous[i] + if (target[i] == letter) 0 else 1
+            next[i + 1] = minOf(replaced, previous[i + 1] + 1, next[i] + 1)
+        }
+        return next
     }
 
     // ── Suggestion API (unified completions + corrections + next-word) ──
@@ -265,7 +309,7 @@ class WordPredictionEngine {
             val completionSet = completions.toSet()
             val elision = elisionBefore(lower)
             val correctionsAfterElision = if (elision.isEmpty() || contains(lower)) emptyList()
-            else joinToElision(lower, getCorrections(lower.removePrefix(elision), limit, maxDistance = 1))
+            else joinToElision(lower, rankedCorrections(lower.removePrefix(elision), maxDistance = 1, ::canFollowElision).map(::displayForm))
             val corrections = (getCorrections(lower, limit, maxDistance = 1, previousWord) + correctionsAfterElision)
                 .distinct()
                 .filter { it !in completionSet && it != lower }
@@ -344,52 +388,11 @@ class WordPredictionEngine {
         return exactBoost + userBoost + domainBoost + (learnedFrequency * 1_000) + baseFrequency
     }
 
-    // ── Edit distance utilities ──
-
-    private fun editDistance(a: String, b: String): Int {
-        val m = a.length
-        val n = b.length
-        // Use single-row DP for space efficiency
-        var prev = IntArray(n + 1) { it }
-        var curr = IntArray(n + 1)
-
-        for (i in 1..m) {
-            curr[0] = i
-            for (j in 1..n) {
-                val cost = if (a[i - 1] == b[j - 1]) 0 else 1
-                curr[j] = minOf(
-                    prev[j] + 1,      // deletion
-                    curr[j - 1] + 1,  // insertion
-                    prev[j - 1] + cost // substitution
-                )
-            }
-            val temp = prev
-            prev = curr
-            curr = temp
-        }
-        return prev[n]
-    }
-
-    /**
-     * Lower bound on edit distance between a partial prefix and
-     * any completion of that prefix vs the target.
-     * Used for pruning the trie search.
-     */
-    private fun minEditDistanceBound(prefix: String, target: String): Int {
-        val m = prefix.length
-        val n = target.length
-
-        // If prefix is longer than target + maxDistance, prune
-        if (m > n + 2) return m - n
-
-        // Compute edit distance between prefix and target[0..m] truncated
-        val truncTarget = if (m <= n) target.substring(0, m) else target
-        return editDistance(prefix, truncTarget)
-    }
-
     // ── Built-in dictionary ──
 
     companion object {
+        private const val USES_OF_A_KNOWN_WORD = 3
+
         // An "h" is silent in these words. French also has "l'y" and "d'y".
         private const val STARTS_AFTER_ELISION = "aàâäeéèêëiîïíoôöóuùûühyœæ"
 

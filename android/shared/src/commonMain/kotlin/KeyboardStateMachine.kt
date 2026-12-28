@@ -50,6 +50,8 @@ class KeyboardStateMachine(
 
     // What the platform shows now
     private var shownSuggestions: List<Suggestion> = emptyList()
+    // The words on the bar, before they get their capitals
+    private var suggestedWords: List<String> = emptyList()
     /** The texts of the current suggestions. The platform gets them with their types in onSuggestionsUpdated. */
     val currentSuggestions: List<String> get() = shownSuggestions.map { it.text }
 
@@ -70,6 +72,7 @@ class KeyboardStateMachine(
             if (field != value) {
                 field = value
                 delegate.onModeChanged(value)
+                updateCapitals()
             }
         }
     private var autoCapitalizationEnabled = true
@@ -86,9 +89,15 @@ class KeyboardStateMachine(
         private set
     var activeCustomLayout: CustomLayout? = null
     private var isChordExecuted = false
+    // One-Handed: the group that already typed its letter, until the letter dial leaves it
+    private var typedGroup = Direction.NONE
 
     // Symbols mode: remembers the mode before entering symbols
     private var preSymbolsMode = KeyboardMode.NORMAL
+        set(value) {
+            field = value
+            updateCapitals()
+        }
     private var hadAutoShiftBeforeSymbols = false
 
     // The mode of the dials before a panel (the emoji panel, the number pad or the wheel) took their place
@@ -221,8 +230,13 @@ class KeyboardStateMachine(
         if (!isAnyStickOutOfCenter) sticksWaitForCenter = false
         if (!isListening) return cancelSticks()
         if (sticksWaitForCenter) return
-        processControllerStick(left, isLeft = true)
-        processControllerStick(right, isLeft = false)
+        // One report can move both sticks. The action stick goes first when it comes back: with the group of a letter stick
+        // that comes back too it types the letter, and it takes no group from one that only goes out now.
+        val action = if (leftHandedMode) left else right
+        val letter = if (leftHandedMode) right else left
+        if (!action.isActive) processControllerStick(action, isLeft = leftHandedMode)
+        processControllerStick(letter, isLeft = !leftHandedMode)
+        if (action.isActive) processControllerStick(action, isLeft = leftHandedMode)
     }
 
     /**
@@ -477,6 +491,7 @@ class KeyboardStateMachine(
         inputMode = mode
         lockedLeftDir = Direction.NONE
         isChordExecuted = false
+        typedGroup = Direction.NONE
     }
 
     fun setPredictionDomain(domain: PredictionDomain) {
@@ -544,7 +559,7 @@ class KeyboardStateMachine(
         val word = readCurrentWord() ?: return
         if (word == wordBuffer.toString().ifEmpty { acceptedWord }) {
             // An Enter that reaches the text late, or an app that empties the field, starts a sentence
-            if (word.isEmpty() && isNextWordMode && nextWords() != shownSuggestions) updateSuggestions()
+            if (word.isEmpty() && isNextWordMode && predictNextWords() != suggestedWords) updateSuggestions()
             return
         }
 
@@ -556,8 +571,26 @@ class KeyboardStateMachine(
         }
     }
 
-    /** The platform calls this when another field starts, after [setPrivateField]: no word goes from one field to the next. */
-    fun startNewField() = startAtAnotherWord()
+    /**
+     * The platform calls this when another field starts, after [setPrivateField] and before [refreshAutoCapitalization]:
+     * no word and no Shift of the user goes from one field to the next. Caps Lock and Symbols stay.
+     */
+    fun startNewField() {
+        startAtAnotherWord()
+        endShiftOfTheUser()
+    }
+
+    /** Also forgets that the user turned an automatic Shift off. */
+    private fun endShiftOfTheUser() {
+        autoShiftSuppressedContext = null
+        if (dialMode == KeyboardMode.SHIFTED && !autoShiftActive) dialMode = KeyboardMode.NORMAL
+        if (dialMode == KeyboardMode.SYMBOLS_SHIFTED) dialMode = KeyboardMode.SYMBOLS
+        if (preSymbolsMode != KeyboardMode.CAPS_LOCKED) {
+            // Back from Symbols, the text of the new field decides
+            preSymbolsMode = KeyboardMode.NORMAL
+            hadAutoShiftBeforeSymbols = true
+        }
+    }
 
     /**
      * The word buffer is from another field, so the next accepted suggestion deletes nothing and makes no pair.
@@ -758,6 +791,7 @@ class KeyboardStateMachine(
 
     private fun handleAssistedRelease(isLeft: Boolean, leftDir: Direction, rightDir: Direction, wasBackspaceHold: Boolean) {
         if (isLeft) {
+            if (leftDir == typedGroup) return
             // Lock the left direction for use with the right dial
             lockedLeftDir = leftDir
             // If right is also active, fire the chord immediately
@@ -771,6 +805,7 @@ class KeyboardStateMachine(
                 // Both active: fire chord (normal behavior)
                 fireChord(leftDir, rightDir)
                 lockedLeftDir = Direction.NONE
+                typedGroup = leftDir
             } else if (lockedLeftDir != Direction.NONE && leftDir == Direction.NONE && !isChordExecuted && !wasBackspaceHold) {
                 // Left is released but locked: fire chord with locked+right
                 fireChord(lockedLeftDir, rightDir)
@@ -807,6 +842,7 @@ class KeyboardStateMachine(
         rightActiveDir = resolvedRightDir
         leftActiveSource = resolvedLeftSource
         rightActiveSource = resolvedRightSource
+        if (leftActiveDir != typedGroup) typedGroup = Direction.NONE
     }
 
     private fun resolveEffectiveDirection(
@@ -845,6 +881,7 @@ class KeyboardStateMachine(
         rightControllerDir = Direction.NONE
         lockedLeftDir = Direction.NONE
         isChordExecuted = false
+        typedGroup = Direction.NONE
         cancelBackspaceRepeat(syncWordBufferFromEditor = false)
     }
 
@@ -1166,7 +1203,7 @@ class KeyboardStateMachine(
 
     private fun suppressSuggestions() {
         isNextWordMode = false
-        showSuggestions(emptyList())
+        showWords(emptyList())
     }
 
     private fun updateSuggestions() {
@@ -1182,21 +1219,60 @@ class KeyboardStateMachine(
         if (prefix.isNotEmpty() && !isApostropheAlone(prefix)) {
             // Currently typing a word — show completions/corrections
             isNextWordMode = false
-            val words = predictor.getSuggestions(prefix, limit = 3, previousWord = lastCompletedWord)
-            showSuggestions(words.map { suggestionFor(typed = prefix, text = it) })
+            showWords(predictor.getSuggestions(prefix, limit = 3, previousWord = lastCompletedWord))
         } else {
             // Buffer is empty — show next-word predictions, common words or defaults
-            isNextWordMode = true
-            showSuggestions(nextWords())
+            showNextWords(predictNextWords())
         }
     }
 
-    private fun nextWords(
+    private fun predictNextWords(
         previousWord: String = lastCompletedWord,
         isSentenceStart: Boolean = isAtSentenceStart()
-    ): List<Suggestion> =
-        predictor.getNextWordSuggestions(previousWord, limit = 3, isSentenceStart = isSentenceStart)
-            .map { Suggestion(it, SuggestionType.NEXT_WORD) }
+    ): List<String> = predictor.getNextWordSuggestions(previousWord, limit = 3, isSentenceStart = isSentenceStart)
+
+    private fun showNextWords(words: List<String>) {
+        isNextWordMode = true
+        showWords(words)
+    }
+
+    private fun showWords(words: List<String>) {
+        suggestedWords = words
+        showSuggestions(words.map(::withCapitals))
+    }
+
+    private fun updateCapitals() {
+        val suggestions = suggestedWords.map(::withCapitals)
+        if (suggestions != shownSuggestions) showSuggestions(suggestions)
+    }
+
+    /** The mode of the letters: Symbols keep the one from before them. */
+    private val letterMode: KeyboardMode
+        get() = when (dialMode) {
+            KeyboardMode.SYMBOLS, KeyboardMode.SYMBOLS_SHIFTED -> preSymbolsMode
+            else -> dialMode
+        }
+
+    /** A next word gets the capitals that the user would type now, another word those of the typed letters. */
+    private fun withCapitals(word: String): Suggestion {
+        val isCapsLocked = letterMode == KeyboardMode.CAPS_LOCKED
+        if (!isNextWordMode) {
+            val typed = wordBuffer.toString()
+            return suggestionFor(typed, text = withCapitalsOf(typed, word, isCapsLocked))
+        }
+        val text = when {
+            isCapsLocked -> inCapitals(word)
+            letterMode == KeyboardMode.SHIFTED -> withFirstCapital(word)
+            else -> word
+        }
+        return Suggestion(text, SuggestionType.NEXT_WORD)
+    }
+
+    private fun useUpShift() {
+        if (letterMode != KeyboardMode.SHIFTED) return
+        if (dialMode == KeyboardMode.SHIFTED) dialMode = KeyboardMode.NORMAL else preSymbolsMode = KeyboardMode.NORMAL
+        autoShiftActive = false
+    }
 
     /** Also behind an opening sign, such as "¿". Without an answer of the platform the place is not known: true. */
     private fun isAtSentenceStart(): Boolean = shouldAutoCapitalize(
@@ -1235,6 +1311,8 @@ class KeyboardStateMachine(
         textBeforeCursor: String = "",
         textAfterCursor: String = ""
     ): SuggestionAcceptance {
+        // A next word uses up a Shift, as a letter does
+        if (isNextWordMode) useUpShift()
         val isWordBeforeCursor = textBeforeCursor.endsWith(wordBuffer)
         val charsToDelete = if (isWordBeforeCursor && !isApostropheAlone(wordBuffer)) wordBuffer.length else 0
         val leadingText = if (charsToDelete == 0 && shouldPrependSpaceBeforeSuggestion(textBeforeCursor)) " " else ""
@@ -1261,9 +1339,8 @@ class KeyboardStateMachine(
         if (isPrivateField) {
             suppressSuggestions()
         } else {
-            isNextWordMode = true
             // The text of the platform does not have the word yet
-            showSuggestions(nextWords(normalizeWord(word), isSentenceStart = false))
+            showNextWords(predictNextWords(normalizeWord(word), isSentenceStart = false))
         }
         updateAutoCapitalizationFromContext(newTextBeforeCursor, allowTerminalPunctuation = false)
         return SuggestionAcceptance(

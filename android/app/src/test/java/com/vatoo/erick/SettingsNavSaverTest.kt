@@ -3,6 +3,7 @@ package com.vatoo.erick
 import androidx.compose.runtime.saveable.SaverScope
 import com.vatoo.erick.shared.CustomLayoutManager
 import com.vatoo.erick.shared.CustomLayoutStorage
+import com.vatoo.erick.shared.KeyboardLanguage
 import com.vatoo.erick.shared.Direction
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -23,7 +24,7 @@ class SettingsNavSaverTest {
 
     @Test
     fun theLayoutEditorStaysOpenWithItsEdits() {
-        val layout = CustomLayoutManager(NoStorage).createBlank("Mine")
+        val layout = CustomLayoutManager(NoStorage).createBlank("Mine", language = KeyboardLanguage.ENGLISH)
         // Edits that ERICK does not save yet: an empty place, a space, an emoji and a double character
         val edited = layout.copy(
             name = " \"Mine\" ",
