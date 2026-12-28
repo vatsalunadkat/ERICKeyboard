@@ -50,6 +50,8 @@ class KeyboardStateMachine(
 
     // What the platform shows now
     private var shownSuggestions: List<Suggestion> = emptyList()
+    // The words on the bar, before they get their capitals
+    private var suggestedWords: List<String> = emptyList()
     /** The texts of the current suggestions. The platform gets them with their types in onSuggestionsUpdated. */
     val currentSuggestions: List<String> get() = shownSuggestions.map { it.text }
 
@@ -70,6 +72,7 @@ class KeyboardStateMachine(
             if (field != value) {
                 field = value
                 delegate.onModeChanged(value)
+                updateCapitals()
             }
         }
     private var autoCapitalizationEnabled = true
@@ -91,6 +94,10 @@ class KeyboardStateMachine(
 
     // Symbols mode: remembers the mode before entering symbols
     private var preSymbolsMode = KeyboardMode.NORMAL
+        set(value) {
+            field = value
+            updateCapitals()
+        }
     private var hadAutoShiftBeforeSymbols = false
 
     // The mode of the dials before a panel (the emoji panel, the number pad or the wheel) took their place
@@ -552,7 +559,7 @@ class KeyboardStateMachine(
         val word = readCurrentWord() ?: return
         if (word == wordBuffer.toString().ifEmpty { acceptedWord }) {
             // An Enter that reaches the text late, or an app that empties the field, starts a sentence
-            if (word.isEmpty() && isNextWordMode && nextWords() != shownSuggestions) updateSuggestions()
+            if (word.isEmpty() && isNextWordMode && predictNextWords() != suggestedWords) updateSuggestions()
             return
         }
 
@@ -1196,7 +1203,7 @@ class KeyboardStateMachine(
 
     private fun suppressSuggestions() {
         isNextWordMode = false
-        showSuggestions(emptyList())
+        showWords(emptyList())
     }
 
     private fun updateSuggestions() {
@@ -1212,21 +1219,60 @@ class KeyboardStateMachine(
         if (prefix.isNotEmpty() && !isApostropheAlone(prefix)) {
             // Currently typing a word — show completions/corrections
             isNextWordMode = false
-            val words = predictor.getSuggestions(prefix, limit = 3, previousWord = lastCompletedWord)
-            showSuggestions(words.map { suggestionFor(typed = prefix, text = withCapitalsOf(prefix, it)) })
+            showWords(predictor.getSuggestions(prefix, limit = 3, previousWord = lastCompletedWord))
         } else {
             // Buffer is empty — show next-word predictions, common words or defaults
-            isNextWordMode = true
-            showSuggestions(nextWords())
+            showNextWords(predictNextWords())
         }
     }
 
-    private fun nextWords(
+    private fun predictNextWords(
         previousWord: String = lastCompletedWord,
         isSentenceStart: Boolean = isAtSentenceStart()
-    ): List<Suggestion> =
-        predictor.getNextWordSuggestions(previousWord, limit = 3, isSentenceStart = isSentenceStart)
-            .map { Suggestion(it, SuggestionType.NEXT_WORD) }
+    ): List<String> = predictor.getNextWordSuggestions(previousWord, limit = 3, isSentenceStart = isSentenceStart)
+
+    private fun showNextWords(words: List<String>) {
+        isNextWordMode = true
+        showWords(words)
+    }
+
+    private fun showWords(words: List<String>) {
+        suggestedWords = words
+        showSuggestions(words.map(::withCapitals))
+    }
+
+    private fun updateCapitals() {
+        val suggestions = suggestedWords.map(::withCapitals)
+        if (suggestions != shownSuggestions) showSuggestions(suggestions)
+    }
+
+    /** The mode of the letters: Symbols keep the one from before them. */
+    private val letterMode: KeyboardMode
+        get() = when (dialMode) {
+            KeyboardMode.SYMBOLS, KeyboardMode.SYMBOLS_SHIFTED -> preSymbolsMode
+            else -> dialMode
+        }
+
+    /** A next word gets the capitals that the user would type now, another word those of the typed letters. */
+    private fun withCapitals(word: String): Suggestion {
+        val isCapsLocked = letterMode == KeyboardMode.CAPS_LOCKED
+        if (!isNextWordMode) {
+            val typed = wordBuffer.toString()
+            return suggestionFor(typed, text = withCapitalsOf(typed, word, isCapsLocked))
+        }
+        val text = when {
+            isCapsLocked -> inCapitals(word)
+            letterMode == KeyboardMode.SHIFTED -> withFirstCapital(word)
+            else -> word
+        }
+        return Suggestion(text, SuggestionType.NEXT_WORD)
+    }
+
+    private fun useUpShift() {
+        if (letterMode != KeyboardMode.SHIFTED) return
+        if (dialMode == KeyboardMode.SHIFTED) dialMode = KeyboardMode.NORMAL else preSymbolsMode = KeyboardMode.NORMAL
+        autoShiftActive = false
+    }
 
     /** Also behind an opening sign, such as "¿". Without an answer of the platform the place is not known: true. */
     private fun isAtSentenceStart(): Boolean = shouldAutoCapitalize(
@@ -1265,6 +1311,8 @@ class KeyboardStateMachine(
         textBeforeCursor: String = "",
         textAfterCursor: String = ""
     ): SuggestionAcceptance {
+        // A next word uses up a Shift, as a letter does
+        if (isNextWordMode) useUpShift()
         val isWordBeforeCursor = textBeforeCursor.endsWith(wordBuffer)
         val charsToDelete = if (isWordBeforeCursor && !isApostropheAlone(wordBuffer)) wordBuffer.length else 0
         val leadingText = if (charsToDelete == 0 && shouldPrependSpaceBeforeSuggestion(textBeforeCursor)) " " else ""
@@ -1291,9 +1339,8 @@ class KeyboardStateMachine(
         if (isPrivateField) {
             suppressSuggestions()
         } else {
-            isNextWordMode = true
             // The text of the platform does not have the word yet
-            showSuggestions(nextWords(normalizeWord(word), isSentenceStart = false))
+            showNextWords(predictNextWords(normalizeWord(word), isSentenceStart = false))
         }
         updateAutoCapitalizationFromContext(newTextBeforeCursor, allowTerminalPunctuation = false)
         return SuggestionAcceptance(

@@ -37,13 +37,13 @@ internal fun suggestionFor(typed: String, text: String): Suggestion {
 
 /**
  * Gives [word] the capitals of the letters that the user [typed]: "Hel" and "hello" make "Hello", and "HEL" makes
- * "HELLO". A capital of the word stays, such as the one of a German noun.
+ * "HELLO". A capital of the word stays, such as the one of a German noun. With Caps Lock, "H" makes "HELLO" too.
  */
-internal fun withCapitalsOf(typed: String, word: String): String {
+internal fun withCapitalsOf(typed: String, word: String, isCapsLocked: Boolean = false): String {
     // An opening quote can stand before the typed letters
     val letters = typed.dropWhile { !it.isLetter() }
     val lettersOnly = letters.filter(Char::isLetter)
-    if (lettersOnly.length > 1 && lettersOnly.all(Char::isUpperCase)) return word.map(::capital).joinToString("")
+    if (lettersOnly.length > (if (isCapsLocked) 0 else 1) && lettersOnly.all(Char::isUpperCase)) return inCapitals(word)
 
     val result = word.toCharArray()
     val start = word.indexOfFirst(Char::isLetter).coerceAtLeast(0)
@@ -54,6 +54,14 @@ internal fun withCapitalsOf(typed: String, word: String): String {
         if (letters[i].isUpperCase()) result[start + i] = capital(letter)
     }
     return result.concatToString()
+}
+
+internal fun inCapitals(word: String): String = word.map(::capital).joinToString("")
+
+/** Also behind an apostrophe, but not behind a digit: "2nd" stays. */
+internal fun withFirstCapital(word: String): String {
+    val first = word.indexOfFirst(Char::isLetterOrDigit)
+    return if (first < 0) word else word.replaceRange(first, first + 1, capital(word[first]).toString())
 }
 
 /** Kotlin turns "ß" into "SS", which is another word when it comes back. The dials also type "ẞ". */
