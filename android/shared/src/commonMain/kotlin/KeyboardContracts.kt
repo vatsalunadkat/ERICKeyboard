@@ -23,9 +23,9 @@ enum class LayoutType {
 
 // 2.6 Input mode definitions
 enum class InputMode {
-    INSTANT,   // Default — chord fires on first dial release
-    CONFIRM,   // Chord fires only when both dials return to center
-    ASSISTED   // Lock left direction for one-handed typing
+    INSTANT,   // Quick Type, the default: types when the user lets go of the action dial
+    CONFIRM,   // Steady Type: types when the user lets go of one dial, and waits until both are in the center
+    ASSISTED   // One-Handed: the group of the letter dial stays locked
 }
 
 /**

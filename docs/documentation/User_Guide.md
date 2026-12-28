@@ -468,7 +468,7 @@ A **suggestion bar** displays up to 3 word suggestions above the dials. Suggesti
 2. **Corrections** - Words that differ from yours in one letter (e.g., typing "helo" → "hello"), in two swapped letters (e.g., "teh" → "the"), or only in one accent (e.g., "manana" → "mañana"). ERICK shows them when there are fewer than three completions. A correction has a line under it. When only small and capital letters change, the word has no mark. ERICK also learns a word with a typing error, but it goes on offering the correction until you used that word a few times. The same applies to a word that you add yourself.
 3. **Next words** - After a complete word, the words that often follow it (e.g., after "I" → "am", "have", "was"). They have no mark. When ERICK knows no next word, it shows common words of the language, such as "the". At the start of a sentence, it shows words that often start one, such as "Hello", also behind an opening sign such as "¿" or a quote. Some apps do not tell ERICK what is before the cursor. There it always shows the words for the start of a sentence.
 
-**Capitals:** completions and corrections take the capitals that you typed. "Hel" offers "Hello", and "HEL" offers "HELLO".
+**Capitals:** completions and corrections take the capitals that you typed. "Hel" offers "Hello", and "HEL" offers "HELLO". With Caps Lock on, "H" offers "HELLO" too. Next words take the capitals of Shift and Caps Lock: with Shift on, the first letter is a capital, and with Caps Lock on, all letters are. A tap on a next word turns Shift off, as a letter does.
 
 With a screen reader, each suggestion says its type and its word, for example "Correction, their".
 

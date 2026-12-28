@@ -80,5 +80,34 @@ class SuggestionTest {
         }
     }
 
+    @Test
+    fun withCapsLockOneCapitalIsEnough() {
+        for ((typed, word, expected) in listOf(
+            Triple("H", "hello", "HELLO"),
+            Triple("'H", "hello", "HELLO"),
+            Triple("L'", "l'heure", "L'HEURE"),
+            Triple("h", "hello", "hello"),
+            Triple("Hel", "hello", "Hello"),
+            Triple("'", "hello", "hello")
+        )) {
+            assertEquals(expected, withCapitalsOf(typed, word, isCapsLocked = true), "\"$typed\" and \"$word\"")
+        }
+    }
+
+    @Test
+    fun theFirstLetterGetsTheCapital() {
+        for ((word, expected) in listOf(
+            "the" to "The",
+            "'hello" to "'Hello",
+            "élan" to "Élan",
+            "l'" to "L'",
+            "2nd" to "2nd",
+            "Straße" to "Straße",
+            "" to ""
+        )) {
+            assertEquals(expected, withFirstCapital(word), "\"$word\"")
+        }
+    }
+
     private fun completion(text: String, typedLength: Int) = Suggestion(text, SuggestionType.COMPLETION, typedLength)
 }
