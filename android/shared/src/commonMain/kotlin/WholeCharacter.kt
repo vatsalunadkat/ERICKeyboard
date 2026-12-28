@@ -10,6 +10,15 @@ private val MARKS = setOf(CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_
 fun firstWholeCharacter(text: String): String =
     if (text.isEmpty()) "" else text.substring(0, wholeCharacterEnd(text, 0))
 
+/**
+ * What a field for one character keeps when its text changes from [old] to [typed]: the new character replaces the old one.
+ * The user can type in front of the old character or behind it.
+ */
+fun replacedCharacter(old: String, typed: String): String {
+    val withoutOld = if (firstWholeCharacter(typed) == old) typed.removePrefix(old) else typed
+    return firstWholeCharacter(withoutOld.ifEmpty { typed })
+}
+
 /** The start of [text] with at most [maxLength] [Char]s. It leaves out a character that does not fit as a whole. */
 internal fun limitedToWholeCharacters(text: String, maxLength: Int): String {
     var end = 0

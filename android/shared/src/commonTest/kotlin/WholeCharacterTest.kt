@@ -29,6 +29,22 @@ class WholeCharacterTest {
     }
 
     @Test
+    fun aNewCharacterReplacesTheOldOne() {
+        for ((name, character) in wholeCharacters) {
+            assertEquals(character, replacedCharacter("b", "b$character"), "$name behind")
+            assertEquals(character, replacedCharacter("b", "${character}b"), "$name in front")
+            assertEquals("b", replacedCharacter(character, character + "b"), "a letter behind $name")
+            assertEquals(character, replacedCharacter("", character), "$name in an empty field")
+            assertEquals(character, replacedCharacter(character, character + character), "$name again")
+        }
+        assertEquals("x", replacedCharacter("\u00E4", "xyz"), "pasted text")
+        // The new character starts with the old one
+        assertEquals("e\u0301", replacedCharacter("e", "e\u0301"), "an accent behind the letter")
+        assertEquals("\u2764\uFE0F", replacedCharacter("\u2764", "\u2764\uFE0F\u2764"), "a heart in front")
+        assertEquals("", replacedCharacter("b", ""), "deleted")
+    }
+
+    @Test
     fun limitedNameCutsTheEnd() {
         assertEquals("", CustomLayoutManager.limitedName(""))
         assertEquals("n".repeat(30), CustomLayoutManager.limitedName("n".repeat(30)))

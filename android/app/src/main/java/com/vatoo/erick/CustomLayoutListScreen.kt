@@ -192,7 +192,7 @@ fun CustomLayoutListScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = { saveNew(customLayoutManager.createBlank(name)) },
+                    onClick = { saveNew(customLayoutManager.createBlank(name, language = appLanguage.toKeyboardLanguage())) },
                     enabled = name.isNotBlank()
                 ) { Text(t("Create")) }
             },
@@ -257,7 +257,9 @@ fun CustomLayoutListScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = { saveNew(customLayoutManager.duplicateFromBuiltIn(sourceLayout, name)) },
+                    onClick = {
+                        saveNew(customLayoutManager.duplicateFromBuiltIn(sourceLayout, name, language = appLanguage.toKeyboardLanguage()))
+                    },
                     enabled = name.isNotBlank()
                 ) { Text(t("Duplicate")) }
             },
