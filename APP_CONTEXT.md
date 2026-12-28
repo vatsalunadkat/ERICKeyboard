@@ -556,6 +556,7 @@ Located in `android/shared/src/commonMain/kotlin/`
 - `KeyboardActionDelegate`: Platform callback for key events (`commitText`, `sendInputAction`, `replaceTextBeforeCursor`, `onModeChanged`, `onHapticFeedback`, `onSuggestionsUpdated`, `getCurrentWordPrefix`)
 - `Direction`: 8-way directional enum (N, NE, E, SE, S, SW, W, NW, NONE); 6-section mode uses N, NE, SE, S, SW, NW (no E, W)
 - `DialSectionMode`: Dial geometry mode (EIGHT_SECTION / SIX_SECTION)
+- `KeyboardLanguage`: The one list of languages, with the stored key, the names, and the line in the settings of each one
 - `KeyboardMode`: Keyboard mode (NORMAL, SHIFTED, CAPS_LOCKED, SYMBOLS, SYMBOLS_SHIFTED, EMOJI, NUMPAD, GAMER)
 - `InputAction`: System actions (BACKSPACE, SPACE, ENTER, cursor moves, TOGGLE_SYMBOLS, TOGGLE_EMOJI, etc.). The emoji toggle is exposed through platform chrome rather than any dial binding.
 - `LayoutType`: Layout selection (LOGICAL, EFFICIENCY, CUSTOM)
@@ -1053,6 +1054,19 @@ Settings are stored in a shared App Group (`group.com.vatoo.erick`) so both the 
    - Unit tests for shared module
    - Android instrumentation tests for UI
    - Manual testing on physical device or emulator
+
+### Adding a New Language
+
+`KeyboardLanguage` in `KeyboardContracts.kt` is the one list of languages. Both apps and the iOS keyboard build their settings from it, in its order, so a new language needs no change in the Kotlin code of the Android app or in the Swift code. Steps 1 to 5 are in `android/shared/src/commonMain/kotlin/`:
+
+1. `KeyboardContracts.kt`: one entry in `KeyboardLanguage`, with the stored key, its own name, its English name, and the English text of its line in the settings. The stored key never changes, because the phone keeps it. `PredictionProfileBundle` and the learned words file store the name of the entry, such as `GERMAN`, so that name never changes either
+2. `KeyboardLanguageProfiles.kt`: its locale tag, its special letters, and its default suggestions
+3. `words/`: a file with its words and next words, and its line in `LanguageWords.of`
+4. `GamerPhrases.kt`: its default phrases
+5. `ErickAppTranslations.kt`: the translation of every text into the new language, and the new settings line in all languages
+6. `android/shared/src/commonTest/kotlin/`: the new language in the written-out lists of `KeyboardLanguageTest`, `DialCharactersTest`, `LanguageSuggestionsTest`, and `ErickAppTranslationsTest`. The other shared tests loop over the list, so a missing part of steps 1 to 5 fails the build or a test
+7. The iOS framework: run `./gradlew assembleSharedKeyboardXCFramework` in `android/`, and replace the folder `ios/ERICK/SharedKeyboard.xcframework` with `android/shared/build/XCFrameworks/release/SharedKeyboard.xcframework`. Do not copy it into the old folder. Without this step, the iOS build still passes, but the iPhone does not offer the language
+8. The texts that name all languages: `README.md`, `docs/documentation/User_Guide.md` (the list, the table of special letters, and the values of the learned words file), `docs/documentation/Play_Store_Copy.md`, and `docs/index.html`
 
 ### Version History
 

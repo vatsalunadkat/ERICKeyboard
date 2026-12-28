@@ -42,16 +42,9 @@ struct SettingsView: View {
                 footer: Text(erickText("English keeps the dedicated efficiency layout. The other supported languages currently use language-aware logical maps and symbol overlays.", languageKey: keyboardLanguage) + (layoutType == "custom" && !sixSectionDial ? "" : "\n" + erickText("With 8 sections, the special letters are on the letter dials. With 6 sections, they are in Symbols: swipe up and left with the right dial.", languageKey: keyboardLanguage)))
             ) {
                 Picker(erickText("Language", languageKey: keyboardLanguage), selection: $keyboardLanguage) {
-                    Text(bilingualSettingsLanguageDisplayName(for: "english")).tag("english")
-                    Text(bilingualSettingsLanguageDisplayName(for: "spanish")).tag("spanish")
-                    Text(bilingualSettingsLanguageDisplayName(for: "portuguese")).tag("portuguese")
-                    Text(bilingualSettingsLanguageDisplayName(for: "french")).tag("french")
-                    Text(bilingualSettingsLanguageDisplayName(for: "german")).tag("german")
-                    Text(bilingualSettingsLanguageDisplayName(for: "italian")).tag("italian")
-                    Text(bilingualSettingsLanguageDisplayName(for: "norwegian_bokmal")).tag("norwegian_bokmal")
-                    Text(bilingualSettingsLanguageDisplayName(for: "danish")).tag("danish")
-                    Text(bilingualSettingsLanguageDisplayName(for: "swedish")).tag("swedish")
-                    Text(bilingualSettingsLanguageDisplayName(for: "finnish")).tag("finnish")
+                    ForEach(KeyboardLanguage.entries, id: \.key) { language in
+                        Text(language.displayName).tag(language.key)
+                    }
                 }
             }
 
@@ -907,37 +900,6 @@ struct AppCustomLayoutEditorView: View {
             }
         }
     }
-}
-
-private func settingsLanguageSelfDisplayName(for keyboardLanguage: String) -> String {
-    switch keyboardLanguage {
-    case "spanish":
-        return "Español"
-    case "portuguese":
-        return "Português"
-    case "french":
-        return "Français"
-    case "german":
-        return "Deutsch"
-    case "italian":
-        return "Italiano"
-    case "norwegian_bokmal":
-        return "Norsk Bokmål"
-    case "danish":
-        return "Dansk"
-    case "swedish":
-        return "Svenska"
-    case "finnish":
-        return "Suomi"
-    default:
-        return "English"
-    }
-}
-
-func bilingualSettingsLanguageDisplayName(for keyboardLanguage: String) -> String {
-    let selfName = settingsLanguageSelfDisplayName(for: keyboardLanguage)
-    let englishName = englishLanguageDisplayName(for: keyboardLanguage)
-    return selfName.caseInsensitiveCompare(englishName) == .orderedSame ? englishName : "\(selfName) (\(englishName))"
 }
 
 /// One place of a custom layout. A new character replaces the old one, and the field shows only the one that ERICK keeps.

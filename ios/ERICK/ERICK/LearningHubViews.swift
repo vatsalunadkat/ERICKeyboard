@@ -202,7 +202,7 @@ struct PracticeHubView: View {
                 .cornerRadius(16)
 
                 if keyboardLanguage != "english" {
-                    let languageLabel = keyboardLanguageSelfDisplayName(keyboardLanguage)
+                    let languageLabel = sharedKeyboardLanguage(for: keyboardLanguage).ownName
                     VStack(alignment: .leading, spacing: 8) {
                         Text("\(languageLabel) \(erickText("typing tip", languageKey: keyboardLanguage))")
                             .font(.headline)
@@ -1091,31 +1091,6 @@ private func practiceSectionModels(for languageKey: String) -> [PracticeSectionM
             summary: erickText("Open-ended practice for when the guided drills already feel easy.", languageKey: languageKey)
         )
     ]
-}
-
-private func keyboardLanguageSelfDisplayName(_ keyboardLanguage: String) -> String {
-    switch keyboardLanguage {
-    case "spanish":
-        return "Español"
-    case "portuguese":
-        return "Português"
-    case "french":
-        return "Français"
-    case "german":
-        return "Deutsch"
-    case "italian":
-        return "Italiano"
-    case "norwegian_bokmal":
-        return "Norsk Bokmål"
-    case "danish":
-        return "Dansk"
-    case "swedish":
-        return "Svenska"
-    case "finnish":
-        return "Suomi"
-    default:
-        return "English"
-    }
 }
 
 private func nextIncompleteExerciseIndex(

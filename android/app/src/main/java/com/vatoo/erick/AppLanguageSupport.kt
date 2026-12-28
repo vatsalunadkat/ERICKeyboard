@@ -30,18 +30,7 @@ fun ProvideAppLanguage(
     )
 }
 
-fun String.toKeyboardLanguage(): KeyboardLanguage = when (this) {
-    PreferencesManager.LANGUAGE_SPANISH -> KeyboardLanguage.SPANISH
-    PreferencesManager.LANGUAGE_PORTUGUESE -> KeyboardLanguage.PORTUGUESE
-    PreferencesManager.LANGUAGE_FRENCH -> KeyboardLanguage.FRENCH
-    PreferencesManager.LANGUAGE_GERMAN -> KeyboardLanguage.GERMAN
-    PreferencesManager.LANGUAGE_ITALIAN -> KeyboardLanguage.ITALIAN
-    PreferencesManager.LANGUAGE_NORWEGIAN_BOKMAL -> KeyboardLanguage.NORWEGIAN_BOKMAL
-    PreferencesManager.LANGUAGE_DANISH -> KeyboardLanguage.DANISH
-    PreferencesManager.LANGUAGE_SWEDISH -> KeyboardLanguage.SWEDISH
-    PreferencesManager.LANGUAGE_FINNISH -> KeyboardLanguage.FINNISH
-    else -> KeyboardLanguage.ENGLISH
-}
+fun String.toKeyboardLanguage(): KeyboardLanguage = KeyboardLanguage.fromKey(this)
 
 fun erickText(languageKey: String, english: String): String {
     return ErickAppTranslations.text(languageKey.toKeyboardLanguage(), english)
@@ -58,17 +47,4 @@ fun recoverableEnglishTitle(languageKey: String, english: String): String {
     } else {
         "$localized ($english)"
     }
-}
-
-fun englishLanguageDisplayName(languageKey: String): String = when (languageKey) {
-    PreferencesManager.LANGUAGE_SPANISH -> "Spanish"
-    PreferencesManager.LANGUAGE_PORTUGUESE -> "Portuguese"
-    PreferencesManager.LANGUAGE_FRENCH -> "French"
-    PreferencesManager.LANGUAGE_GERMAN -> "German"
-    PreferencesManager.LANGUAGE_ITALIAN -> "Italian"
-    PreferencesManager.LANGUAGE_NORWEGIAN_BOKMAL -> "Norwegian Bokmål"
-    PreferencesManager.LANGUAGE_DANISH -> "Danish"
-    PreferencesManager.LANGUAGE_SWEDISH -> "Swedish"
-    PreferencesManager.LANGUAGE_FINNISH -> "Finnish"
-    else -> "English"
 }
