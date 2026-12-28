@@ -266,7 +266,7 @@ private fun PracticeHubScreen(
             if (keyboardLanguage != PreferencesManager.LANGUAGE_ENGLISH) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val languageLabel = keyboardLanguageSelfDisplayName(keyboardLanguage)
+                        val languageLabel = keyboardLanguage.toKeyboardLanguage().ownName
                         Text(
                             "$languageLabel ${erickText(appLanguage, "typing tip")}",
                             style = MaterialTheme.typography.titleMedium,
@@ -1003,19 +1003,6 @@ private fun compactLessonSummary(lesson: PracticeLesson, languageKey: String): S
     parts.add("${lesson.exercises.size} ${erickText(languageKey, "parts")}")
     parts.add(formatLessonSetup(setup, languageKey))
     return parts.joinToString(" • ")
-}
-
-private fun keyboardLanguageSelfDisplayName(keyboardLanguage: String): String = when (keyboardLanguage) {
-    PreferencesManager.LANGUAGE_SPANISH -> "Español"
-    PreferencesManager.LANGUAGE_PORTUGUESE -> "Português"
-    PreferencesManager.LANGUAGE_FRENCH -> "Français"
-    PreferencesManager.LANGUAGE_GERMAN -> "Deutsch"
-    PreferencesManager.LANGUAGE_ITALIAN -> "Italiano"
-    PreferencesManager.LANGUAGE_NORWEGIAN_BOKMAL -> "Norsk Bokmål"
-    PreferencesManager.LANGUAGE_DANISH -> "Dansk"
-    PreferencesManager.LANGUAGE_SWEDISH -> "Svenska"
-    PreferencesManager.LANGUAGE_FINNISH -> "Suomi"
-    else -> "English"
 }
 
 private fun lessonStatusLabel(languageKey: String, attempted: Boolean, completed: Boolean): String = when {

@@ -20,10 +20,6 @@ struct LearnedWordsView: View {
 
     private let store = LearnedWordsStore()
 
-    private static let languageKeys = [
-        "english", "spanish", "portuguese", "french", "german", "italian", "norwegian_bokmal", "danish", "swedish", "finnish"
-    ]
-
     private static let aboutTexts = [
         "ERICK learns the words you type and suggests them.", PrivacyTexts.shared.NOT_SENT, PrivacyTexts.shared.IOS_BACKUP
     ]
@@ -87,9 +83,9 @@ struct LearnedWordsView: View {
         let file = await Task.detached { LearnedWordsFiles.read(url) }.value
         if let read = file as? LearnedWordsFile.Read {
             store.save(LearnedWords.shared.merge(bundle: store.load(), file: read))
-            chosenLanguageKey = Self.languageKeys.first { sharedKeyboardLanguage(for: $0) == read.language }
+            chosenLanguageKey = read.language.key
             message = Message(title: t("Import finished"), text: [
-                bilingualSettingsLanguageDisplayName(for: languageKey),
+                language.displayName,
                 "\(t("Merged words and word pairs")): \(read.mergedCount)",
                 "\(t("Skipped entries")): \(read.skippedCount)"
             ].joined(separator: "\n"))
@@ -102,8 +98,8 @@ struct LearnedWordsView: View {
         List {
             Section(footer: Text(Self.aboutTexts.map(t).joined(separator: " "))) {
                 Picker(t("Language"), selection: Binding(get: { languageKey }, set: { chosenLanguageKey = $0 })) {
-                    ForEach(Self.languageKeys, id: \.self) { key in
-                        Text(bilingualSettingsLanguageDisplayName(for: key)).tag(key)
+                    ForEach(KeyboardLanguage.entries, id: \.key) { language in
+                        Text(language.displayName).tag(language.key)
                     }
                 }
                 TextField(t("Word to add"), text: $newWord)
@@ -160,7 +156,7 @@ struct LearnedWordsView: View {
             }
             Button(t("Cancel"), role: .cancel) {}
         } message: {
-            Text("\(bilingualSettingsLanguageDisplayName(for: languageKey)): \(t("This cannot be undone."))")
+            Text("\(language.displayName): \(t("This cannot be undone."))")
         }
         .alert(
             message?.title ?? "",

@@ -1,7 +1,6 @@
 package com.vatoo.erick.shared
 
 data class KeyboardLanguageProfile(
-    val displayName: String,
     val languageCode: String,
     val logical8Extras: List<String> = emptyList(),
     val symbols6Extras: List<String> = emptyList(),
@@ -61,11 +60,9 @@ object KeyboardLanguageProfiles {
 
     private val profiles = mapOf(
         KeyboardLanguage.ENGLISH to KeyboardLanguageProfile(
-            displayName = "English",
             languageCode = "en"
         ),
         KeyboardLanguage.SPANISH to KeyboardLanguageProfile(
-            displayName = "Spanish",
             languageCode = "es",
             logical8Extras = listOf("á", "é", "í", "ó", "ú", "ü", "ñ", "¿", "¡"),
             symbols6Extras = listOf("á", "é", "í", "ó", "ú", "ü", "ñ", "¿", "¡"),
@@ -73,56 +70,48 @@ object KeyboardLanguageProfiles {
         ),
         // The Brazilian variant: "você", "celular", "trem", "ônibus"
         KeyboardLanguage.PORTUGUESE to KeyboardLanguageProfile(
-            displayName = "Portuguese",
             languageCode = "pt",
             logical8Extras = listOf("á", "à", "â", "ã", "ç", "é", "ê", "í", "ó", "ô", "õ", "ú"),
             symbols6Extras = listOf("á", "à", "â", "ã", "ç", "é", "ê", "í", "ó", "ô", "õ", "ú"),
             defaultSuggestions = listOf("Olá", "Obrigado", "Quero")
         ),
         KeyboardLanguage.FRENCH to KeyboardLanguageProfile(
-            displayName = "French",
             languageCode = "fr",
             logical8Extras = listOf("à", "â", "é", "è", "ê", "ë", "î", "ï", "ô", "ù", "û", "ü", "ç", "œ"),
             symbols6Extras = listOf("à", "â", "é", "è", "ê", "ë", "î", "ï", "ô", "ù", "û", "ü", "ç", "œ"),
             defaultSuggestions = listOf("Bonjour", "Merci", "Je")
         ),
         KeyboardLanguage.GERMAN to KeyboardLanguageProfile(
-            displayName = "German",
             languageCode = "de",
             logical8Extras = listOf("ä", "ö", "ü", "ß"),
             symbols6Extras = listOf("ä", "ö", "ü", "ß"),
             defaultSuggestions = listOf("Hallo", "Danke", "Ich")
         ),
         KeyboardLanguage.ITALIAN to KeyboardLanguageProfile(
-            displayName = "Italian",
             languageCode = "it",
             logical8Extras = listOf("à", "è", "é", "ì", "ò", "ù"),
             symbols6Extras = listOf("à", "è", "é", "ì", "ò", "ù"),
             defaultSuggestions = listOf("Ciao", "Grazie", "Io")
         ),
         KeyboardLanguage.NORWEGIAN_BOKMAL to KeyboardLanguageProfile(
-            displayName = "Norwegian Bokmål",
             languageCode = "nb",
             logical8Extras = listOf("æ", "ø", "å", "é"),
             symbols6Extras = listOf("æ", "ø", "å", "é"),
             defaultSuggestions = listOf("Hei", "Takk", "Jeg")
         ),
         KeyboardLanguage.DANISH to KeyboardLanguageProfile(
-            displayName = "Danish",
             languageCode = "da",
             logical8Extras = listOf("æ", "ø", "å", "é"),
             symbols6Extras = listOf("æ", "ø", "å", "é"),
             defaultSuggestions = listOf("Hej", "Tak", "Jeg")
         ),
         KeyboardLanguage.SWEDISH to KeyboardLanguageProfile(
-            displayName = "Swedish",
             languageCode = "sv",
             logical8Extras = listOf("å", "ä", "ö", "é"),
             symbols6Extras = listOf("å", "ä", "ö", "é"),
             defaultSuggestions = listOf("Hej", "Tack", "Jag")
         ),
         KeyboardLanguage.FINNISH to KeyboardLanguageProfile(
-            displayName = "Finnish",
             languageCode = "fi",
             logical8Extras = listOf("ä", "ö", "å"),
             symbols6Extras = listOf("ä", "ö", "å"),

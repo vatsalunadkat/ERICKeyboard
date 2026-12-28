@@ -109,16 +109,7 @@ class PreferencesManager(private val context: Context) {
         const val PALETTE_PASTEL = "pastel"
         const val PALETTE_CUSTOM = "custom"
 
-        const val LANGUAGE_ENGLISH = "english"
-        const val LANGUAGE_SPANISH = "spanish"
-        const val LANGUAGE_PORTUGUESE = "portuguese"
-        const val LANGUAGE_FRENCH = "french"
-        const val LANGUAGE_GERMAN = "german"
-        const val LANGUAGE_ITALIAN = "italian"
-        const val LANGUAGE_NORWEGIAN_BOKMAL = "norwegian_bokmal"
-        const val LANGUAGE_DANISH = "danish"
-        const val LANGUAGE_SWEDISH = "swedish"
-        const val LANGUAGE_FINNISH = "finnish"
+        val LANGUAGE_ENGLISH = KeyboardLanguage.ENGLISH.key
 
         const val DEFAULT_CUSTOM_COLORS = CustomPalette.DEFAULT_COLORS
 

@@ -208,7 +208,7 @@ Later languages should follow the same shared-profile path instead of inventing 
 - [ ] Existing English behavior does not regress
 - [ ] Quickstart, practice, help, and user-guide content are updated anywhere language-specific examples are exposed
 - [ ] Shared tests cover per-language profile selection and learned-profile isolation, and manual validation covers touch, controller, and accessibility-sensitive settings after language switching
-- [ ] Adding a future language only requires a new shared profile and its resources, not a platform rewrite
+- [x] Adding a future language only requires a new shared profile and its resources, not a platform rewrite
 
 ---
 

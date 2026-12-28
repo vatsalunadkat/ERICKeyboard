@@ -118,17 +118,7 @@ class KeyboardLogicTest {
         val englishRows = KeyboardLogic.directions8.associateWith { direction ->
             logic.getCharactersForDirection(direction, KeyboardMode.NORMAL)
         }
-        val nonEnglishLanguages = listOf(
-            KeyboardLanguage.SPANISH,
-            KeyboardLanguage.PORTUGUESE,
-            KeyboardLanguage.FRENCH,
-            KeyboardLanguage.GERMAN,
-            KeyboardLanguage.ITALIAN,
-            KeyboardLanguage.NORWEGIAN_BOKMAL,
-            KeyboardLanguage.DANISH,
-            KeyboardLanguage.SWEDISH,
-            KeyboardLanguage.FINNISH
-        )
+        val nonEnglishLanguages = KeyboardLanguage.entries - KeyboardLanguage.ENGLISH
 
         nonEnglishLanguages.forEach { language ->
             logic.activeLanguage = language

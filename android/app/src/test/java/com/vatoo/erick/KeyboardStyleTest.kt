@@ -4,6 +4,7 @@ import com.vatoo.erick.shared.ColorPaletteType
 import com.vatoo.erick.shared.ColorPalettes
 import com.vatoo.erick.shared.CustomLayout
 import com.vatoo.erick.shared.CustomPalette
+import com.vatoo.erick.shared.KeyboardLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -46,7 +47,7 @@ class KeyboardStyleTest {
             assertEquals("Logical (A-Z)", name(PreferencesManager.LAYOUT_LOGICAL, sixSections))
             assertEquals("Efficiency", name(PreferencesManager.LAYOUT_EFFICIENCY, sixSections))
             // Only English has the Efficiency layout
-            val spanish = PreferencesManager.LANGUAGE_SPANISH
+            val spanish = KeyboardLanguage.SPANISH.key
             assertEquals(erickText(spanish, "Logical (A-Z)"), name(PreferencesManager.LAYOUT_EFFICIENCY, sixSections, spanish))
         }
     }

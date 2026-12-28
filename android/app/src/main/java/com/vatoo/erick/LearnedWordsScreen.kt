@@ -90,9 +90,6 @@ fun LearnedWordsScreen(onBack: () -> Unit) {
     var importResult by remember { mutableStateOf<LearnedWordsFile?>(null) }
     var exportFailed by remember { mutableStateOf(false) }
 
-    val languageOptions = keyboardLanguageOptions(appLanguage)
-    fun languageLabel(of: KeyboardLanguage): String = languageOptions.first { it.value.toKeyboardLanguage() == of }.label
-
     BackHandler(onBack = onBack)
     // Not again after a rotation: another app may be reading the file
     var deletedOldExports by rememberSaveable { mutableStateOf(false) }
@@ -168,9 +165,8 @@ fun LearnedWordsScreen(onBack: () -> Unit) {
                         )
                         LanguagePicker(
                             label = t("Language"),
-                            selected = languageLabel(language),
-                            options = languageOptions,
-                            onSelect = { language = it.value.toKeyboardLanguage() }
+                            selected = language,
+                            onSelect = { language = it }
                         )
                         OutlinedTextField(
                             value = newWord,
@@ -269,7 +265,7 @@ fun LearnedWordsScreen(onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { showClearDialog = false },
             title = { Text(t("Clear All Learned Words")) },
-            text = { Text("${languageLabel(language)}: ${t("This cannot be undone.")}") },
+            text = { Text("${language.displayName}: ${t("This cannot be undone.")}") },
             confirmButton = {
                 TextButton(onClick = {
                     store.save(LearnedWords.clearWords(store.load(), language))
@@ -285,7 +281,7 @@ fun LearnedWordsScreen(onBack: () -> Unit) {
     // Title and text
     val message = when (val file = importResult) {
         is LearnedWordsFile.Read -> t("Import finished") to listOf(
-            languageLabel(file.language),
+            file.language.displayName,
             "${t("Merged words and word pairs")}: ${file.mergedCount}",
             "${t("Skipped entries")}: ${file.skippedCount}"
         ).joinToString("\n")
@@ -312,14 +308,13 @@ fun LearnedWordsScreen(onBack: () -> Unit) {
 @Composable
 private fun LanguagePicker(
     label: String,
-    selected: String,
-    options: List<KeyboardLanguageOption>,
-    onSelect: (KeyboardLanguageOption) -> Unit
+    selected: KeyboardLanguage,
+    onSelect: (KeyboardLanguage) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
         OutlinedTextField(
-            value = selected,
+            value = selected.displayName,
             onValueChange = {},
             readOnly = true,
             singleLine = true,
@@ -330,11 +325,11 @@ private fun LanguagePicker(
                 .fillMaxWidth()
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
+            KeyboardLanguage.entries.forEach { language ->
                 DropdownMenuItem(
-                    text = { Text(option.label) },
+                    text = { Text(language.displayName) },
                     onClick = {
-                        onSelect(option)
+                        onSelect(language)
                         expanded = false
                     }
                 )

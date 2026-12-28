@@ -75,6 +75,7 @@ import com.vatoo.erick.shared.DialSectionMode
 import com.vatoo.erick.shared.HapticLevel
 import com.vatoo.erick.shared.HapticType
 import com.vatoo.erick.shared.KeyboardHeightScale
+import com.vatoo.erick.shared.KeyboardLanguage
 import com.vatoo.erick.shared.PrivacyTexts
 import com.vatoo.erick.shared.SetupWizardSettings
 import kotlinx.coroutines.CoroutineScope
@@ -121,7 +122,6 @@ internal fun MainSettingsContent(
 ) {
     val appLanguage = LocalAppLanguageKey.current
     fun t(english: String): String = erickText(appLanguage, english)
-    val languageOptions = keyboardLanguageOptions(appLanguage)
     // The stored settings when the wizard opens, null while it is closed
     var setupWizardSettings by remember { mutableStateOf<SetupWizardSettings?>(null) }
     val backgroundPhotoPicker = rememberBackgroundPhotoPicker(preferencesManager)
@@ -139,7 +139,7 @@ internal fun MainSettingsContent(
 
     val selectedCustomLayout = customLayouts.firstOrNull { it.id == customLayoutId }
     val layoutSummary = usedLayoutName(layoutType, selectedCustomLayout, sixSectionDial, keyboardLanguage)
-    val languageSummary = bilingualLanguageDisplayName(keyboardLanguage)
+    val languageSummary = keyboardLanguage.toKeyboardLanguage().displayName
     val appearanceSummary = buildList {
         add(
             when (themeMode) {
@@ -259,13 +259,13 @@ internal fun MainSettingsContent(
                     )
                 }
 
-                languageOptions.forEach { option ->
+                KeyboardLanguage.entries.forEach { language ->
                     LayoutRadioOption(
-                        title = option.label,
-                        subtitle = option.subtitle,
-                        selected = keyboardLanguage == option.value,
+                        title = language.displayName,
+                        subtitle = t(language.settingsText),
+                        selected = keyboardLanguage == language.key,
                         enabled = true,
-                        onClick = { scope.launch { preferencesManager.setKeyboardLanguage(option.value) } }
+                        onClick = { scope.launch { preferencesManager.setKeyboardLanguage(language.key) } }
                     )
                 }
             }
@@ -923,44 +923,6 @@ private fun predictionDomainDisplayName(predictionDomain: String, languageKey: S
     PreferencesManager.PREDICTION_DOMAIN_ACCESSIBILITY -> erickText(languageKey, "Accessibility")
     PreferencesManager.PREDICTION_DOMAIN_GAMING -> erickText(languageKey, "Gaming")
     else -> erickText(languageKey, "General")
-}
-
-internal data class KeyboardLanguageOption(
-    val value: String,
-    val label: String,
-    val subtitle: String
-)
-
-internal fun keyboardLanguageOptions(languageKey: String) = listOf(
-    KeyboardLanguageOption(PreferencesManager.LANGUAGE_ENGLISH, bilingualLanguageDisplayName(PreferencesManager.LANGUAGE_ENGLISH), erickText(languageKey, "Full logical and efficiency support.")),
-    KeyboardLanguageOption(PreferencesManager.LANGUAGE_SPANISH, bilingualLanguageDisplayName(PreferencesManager.LANGUAGE_SPANISH), erickText(languageKey, "Includes accented vowels, ü, ñ, and inverted punctuation.")),
-    KeyboardLanguageOption(PreferencesManager.LANGUAGE_PORTUGUESE, bilingualLanguageDisplayName(PreferencesManager.LANGUAGE_PORTUGUESE), erickText(languageKey, "Includes accented vowels, tilde vowels, and ç.")),
-    KeyboardLanguageOption(PreferencesManager.LANGUAGE_FRENCH, bilingualLanguageDisplayName(PreferencesManager.LANGUAGE_FRENCH), erickText(languageKey, "Includes accents, cedilla, and apostrophe-heavy prediction data.")),
-    KeyboardLanguageOption(PreferencesManager.LANGUAGE_GERMAN, bilingualLanguageDisplayName(PreferencesManager.LANGUAGE_GERMAN), erickText(languageKey, "Includes umlauts and ß.")),
-    KeyboardLanguageOption(PreferencesManager.LANGUAGE_ITALIAN, bilingualLanguageDisplayName(PreferencesManager.LANGUAGE_ITALIAN), erickText(languageKey, "Includes accented vowels and Italian prediction data.")),
-    KeyboardLanguageOption(PreferencesManager.LANGUAGE_NORWEGIAN_BOKMAL, bilingualLanguageDisplayName(PreferencesManager.LANGUAGE_NORWEGIAN_BOKMAL), erickText(languageKey, "Scandinavian profile with æ, ø, and å.")),
-    KeyboardLanguageOption(PreferencesManager.LANGUAGE_DANISH, bilingualLanguageDisplayName(PreferencesManager.LANGUAGE_DANISH), erickText(languageKey, "Scandinavian profile with æ, ø, and å.")),
-    KeyboardLanguageOption(PreferencesManager.LANGUAGE_SWEDISH, bilingualLanguageDisplayName(PreferencesManager.LANGUAGE_SWEDISH), erickText(languageKey, "Scandinavian profile with å, ä, and ö.")),
-    KeyboardLanguageOption(PreferencesManager.LANGUAGE_FINNISH, bilingualLanguageDisplayName(PreferencesManager.LANGUAGE_FINNISH), erickText(languageKey, "Includes ä and ö with Finnish prediction data."))
-)
-
-private fun bilingualLanguageDisplayName(keyboardLanguage: String): String {
-    val selfName = keyboardLanguageSelfDisplayName(keyboardLanguage)
-    val englishName = englishLanguageDisplayName(keyboardLanguage)
-    return if (selfName.equals(englishName, ignoreCase = true)) englishName else "$selfName ($englishName)"
-}
-
-private fun keyboardLanguageSelfDisplayName(keyboardLanguage: String): String = when (keyboardLanguage) {
-    PreferencesManager.LANGUAGE_SPANISH -> "Español"
-    PreferencesManager.LANGUAGE_PORTUGUESE -> "Português"
-    PreferencesManager.LANGUAGE_FRENCH -> "Français"
-    PreferencesManager.LANGUAGE_GERMAN -> "Deutsch"
-    PreferencesManager.LANGUAGE_ITALIAN -> "Italiano"
-    PreferencesManager.LANGUAGE_NORWEGIAN_BOKMAL -> "Norsk Bokmål"
-    PreferencesManager.LANGUAGE_DANISH -> "Dansk"
-    PreferencesManager.LANGUAGE_SWEDISH -> "Svenska"
-    PreferencesManager.LANGUAGE_FINNISH -> "Suomi"
-    else -> "English"
 }
 
 @Composable

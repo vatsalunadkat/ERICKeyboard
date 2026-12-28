@@ -315,18 +315,7 @@ class MyInputMethodService : InputMethodService(), KeyboardActionDelegate {
 
         preferencesManager.keyboardLanguage.onEach { languageKey ->
             currentLanguageKey = languageKey
-            val keyboardLanguage = when (languageKey) {
-                PreferencesManager.LANGUAGE_SPANISH -> KeyboardLanguage.SPANISH
-                PreferencesManager.LANGUAGE_PORTUGUESE -> KeyboardLanguage.PORTUGUESE
-                PreferencesManager.LANGUAGE_FRENCH -> KeyboardLanguage.FRENCH
-                PreferencesManager.LANGUAGE_GERMAN -> KeyboardLanguage.GERMAN
-                PreferencesManager.LANGUAGE_ITALIAN -> KeyboardLanguage.ITALIAN
-                PreferencesManager.LANGUAGE_NORWEGIAN_BOKMAL -> KeyboardLanguage.NORWEGIAN_BOKMAL
-                PreferencesManager.LANGUAGE_DANISH -> KeyboardLanguage.DANISH
-                PreferencesManager.LANGUAGE_SWEDISH -> KeyboardLanguage.SWEDISH
-                PreferencesManager.LANGUAGE_FINNISH -> KeyboardLanguage.FINNISH
-                else -> KeyboardLanguage.ENGLISH
-            }
+            val keyboardLanguage = languageKey.toKeyboardLanguage()
             stateMachine.setKeyboardLanguage(keyboardLanguage)
             if (::leftJoystick.isInitialized) leftJoystick.keyboardLanguage = keyboardLanguage
             if (::rightJoystick.isInitialized) rightJoystick.keyboardLanguage = keyboardLanguage
