@@ -162,7 +162,7 @@ Simple wording. Exact character counts shown; all ≤ 90.
 
 | Description | Chars | Themes |
 |-------------|-------|--------|
-| `Built on accessibility research. Your typing stays on your phone.` | 65 | 10, 5 |
+| `Built on accessibility research. ERICK sends nothing that you type.` | 67 | 10, 5 |
 
 ---
 
@@ -186,7 +186,7 @@ Capture on a real device/emulator:
 3. Pastel palette on the dials
 4. Colorblind-safe palette on the dials
 5. Dyslexia-friendly (OpenDyslexic) font on
-6. One-handed / Assisted mode (a row locked)
+6. One-Handed mode (a row locked)
 7. Dark mode keyboard
 8. Keyboard with a game controller connected
 
@@ -215,7 +215,7 @@ inset cleanly, soft shadow.
 > Title: "An easier keyboard". Subtitle: "Made for disabled users first." Black text, lots of space.
 
 **IMG-02 — One-handed · Mint `#A8DFC0`**
-> Mint `#A8DFC0` background, phone on the right showing [SCREENSHOT: one-handed / Assisted mode],
+> Mint `#A8DFC0` background, phone on the right showing [SCREENSHOT: One-Handed mode],
 > text on the left. Title: "Made for one hand". Subtitle: "One hand can do all the typing." Black text.
 
 **IMG-03 — Free forever · Peach `#F6C9A0`**
@@ -262,7 +262,7 @@ inset cleanly, soft shadow.
 > keyboard]. Title: "Big, clear and calm". Subtitle: "Large keys. Soft colors. No stress."
 
 **IMG-13 — One-handed (variant) · Mint `#A8DFC0`**
-> Mint `#A8DFC0` background, phone centered showing [SCREENSHOT: one-handed / Assisted mode]. Title:
+> Mint `#A8DFC0` background, phone centered showing [SCREENSHOT: One-Handed mode]. Title:
 > "One hand is enough". Subtitle: "Type fully with just one hand." Black text.
 
 **IMG-14 — Disability hero · multi-pastel on white**
@@ -286,7 +286,7 @@ inset cleanly, soft shadow.
 
 **IMG-18 — Privacy · Slate `#8B8B8B`**
 > Slate `#8B8B8B` background, phone centered showing [SCREENSHOT: settings screen], small black
-> padlock by the title. Title: "Stays on your phone". Subtitle: "Your typing never leaves your device."
+> padlock by the title. Title: "Sends nothing you type". Subtitle: "Word suggestions work offline."
 
 **IMG-19 — Motor / fatigue (variant) · Mint `#A8DFC0`**
 > Mint `#A8DFC0` background, phone centered showing [SCREENSHOT: dial keyboard]. Title: "Kinder to
