@@ -21,7 +21,8 @@ concurrency:
 # list can miss the new artifact for up to a minute (actions/deploy-pages issue 451), and a deploy
 # that looks it up in that window fails. A second job starts later and tries again after a wait.
 # "Re-run failed jobs" re-runs the deploy alone, without a second upload: the artifact is kept for
-# the 30 days in which GitHub lets a run be re-run.
+# 3 days, as each is some 670 MB. After that, re-run all jobs, which GitHub lets a run do for 30 days, or
+# start the workflow by hand.
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -68,7 +69,7 @@ jobs:
         with:
           path: deploy
           name: ${{ steps.name.outputs.artifact }}
-          retention-days: 30
+          retention-days: 3
 
   deploy:
     needs: build
